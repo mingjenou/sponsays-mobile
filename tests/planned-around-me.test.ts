@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addPlanToCalendarWithGateway } from '../src/features/calendar/calendarCore';
-import { dedupeNearbyCandidates, getAroundMeProviderMode, MAX_NEARBY_RESULTS, normalizeGoogleNearbyResponse, selectNearbyCandidate, shouldSearchAfterRegionChange, translateNearbyQuery, translateToGoogleNearbySearch, validateNearbyRequest } from '../src/features/discovery/nearbyPlaces';
+import { BROAD_NEARBY_GROUPS, buildBroadNearbySearches, dedupeNearbyCandidates, getAroundMeProviderMode, MAX_NEARBY_PROVIDER_CALLS, MAX_NEARBY_RESULTS, normalizeGoogleNearbyResponse, selectNearbyCandidate, validateNearbyRequest } from '../src/features/discovery/nearbyPlaces';
 import { reminderDateFor, setPlanReminderWithGateway } from '../src/features/notifications/notificationCore';
 import { getCandidateDescription, getCandidateSourceUrl } from '../src/features/recommendations/candidateDescription';
 import { buildPlannedExperience, isMemoryEligible, isUpcomingPlan } from '../src/features/planned/plannedLifecycle';
@@ -70,30 +70,31 @@ test('Around Me provider mode separates signed-in live from signed-out demo', ()
   assert.equal(getAroundMeProviderMode('user-1'), 'live'); assert.equal(getAroundMeProviderMode(null), 'demo');
 });
 
-test('Nearby category/query translation uses supported bounded types and result cap', () => {
-  assert.deepEqual(translateNearbyQuery('Vegetarian'), ['vegetarian_restaurant']);
-  assert.deepEqual(translateNearbyQuery('Live music'), ['live_music_venue', 'concert_hall']);
-  const body = translateToGoogleNearbySearch({ latitude: -34.9, longitude: 138.6, category: 'outdoors', maxCandidates: 99 });
-  assert.deepEqual(body.includedTypes, ['park', 'hiking_area', 'national_park', 'botanical_garden']);
-  assert.equal(body.maxResultCount, MAX_NEARBY_RESULTS);
-  assert.equal(validateNearbyRequest({ latitude: -34.9, longitude: 138.6, category: 'all', maxCandidates: 21 }).ok, false);
+test('Nearby broad discovery uses a bounded internal provider strategy', () => {
+  const bodies = buildBroadNearbySearches({ latitude: -34.9, longitude: 138.6, maxCandidates: MAX_NEARBY_RESULTS });
+  assert.equal(bodies.length, MAX_NEARBY_PROVIDER_CALLS);
+  assert.equal(BROAD_NEARBY_GROUPS.flat().includes('restaurant'), true);
+  assert.equal(BROAD_NEARBY_GROUPS.flat().includes('museum'), true);
+  assert.equal(BROAD_NEARBY_GROUPS.flat().includes('park'), true);
+  assert.equal(bodies.every((body) => body.maxResultCount <= 20), true);
+  assert.equal(validateNearbyRequest({ latitude: -34.9, longitude: 138.6, maxCandidates: MAX_NEARBY_RESULTS + 1 }).ok, false);
 });
 
 test('Nearby normalization excludes closures, duplicate IDs/coordinates and maps selected card by provider ID', () => {
   const candidates = dedupeNearbyCandidates([candidate, { ...candidate }, { ...candidate, id: 'p2', providerId: 'p2', latitude: -34.91 }, { ...candidate, id: 'closed', providerId: 'closed', latitude: -34.92, businessStatus: 'CLOSED_PERMANENTLY' }]);
   assert.equal(candidates.length, 2); assert.equal(selectNearbyCandidate(candidates, 'p2')?.providerId, 'p2');
-  const normalized = normalizeGoogleNearbyResponse({ places: [{ id: 'g1', displayName: { text: 'Gallery' }, location: { latitude: -34.91, longitude: 138.61 }, primaryType: 'art_gallery', googleMapsUri: 'https://maps.google.com/g1' }] }, { latitude: -34.9, longitude: 138.6, category: 'culture' });
+  const normalized = normalizeGoogleNearbyResponse({ places: [{ id: 'g1', displayName: { text: 'Gallery' }, location: { latitude: -34.91, longitude: 138.61 }, primaryType: 'art_gallery', types: ['art_gallery'], googleMapsUri: 'https://maps.google.com/g1' }] }, { latitude: -34.9, longitude: 138.6 });
   assert.equal(normalized.candidates[0]?.sourceUrl, 'https://maps.google.com/g1');
   assert.equal(normalized.candidates[0]?.source, 'google_places_nearby_search');
+  assert.equal(normalized.candidates[0]?.kind, 'ACTIVITY');
 });
 
-test('map pan alone never requests the provider and Do still renders one recommendation card', async () => {
-  assert.equal(shouldSearchAfterRegionChange(), false);
+test('Around Me uses settled-map refresh while Do still renders one recommendation card', async () => {
   const [around, doScreen, migration] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'), readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'), readFile(resolve(directory, '../supabase/migrations/20260822_planned_experiences.sql'), 'utf8'),
   ]);
-  assert.match(around, /onRegionChangeComplete[\s\S]*setAreaMoved\(true\)/);
-  assert.doesNotMatch(around.match(/onRegionChangeComplete=\{[^}]+\}/)?.[0] ?? '', /discoverNearbyPlaces|search\(/);
+  assert.match(around, /onRegionChangeComplete=\{onRegionSettled\}/);
+  assert.match(around, /setTimeout\(\(\) => void loadViewport\(next\), AROUND_ME_DEBOUNCE_MS\)/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
   assert.match(doScreen, /filters\.requestedDateTime/);
   assert.match(migration, /enable row level security/); assert.match(migration, /auth\.uid\(\) = user_id/g);

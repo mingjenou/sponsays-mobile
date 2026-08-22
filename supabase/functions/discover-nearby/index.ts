@@ -1,5 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { GOOGLE_NEARBY_FIELD_MASK, GOOGLE_NEARBY_SEARCH_URL, normalizeGoogleNearbyResponse, translateToGoogleNearbySearch, validateNearbyRequest, type GoogleTextSearchPayload } from '../../../src/features/discovery/nearbyPlaces.ts';
+import {
+  buildBroadNearbySearches,
+  GOOGLE_NEARBY_FIELD_MASK,
+  GOOGLE_NEARBY_SEARCH_URL,
+  normalizeGoogleNearbyResponses,
+  validateNearbyRequest,
+  type GoogleTextSearchPayload,
+} from '../../../src/features/discovery/nearbyPlaces.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 Deno.serve(async (request) => {
@@ -19,9 +26,22 @@ Deno.serve(async (request) => {
   if (!apiKey) return json({ error: { code: 'PROVIDER_NOT_CONFIGURED', message: 'Nearby discovery is not configured.' } }, 503);
   const controller = new AbortController(); const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
-    const upstream = await fetch(GOOGLE_NEARBY_SEARCH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': GOOGLE_NEARBY_FIELD_MASK }, body: JSON.stringify(translateToGoogleNearbySearch(validated.value)), signal: controller.signal });
-    if (!upstream.ok) return json({ error: { code: 'PROVIDER_ERROR', message: 'Nearby discovery is unavailable.' } }, 502);
-    return json(normalizeGoogleNearbyResponse(await upstream.json() as GoogleTextSearchPayload, validated.value));
+    const searches = buildBroadNearbySearches(validated.value);
+    const responses = await Promise.allSettled(searches.map((body) => fetch(GOOGLE_NEARBY_SEARCH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': GOOGLE_NEARBY_FIELD_MASK },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })));
+    const successful = responses.flatMap((result) =>
+      result.status === 'fulfilled' && result.value.ok ? [result.value] : []);
+    if (!successful.length) return json({ error: { code: 'PROVIDER_ERROR', message: 'Nearby discovery is unavailable.' } }, 502);
+    const payloads = await Promise.all(successful.map((response) => response.json() as Promise<GoogleTextSearchPayload>));
+    const normalized = normalizeGoogleNearbyResponses(payloads, validated.value);
+    return json({
+      ...normalized,
+      health: successful.length === searches.length ? normalized.health : 'DEGRADED',
+    });
   } catch { return json({ error: { code: 'PROVIDER_TIMEOUT', message: 'Nearby discovery timed out.' } }, 504); }
   finally { clearTimeout(timeout); }
 });

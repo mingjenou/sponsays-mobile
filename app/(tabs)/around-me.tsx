@@ -2,150 +2,385 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
-import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
+import {
+  AROUND_ME_DEBOUNCE_MS,
+  AROUND_ME_EVENT_HORIZON_MINUTES,
+  findReusableViewport,
+  getMapPlanTimeOptions,
+  hasMeaningfulViewportChange,
+  mapMarkerClass,
+  mergeAroundMeCandidates,
+  toNearbyViewportRequest,
+  type ViewportCacheEntry,
+} from '@/src/features/discovery/aroundMeViewport';
 import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
-import { getDeviceTimeZone } from '@/src/features/discovery/zonedWhen';
-import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
-import { dedupeNearbyCandidates, getAroundMeProviderMode, type AroundCategory } from '@/src/features/discovery/nearbyPlaces';
+import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
+import { getDeviceTimeZone } from '@/src/features/discovery/zonedWhen';
+import { buildCandidatePlannedExperience } from '@/src/features/planned/plannedLifecycle';
+import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
+import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
 import { openDirections } from '@/src/features/places/placeLinks';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 
-const categories: { value: AroundCategory; label: string }[] = [
-  { value: 'all', label: 'All' }, { value: 'food', label: 'Food' }, { value: 'coffee', label: 'Coffee' },
-  { value: 'outdoors', label: 'Outdoors' }, { value: 'culture', label: 'Culture' }, { value: 'entertainment', label: 'Entertainment' },
-];
 const initialRegion: Region = { ...ADELAIDE_FALLBACK_LOCATION, latitudeDelta: 0.11, longitudeDelta: 0.11 };
+const identityFor = (candidate: DiscoveryCandidate): string => `${candidate.provider}:${candidate.providerId}`;
 
-const localMatches = (candidate: DiscoveryCandidate, category: AroundCategory, query: string): boolean => {
-  const haystack = [candidate.name, candidate.category, ...candidate.tags].join(' ').toLowerCase();
-  const categoryNeedle = category === 'all' ? '' : category;
-  return (!categoryNeedle || haystack.includes(categoryNeedle) || (category === 'coffee' && haystack.includes('cafe'))) &&
-    (!query.trim() || haystack.includes(query.trim().toLowerCase()));
+const demoCandidates = ADELAIDE_PLACES.map((candidate) => ({
+  ...candidate,
+  kind: /food|drink|market/i.test(`${candidate.category} ${candidate.tags.join(' ')}`) ? 'PLACE' as const : 'ACTIVITY' as const,
+  sourceName: 'SponSays Adelaide Demo',
+  sourceType: 'demo' as const,
+}));
+
+const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
+  if (!isEventCandidate(candidate)) return undefined;
+  try {
+    return new Intl.DateTimeFormat('en-AU', {
+      ...(candidate.timeZone ? { timeZone: candidate.timeZone } : {}),
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(candidate.startsAt));
+  } catch { return undefined; }
 };
 
 export default function AroundMeScreen() {
   const { user } = useAuth();
   const authIdentity = user?.id ?? null;
   const map = useRef<MapView>(null);
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<AroundCategory>('all');
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generation = useRef(0);
+  const cache = useRef<ViewportCacheEntry[]>([]);
+  const candidatesRef = useRef<DiscoveryCandidate[]>([]);
+  const lastLoadedViewport = useRef<Region | undefined>(undefined);
   const [region, setRegion] = useState<Region>(initialRegion);
-  const [searchRegion, setSearchRegion] = useState<Region>(initialRegion);
   const [location, setLocation] = useState<DiscoveryLocation>();
   const [candidates, setCandidates] = useState<DiscoveryCandidate[]>([]);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedIdentity, setSelectedIdentity] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string>();
-  const [areaMoved, setAreaMoved] = useState(false);
-  const generation = useRef(0);
+  const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
+  const [savingPlan, setSavingPlan] = useState(false);
 
-  const search = async (center: Region, nextCategory = category, nextQuery = query, requestedLocation = location) => {
-    const token = generation.current;
-    setLoading(true); setMessage(undefined); setAreaMoved(false);
-    if (getAroundMeProviderMode(authIdentity) === 'demo') {
-      const demo = dedupeNearbyCandidates(ADELAIDE_PLACES.filter((candidate) => localMatches(candidate, nextCategory, nextQuery)));
+  const updateCandidates = (next: DiscoveryCandidate[]) => {
+    candidatesRef.current = next;
+    setCandidates(next);
+    setSelectedIdentity((current) => current && next.some((candidate) => identityFor(candidate) === current)
+      ? current
+      : undefined);
+  };
+
+  const loadViewport = async (
+    viewport: Region,
+    requestedLocation = location,
+    force = false,
+    token = generation.current,
+  ) => {
+    if (getAroundMeProviderMode(authIdentity) === 'demo') return;
+    const cached = force ? undefined : findReusableViewport(cache.current, viewport);
+    if (cached) {
       if (token !== generation.current) return;
-      setCandidates(demo); setSelectedId(demo[0]?.providerId); setLoading(false);
-      if (!demo.length) setMessage('No Adelaide demo places match that search.');
+      updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates));
+      lastLoadedViewport.current = cached.viewport;
+      setLoading(false);
       return;
     }
-    const eventRelevant = ['all', 'culture', 'entertainment'].includes(nextCategory) || /event|concert|music|art|show|festival/i.test(nextQuery);
-    const [result, events] = await Promise.all([
-      discoverNearbyPlaces({ latitude: center.latitude, longitude: center.longitude, radiusMeters: 5_000, maxCandidates: 20, category: nextCategory, query: nextQuery }),
-      eventRelevant ? discoverRealEvents({ query: nextQuery, latitude: center.latitude, longitude: center.longitude, radiusMeters: 5_000, requestedDateTime: new Date(Date.now() + 30 * 60_000).toISOString(), availabilityMinutes: 360, destinationTimeZone: getDeviceTimeZone(), maxCandidates: 10 }) : Promise.resolve({ candidates: [], health: 'HEALTHY' as const }),
+
+    // Mark the viewport as requested before I/O so the map's initial/animated
+    // completion callbacks cannot enqueue the same provider work twice.
+    lastLoadedViewport.current = viewport;
+    setLoading(true);
+    setMessage(requestedLocation?.source === 'adelaide_fallback' ? requestedLocation.message : undefined);
+    const nearbyRequest = toNearbyViewportRequest(viewport);
+    const requestedDateTime = new Date().toISOString();
+    const [places, events] = await Promise.all([
+      discoverNearbyPlaces(nearbyRequest),
+      discoverRealEvents({
+        query: '',
+        latitude: viewport.latitude,
+        longitude: viewport.longitude,
+        radiusMeters: nearbyRequest.radiusMeters!,
+        requestedDateTime,
+        availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+        destinationTimeZone: getDeviceTimeZone(),
+        maxCandidates: 10,
+      }),
     ]);
     if (token !== generation.current) return;
-    const combined = dedupeDiscoveryCandidates([...result.candidates, ...events.candidates]);
-    setCandidates(combined); setSelectedId(combined[0]?.providerId); setLoading(false);
-    if (result.message) setMessage(result.message);
-    else if (!result.candidates.length) setMessage('No nearby places matched this area.');
-    if (requestedLocation?.source === 'adelaide_fallback') setMessage((current) => requestedLocation.message ?? current);
+
+    const incoming = mergeAroundMeCandidates([], [...places.candidates, ...events.candidates]);
+    if (incoming.length) {
+      const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
+      updateCandidates(merged);
+      cache.current = [{ viewport, candidates: incoming, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
+      lastLoadedViewport.current = viewport;
+      if (places.health !== 'HEALTHY' || events.health !== 'HEALTHY') setMessage('Some nearby discoveries could not be refreshed.');
+    } else {
+      setMessage("Couldn't refresh nearby places.");
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
     generation.current += 1;
     const token = generation.current;
-    setCandidates([]); setSelectedId(undefined); setMessage(undefined); setAreaMoved(false);
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    cache.current = [];
+    lastLoadedViewport.current = undefined;
+    updateCandidates([]);
+    setLoading(false);
+    setMessage(undefined);
+
     if (!authIdentity) {
-      setLocation({ ...ADELAIDE_FALLBACK_LOCATION, source: 'adelaide_fallback', label: 'Adelaide · Demo' });
-      setRegion(initialRegion); setSearchRegion(initialRegion);
-      void search(initialRegion, category, query, undefined);
+      const demoLocation: DiscoveryLocation = { ...ADELAIDE_FALLBACK_LOCATION, source: 'adelaide_fallback', label: 'Adelaide Demo' };
+      setLocation(demoLocation);
+      setRegion(initialRegion);
+      updateCandidates(demoCandidates);
+      map.current?.animateToRegion(initialRegion, 300);
       return;
     }
+
     setLoading(true);
     void getDiscoveryLocation().then((nextLocation) => {
       if (token !== generation.current) return;
       const nextRegion = { latitude: nextLocation.latitude, longitude: nextLocation.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
-      setLocation(nextLocation); setRegion(nextRegion); setSearchRegion(nextRegion);
+      setLocation(nextLocation);
+      setRegion(nextRegion);
       map.current?.animateToRegion(nextRegion, 350);
-      void search(nextRegion, category, query, nextLocation);
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      void loadViewport(nextRegion, nextLocation, false, token);
     });
-  // Search/filter state intentionally survives tab use; identity changes reset provider data.
+
+    return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); };
+  // Identity changes reset provider data; map motion is handled by the debounced callback below.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authIdentity]);
 
-  const selected = useMemo(() => selectedId ? candidates.find((candidate) => candidate.providerId === selectedId) : candidates[0], [candidates, selectedId]);
-  const choose = (candidate: DiscoveryCandidate) => {
-    setSelectedId(candidate.providerId);
-    map.current?.animateToRegion({ latitude: candidate.latitude, longitude: candidate.longitude, latitudeDelta: region.latitudeDelta, longitudeDelta: region.longitudeDelta }, 250);
+  useEffect(() => () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); }, []);
+
+  const selected = useMemo(() => candidates.find((candidate) => identityFor(candidate) === selectedIdentity), [candidates, selectedIdentity]);
+
+  const onRegionSettled = (next: Region) => {
+    setRegion(next);
+    if (getAroundMeProviderMode(authIdentity) === 'demo' || !hasMeaningfulViewportChange(lastLoadedViewport.current, next)) return;
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => void loadViewport(next), AROUND_ME_DEBOUNCE_MS);
   };
-  const applyCategory = (value: AroundCategory) => { setCategory(value); void search(searchRegion, value, query); };
+
+  const savePlan = async (candidate: DiscoveryCandidate, plannedFor: string) => {
+    setSavingPlan(true);
+    const plan = buildCandidatePlannedExperience(candidate, plannedFor, undefined, getDeviceTimeZone());
+    try {
+      if (user) {
+        const result = await createMyPlannedExperience(plan);
+        if (!result.data) {
+          setMessage("Couldn't save this plan right now.");
+          return;
+        }
+        cachePlannedExperience(result.data);
+      } else {
+        await saveDemoPlannedExperience(plan);
+      }
+      setPlanningCandidate(undefined);
+      router.push({ pathname: '/planned/[id]', params: { id: plan.id } });
+    } catch {
+      setMessage("Couldn't save this plan right now.");
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  const planSelected = () => {
+    if (!selected) return;
+    if (isEventCandidate(selected)) void savePlan(selected, selected.startsAt);
+    else setPlanningCandidate(selected);
+  };
+
+  const locationLabel = !authIdentity
+    ? 'ADELAIDE DEMO'
+    : location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE FALLBACK';
 
   return (
-    <ScreenContainer>
-      <BrandMark compact />
-      <Text style={styles.eyebrow}>{user ? 'AROUND YOU' : 'ADELAIDE · DEMO'}</Text>
-      <Text style={styles.title}>Explore what’s nearby.</Text>
-      <Text style={styles.description}>{user ? location?.source === 'device' ? 'Live places around your current location.' : 'Using a clearly labelled Adelaide fallback.' : 'Local mock places. Sign in for live nearby discovery.'}</Text>
-
-      <View style={styles.searchRow}>
-        <Ionicons name="search" size={20} color={colors.blueDark} />
-        <TextInput accessibilityLabel="Search nearby" placeholder="Search nearby..." placeholderTextColor={colors.charcoalMuted} value={query} onChangeText={setQuery} onSubmitEditing={() => void search(searchRegion)} returnKeyType="search" style={styles.searchInput} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Search nearby" onPress={() => void search(searchRegion)}><Ionicons name="arrow-forward-circle" size={28} color={colors.coral} /></Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
-        {categories.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: category === item.value }} onPress={() => applyCategory(item.value)} style={[styles.chip, category === item.value && styles.chipSelected]}><Text style={[styles.chipText, category === item.value && styles.chipTextSelected]}>{item.label}</Text></Pressable>)}
-      </ScrollView>
-
-      <View style={styles.mapWrap}>
-        <MapView ref={map} provider={PROVIDER_GOOGLE} style={styles.map} initialRegion={initialRegion} showsUserLocation={location?.source === 'device'} showsMyLocationButton={location?.source === 'device'} onRegionChangeComplete={(next) => { setRegion(next); setSearchRegion(next); setAreaMoved(true); }}>
-          {candidates.map((candidate) => <Marker key={`${candidate.provider}:${candidate.providerId}`} identifier={`${candidate.provider}:${candidate.providerId}`} coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }} title={candidate.name} description={isEventCandidate(candidate) ? 'Scheduled event' : candidate.category} accessibilityLabel={`${isEventCandidate(candidate) ? 'Event' : 'Place'}: ${candidate.name}`} pinColor={isEventCandidate(candidate) ? colors.coral : selectedId === candidate.providerId ? colors.charcoal : colors.blueDark} onPress={() => setSelectedId(candidate.providerId)} />)}
+    <ScreenContainer scroll={false} contentStyle={styles.page}>
+      <View style={styles.mapStage}>
+        <MapView
+          ref={map}
+          provider={PROVIDER_GOOGLE}
+          style={styles.map}
+          initialRegion={initialRegion}
+          showsUserLocation={location?.source === 'device'}
+          showsMyLocationButton={location?.source === 'device'}
+          onRegionChangeComplete={onRegionSettled}
+        >
+          {candidates.map((candidate) => {
+            const markerClass = mapMarkerClass(candidate);
+            const selectedMarker = selectedIdentity === identityFor(candidate);
+            return (
+              <Marker
+                key={identityFor(candidate)}
+                identifier={identityFor(candidate)}
+                coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
+                title={candidate.name}
+                description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
+                accessibilityLabel={`${markerClass}: ${candidate.name}`}
+                onPress={() => setSelectedIdentity(identityFor(candidate))}
+              >
+                <View style={[
+                  styles.marker,
+                  markerClass === 'event' && styles.eventMarker,
+                  markerClass === 'activity' && styles.activityMarker,
+                  selectedMarker && styles.selectedMarker,
+                ]}>
+                  <Ionicons
+                    name={markerClass === 'event' ? 'calendar' : markerClass === 'activity' ? 'sparkles' : 'location'}
+                    size={14}
+                    color={markerClass === 'activity' ? colors.coral : colors.surface}
+                  />
+                </View>
+              </Marker>
+            );
+          })}
         </MapView>
-        {areaMoved ? <Pressable accessibilityRole="button" onPress={() => void search(searchRegion)} style={styles.searchArea}><Text style={styles.searchAreaText}>Search this area</Text></Pressable> : null}
-        {loading ? <View style={styles.loading}><ActivityIndicator color={colors.blueDark} /><Text style={styles.loadingText}>Finding nearby places…</Text></View> : null}
-      </View>
-      {user && candidates.some((candidate) => candidate.provider === 'google_places') ? <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://maps.google.com')} style={styles.attribution}><Text style={styles.attributionText}>Places data · Google Maps</Text></Pressable> : null}
-      {user && candidates.some(isEventCandidate) ? <Text style={styles.eventAttribution}>Event data · Ticketmaster</Text> : null}
-      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} accessibilityLabel="Nearby place previews">
-        {candidates.map((candidate) => <Pressable key={`${candidate.provider}:${candidate.providerId}`} accessibilityRole="button" accessibilityState={{ selected: selected?.providerId === candidate.providerId }} onPress={() => choose(candidate)} style={[styles.preview, isEventCandidate(candidate) && styles.eventPreview, selected?.providerId === candidate.providerId && styles.previewSelected]}>
-          <Text style={styles.previewName}>{candidate.name}</Text><Text style={styles.previewMeta}>{isEventCandidate(candidate) ? 'EVENT' : candidate.category ?? 'Place'}{candidate.distanceKm === undefined ? '' : ` · ${candidate.distanceKm} km`}</Text><CandidateSourceSummary candidate={candidate} compact />
-          <View style={styles.previewLinks}><Pressable accessibilityRole="button" onPress={() => void openDirections(candidate)}><Text style={styles.link}>Directions</Text></Pressable></View>
-        </Pressable>)}
-      </ScrollView>
-      {selected ? <PrimaryButton label="SponSays" onPress={() => router.navigate('/(tabs)/do')} accessibilityHint="Return to Do for one SponSays recommendation" /> : null}
+        <View pointerEvents="none" style={styles.headerOverlay}>
+          <BrandMark compact />
+          <Text style={styles.title}>Around Me</Text>
+          <Text style={styles.locationLabel}>{locationLabel}</Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.loadingBadge}>
+            <ActivityIndicator size="small" color={colors.blueDark} />
+            <Text style={styles.loadingText}>Refreshing map…</Text>
+          </View>
+        ) : null}
+
+        {message ? (
+          <View style={styles.messageBar}>
+            <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
+            {authIdentity ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Retry nearby discovery" onPress={() => void loadViewport(region, location, true)} style={styles.retry}>
+                <Ionicons name="refresh" size={18} color={colors.blueDark} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={styles.attributionRow}>
+          {candidates.some((candidate) => candidate.provider === 'google_places') ? (
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://maps.google.com')}>
+              <Text style={styles.attribution}>Places · Google Maps</Text>
+            </Pressable>
+          ) : null}
+          {candidates.some(isEventCandidate) ? <Text style={styles.attribution}>Events · Ticketmaster</Text> : null}
+        </View>
+
+        {selected ? (
+          <View style={[styles.preview, isEventCandidate(selected) && styles.eventPreview]}>
+            <View style={styles.previewHeading}>
+              <View style={styles.previewCopy}>
+                <Text numberOfLines={1} style={styles.previewName}>{selected.name}</Text>
+                <Text style={styles.previewMeta}>
+                  {mapMarkerClass(selected).toUpperCase()}
+                  {selected.category ? ` · ${selected.category}` : ''}
+                  {selected.distanceKm === undefined ? '' : ` · ${selected.distanceKm} km`}
+                </Text>
+                {eventDateLabel(selected) ? <Text style={styles.eventTime}>{eventDateLabel(selected)}</Text> : null}
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={() => setSelectedIdentity(undefined)} style={styles.close}>
+                <Ionicons name="close" size={20} color={colors.charcoalSoft} />
+              </Pressable>
+            </View>
+            <CandidateSourceSummary candidate={selected} compact />
+            <View style={styles.actions}>
+              <Pressable accessibilityRole="button" onPress={() => void openDirections(selected)} style={styles.secondaryAction}>
+                <Ionicons name="navigate-outline" size={17} color={colors.blueDark} />
+                <Text style={styles.secondaryActionText}>Get Directions</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={savingPlan} onPress={planSelected} style={styles.planAction}>
+                {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.planActionText}>I’M IN</Text>}
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View pointerEvents="none" style={styles.tapHint}><Text style={styles.tapHintText}>Tap a pin to explore</Text></View>
+        )}
+      </View>
+
+      <Modal visible={Boolean(planningCandidate)} transparent animationType="fade" onRequestClose={() => setPlanningCandidate(undefined)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalEyebrow}>PLAN A TIME</Text>
+            <Text style={styles.modalTitle}>When should this happen?</Text>
+            <Text style={styles.modalCopy}>Choose a time for {planningCandidate?.name}. Nothing is scheduled until you choose.</Text>
+            {getMapPlanTimeOptions().map((option) => (
+              <Pressable key={option.value} accessibilityRole="button" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate, option.value)} style={[styles.timeOption, savingPlan && styles.disabled]}>
+                <Text style={styles.timeOptionText}>{option.label}</Text>
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" disabled={savingPlan} onPress={() => setPlanningCandidate(undefined)} style={styles.cancelButton}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { ...typography.caption, color: colors.coral, letterSpacing: 1, marginTop: spacing.xl }, title: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xs }, description: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },
-  searchRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.card }, searchInput: { ...typography.body, color: colors.charcoal, flex: 1 },
-  categories: { gap: spacing.xs, paddingVertical: spacing.md }, chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, chipSelected: { backgroundColor: colors.blue, borderColor: colors.blue }, chipText: { ...typography.caption, color: colors.charcoal }, chipTextSelected: { color: colors.surface },
-  mapWrap: { height: 360, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.creamDeep }, map: { flex: 1 }, searchArea: { position: 'absolute', top: spacing.sm, alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.charcoal, ...shadows.card }, searchAreaText: { ...typography.bodyStrong, color: colors.surface }, loading: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: radius.md }, loadingText: { ...typography.caption, color: colors.charcoal },
-  attribution: { alignSelf: 'flex-end', minHeight: 34, justifyContent: 'center' }, attributionText: { ...typography.caption, color: colors.charcoalSoft, textDecorationLine: 'underline', fontSize: 10 }, message: { ...typography.caption, color: colors.charcoalSoft, backgroundColor: colors.creamDeep, padding: spacing.sm, borderRadius: radius.md, marginTop: spacing.sm },
-  eventAttribution: { ...typography.caption, color: colors.coral, fontSize: 10, textAlign: 'right' },
-  carousel: { gap: spacing.sm, paddingVertical: spacing.md }, preview: { width: 276, minHeight: 180, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, previewSelected: { borderColor: colors.blue, borderWidth: 2 }, previewName: { ...typography.heading2, color: colors.charcoal }, previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs }, previewLinks: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 'auto', paddingTop: spacing.md }, link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
+  page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
+  mapStage: { flex: 1, overflow: 'hidden', backgroundColor: colors.creamDeep },
+  map: { flex: 1 },
+  headerOverlay: { position: 'absolute', top: spacing.md, left: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
+  locationLabel: { ...typography.caption, color: colors.coral, fontSize: 10, letterSpacing: 1 },
+  loadingBadge: { position: 'absolute', top: spacing.md, right: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, minHeight: 36, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
+  loadingText: { ...typography.caption, color: colors.charcoal },
+  messageBar: { position: 'absolute', top: 112, left: spacing.md, right: spacing.md, minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
+  retry: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  marker: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
+  eventMarker: { backgroundColor: colors.coral },
+  activityMarker: { backgroundColor: colors.cream, borderColor: colors.blueDark },
+  selectedMarker: { transform: [{ scale: 1.18 }], borderColor: colors.charcoal },
+  attributionRow: { position: 'absolute', right: spacing.sm, bottom: 252, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
+  attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
+  preview: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md, minHeight: 220, maxHeight: 250, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
   eventPreview: { borderColor: colors.coral },
+  previewHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  previewCopy: { flex: 1 },
+  previewName: { ...typography.heading2, color: colors.charcoal },
+  previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs },
+  eventTime: { ...typography.bodyStrong, color: colors.coral, marginTop: spacing.xxs },
+  close: { width: 40, height: 40, marginTop: -spacing.xs, marginRight: -spacing.xs, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.sm },
+  secondaryAction: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  secondaryActionText: { ...typography.caption, color: colors.blueDark },
+  planAction: { minWidth: 94, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.coral },
+  planActionText: { ...typography.button, color: colors.surface, fontSize: 13 },
+  tapHint: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.mapOverlayCharcoal },
+  tapHintText: { ...typography.caption, color: colors.surface },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', padding: spacing.lg, backgroundColor: colors.modalBackdrop },
+  modalCard: { padding: spacing.xl, borderRadius: radius.xl, backgroundColor: colors.surface, ...shadows.card },
+  modalEyebrow: { ...typography.caption, color: colors.coral, letterSpacing: 1 },
+  modalTitle: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xs },
+  modalCopy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs, marginBottom: spacing.md },
+  timeOption: { minHeight: 50, justifyContent: 'center', paddingHorizontal: spacing.md, marginTop: spacing.xs, borderRadius: radius.md, backgroundColor: colors.creamDeep, borderWidth: 1, borderColor: colors.border },
+  timeOptionText: { ...typography.bodyStrong, color: colors.charcoal },
+  disabled: { opacity: 0.6 },
+  cancelButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  cancelText: { ...typography.bodyStrong, color: colors.charcoalSoft },
 });

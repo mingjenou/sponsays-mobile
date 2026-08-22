@@ -20,6 +20,10 @@ export const colors = {
   grayLight: '#E6E9EE',
   mapLand: '#F7F3E9',
   mapWater: '#DDEFFF',
+  mapOverlayCream: 'rgba(255, 246, 230, 0.94)',
+  mapOverlaySurface: 'rgba(255, 255, 255, 0.94)',
+  mapOverlayCharcoal: 'rgba(31, 31, 35, 0.88)',
+  modalBackdrop: 'rgba(31, 31, 35, 0.45)',
   overlay: 'rgba(31, 31, 35, 0.08)',
   transparent: 'transparent',
 } as const;

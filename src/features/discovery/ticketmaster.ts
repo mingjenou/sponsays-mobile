@@ -3,7 +3,7 @@ import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_
 
 export const TICKETMASTER_DISCOVERY_URL = 'https://app.ticketmaster.com/discovery/v2/events.json';
 export const MIN_AVAILABILITY_MINUTES = 60;
-export const MAX_AVAILABILITY_MINUTES = 720;
+export const MAX_AVAILABILITY_MINUTES = 4_320;
 
 export interface EventProviderRequest {
   query: string;
