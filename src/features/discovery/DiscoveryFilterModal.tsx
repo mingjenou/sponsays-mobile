@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
 import type { DiscoveryFilters } from './types';
@@ -452,20 +452,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
   },
-  eyebrow: { ...typography.caption, color: colors.blueDark, fontSize: 10, letterSpacing: 1.1 },
+  eyebrow: { ...typography.eyebrow, color: colors.blueDark },
   title: { ...typography.heading1, color: colors.charcoal },
   closeButton: {
-    width: 44,
-    height: 44,
+    width: controlHeights.icon,
+    height: controlHeights.icon,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     ...shadows.card,
   },
-  content: { gap: spacing.xl, padding: spacing.xl },
+  content: { gap: spacing.lg, padding: spacing.xl },
   group: { gap: spacing.sm },
-  groupLabel: { ...typography.caption, color: colors.charcoalMuted, fontSize: 11, letterSpacing: 1 },
+  groupLabel: { ...typography.eyebrow, color: colors.charcoalMuted },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   whenPicker: {
     width: '100%',
@@ -484,8 +484,8 @@ const styles = StyleSheet.create({
     ...typography.caption,
     flex: 1,
     color: colors.charcoalMuted,
-    fontSize: 10,
-    letterSpacing: 1,
+    fontSize: 11,
+    lineHeight: 14,
     textAlign: 'center',
   },
   wheelViewport: {
@@ -523,18 +523,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   wheelRowPressed: { opacity: 0.65 },
-  wheelText: { ...typography.caption, color: colors.charcoal, fontSize: 12, textAlign: 'center' },
-  wheelTextSelected: { color: colors.blueDark, fontWeight: '800' },
-  whereOption: { width: '100%', minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
+  wheelText: { ...typography.caption, color: colors.charcoal, textAlign: 'center' },
+  wheelTextSelected: { color: colors.blueDark, fontFamily: typography.heading2.fontFamily, fontWeight: '700' },
+  whereOption: { width: '100%', minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
   whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   whereCopy: { flex: 1 },
   whereText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
-  whereMeta: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
-  destinationToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  whereMeta: { ...typography.caption, color: colors.charcoalMuted },
+  destinationToggle: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.xs },
   destinationToggleText: { ...typography.bodyStrong, color: colors.blueDark },
   destinationSearch: { width: '100%', gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
-  destinationInput: { ...typography.body, minHeight: 48, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.charcoal },
-  suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
+  destinationInput: { ...typography.body, minHeight: controlHeights.input, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.charcoal },
+  suggestion: { minHeight: controlHeights.secondary, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
   suggestionTitle: { ...typography.bodyStrong, color: colors.charcoal },
   attribution: { ...typography.caption, color: colors.charcoalMuted, fontSize: 9, textAlign: 'right' },
   destinationMessage: { ...typography.caption, width: '100%', color: colors.charcoalSoft },

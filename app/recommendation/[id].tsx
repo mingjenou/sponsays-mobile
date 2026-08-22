@@ -17,7 +17,7 @@ import {
 } from '@/src/features/favourites/favouriteService';
 import { getCachedRecommendation } from '@/src/features/recommendations/recommendationCache';
 import { findMockPlace } from '@/src/mocks/places';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate } from '@/src/types/place';
 
@@ -165,24 +165,24 @@ function DetailRow({ icon, label, value, border = false }: { icon: keyof typeof 
 const styles = StyleSheet.create({
   missing: { justifyContent: 'center' },
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  hero: { height: 285, backgroundColor: colors.charcoal },
+  hero: { height: 240, backgroundColor: colors.charcoal },
   artwork: { height: '100%' },
-  floatingButton: { position: 'absolute', top: spacing.md, width: 44, height: 44, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', ...shadows.card },
+  floatingButton: { position: 'absolute', top: spacing.md, width: controlHeights.icon, height: controlHeights.icon, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, alignItems: 'center', justifyContent: 'center', ...shadows.card },
   backButton: { left: spacing.md },
   saveButton: { right: spacing.md },
-  sheet: { marginTop: -26, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.md },
-  commitment: { ...typography.heading2, color: colors.coral, fontWeight: '800', letterSpacing: 0.6 },
-  title: { ...typography.heading1, color: colors.charcoal },
+  sheet: { marginTop: -24, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
+  commitment: { ...typography.eyebrow, color: colors.coral },
+  title: { ...typography.recommendationTitle, color: colors.charcoal },
   subtitle: { ...typography.body, color: colors.charcoalSoft, marginTop: -8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  tag: { borderRadius: radius.pill, backgroundColor: colors.blueSoft, paddingHorizontal: spacing.sm, paddingVertical: 6 },
-  tagText: { ...typography.caption, color: colors.blueDark, fontSize: 11 },
+  tag: { minHeight: controlHeights.metadata, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.blueSoft, paddingHorizontal: spacing.sm },
+  tagText: { ...typography.caption, color: colors.blueDark },
   detailsCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginTop: spacing.xs },
-  detailRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  detailRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   detailBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   detailLabel: { ...typography.caption, color: colors.charcoal, width: 65 },
   detailValue: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'right', flex: 1 },
-  saveTextButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  saveTextButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   saveText: { ...typography.bodyStrong, color: colors.blueDark },
   persistenceMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
 });

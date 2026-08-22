@@ -19,7 +19,7 @@ import {
   saveSettings,
   type SettingsFormValue,
 } from '@/src/features/profile/settingsPersistence';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 const INTERESTS = ['Food', 'Coffee', 'Outdoors', 'Culture', 'Activities', 'Hidden gems'];
 const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten free'];
@@ -311,30 +311,28 @@ function Field({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backButton: {
-    width: 44,
-    height: 44,
+    width: controlHeights.icon,
+    height: controlHeights.icon,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: { ...typography.bodyStrong, color: colors.charcoal },
-  spacer: { width: 44, alignItems: 'center' },
-  heading: { gap: spacing.sm, marginTop: spacing.xxl },
+  spacer: { width: controlHeights.icon, alignItems: 'center' },
+  heading: { gap: spacing.sm, marginTop: spacing.xl },
   title: { ...typography.heading1, color: colors.charcoal },
   copy: { ...typography.body, color: colors.charcoalSoft },
-  section: { gap: spacing.sm, marginTop: spacing.xl },
+  section: { gap: spacing.sm, marginTop: spacing.lg },
   sectionLabel: {
-    ...typography.caption,
+    ...typography.eyebrow,
     color: colors.charcoalMuted,
-    fontSize: 11,
-    letterSpacing: 0.9,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   field: { gap: spacing.xs },
-  fieldLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 11 },
+  fieldLabel: { ...typography.eyebrow, color: colors.charcoalSoft },
   input: {
-    minHeight: 52,
+    minHeight: controlHeights.input,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -343,7 +341,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.charcoal,
   },
-  actions: { gap: spacing.sm, marginTop: spacing.xxl },
+  actions: { gap: spacing.sm, marginTop: spacing.xl },
   message: { ...typography.caption, color: colors.positive, textAlign: 'center' },
   errorMessage: { color: colors.danger },
 });

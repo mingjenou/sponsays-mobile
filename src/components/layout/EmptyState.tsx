@@ -21,10 +21,10 @@ export function EmptyState({ icon, title, message }: EmptyStateProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', padding: spacing.xxl, gap: spacing.sm },
+  container: { alignItems: 'center', padding: spacing.xl, gap: spacing.sm },
   iconCircle: {
-    width: 58,
-    height: 58,
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

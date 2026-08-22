@@ -10,7 +10,7 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { getDemoPlannedExperiences } from '@/src/features/planned/plannedCache';
 import { getMyPlannedExperiences } from '@/src/features/planned/plannedService';
 import type { PlannedExperience } from '@/src/features/planned/types';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 export default function PlannedScreen() {
   const { user } = useAuth();
@@ -66,11 +66,11 @@ export default function PlannedScreen() {
 
 const formatPlanDate = (value: string) => new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { ...typography.caption, color: colors.coral, letterSpacing: 1, marginTop: spacing.xxl }, title: { ...typography.display, color: colors.charcoal, marginTop: spacing.xs }, copy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, close: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { ...typography.eyebrow, color: colors.coral, marginTop: spacing.xl }, title: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xxs }, copy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },
   loader: { marginTop: spacing.xxl }, empty: { marginTop: spacing.xl, gap: spacing.lg }, list: { gap: spacing.sm, marginTop: spacing.xl },
-  card: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  date: { width: 50, height: 54, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }, day: { ...typography.heading2, color: colors.blueDark }, month: { ...typography.caption, fontSize: 9, color: colors.blueDark },
+  card: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  date: { width: 48, height: 50, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }, day: { ...typography.heading2, color: colors.blueDark }, month: { ...typography.eyebrow, fontSize: 9, lineHeight: 12, color: colors.blueDark },
   cardCopy: { flex: 1, gap: spacing.xxs }, name: { ...typography.bodyStrong, color: colors.charcoal }, meta: { ...typography.caption, color: colors.charcoalMuted },
-  message: { ...typography.caption, color: colors.danger, marginTop: spacing.md }, memories: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: spacing.xl }, memoriesText: { ...typography.bodyStrong, color: colors.blueDark },
+  message: { ...typography.caption, color: colors.danger, marginTop: spacing.md }, memories: { minHeight: controlHeights.secondary, justifyContent: 'center', alignItems: 'center', marginTop: spacing.lg }, memoriesText: { ...typography.bodyStrong, color: colors.blueDark },
 });

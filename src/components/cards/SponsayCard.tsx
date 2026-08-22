@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RecommendationResult } from '@/src/features/recommendations/engine';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, iconSizes, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate } from '@/src/types/place';
 import { PrimaryButton } from '../buttons/PrimaryButton';
@@ -48,7 +48,7 @@ export function SponsayCard({
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} />
+        <CandidateSourceSummary candidate={place} compact />
 
         <View style={styles.metrics}>
           <Metric icon="navigate-outline" label={`${place.distanceKm ?? '—'} km`} />
@@ -73,7 +73,7 @@ export function SponsayCard({
 function Metric({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
   return (
     <View style={styles.metric}>
-      <Ionicons name={icon} size={16} color={colors.charcoalSoft} />
+      <Ionicons name={icon} size={iconSizes.compact} color={colors.charcoalSoft} />
       <Text style={styles.metricLabel}>{label}</Text>
     </View>
   );
@@ -82,13 +82,13 @@ function Metric({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: 
 const styles = StyleSheet.create({
   card: {
     overflow: 'hidden',
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
   },
-  artwork: { height: 156, backgroundColor: colors.blueSoft, overflow: 'hidden' },
+  artwork: { height: 190, backgroundColor: colors.blueSoft, overflow: 'hidden' },
   sun: {
     position: 'absolute',
     width: 90,
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     bottom: -36,
     transform: [{ rotate: '-7deg' }],
   },
-  artworkCopy: { flex: 1, padding: spacing.lg, justifyContent: 'space-between', alignItems: 'flex-start' },
+  artworkCopy: { flex: 1, padding: spacing.md, justifyContent: 'space-between', alignItems: 'flex-start' },
   categoryPill: {
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
@@ -117,21 +117,21 @@ const styles = StyleSheet.create({
   },
   categoryPillText: { ...typography.caption, color: colors.charcoal },
   artworkMark: { ...typography.caption, color: colors.charcoal, maxWidth: 150 },
-  content: { padding: spacing.lg, gap: spacing.md },
+  content: { padding: spacing.md, gap: spacing.sm },
   confidenceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   confidence: { ...typography.caption, color: colors.blueDark, textTransform: 'uppercase', letterSpacing: 0.7 },
   openPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.positive },
-  openText: { ...typography.caption, color: colors.charcoalMuted, fontSize: 12 },
-  title: { ...typography.heading2, color: colors.charcoal },
+  openText: { ...typography.caption, color: colors.charcoalMuted },
+  title: { ...typography.recommendationTitle, color: colors.charcoal },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metric: {
+    minHeight: controlHeights.metadata,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xxs,
     borderRadius: radius.pill,
-    backgroundColor: colors.creamDeep,
-    paddingVertical: spacing.xs,
+    backgroundColor: colors.blueSoft,
     paddingHorizontal: spacing.sm,
   },
   metricLabel: { ...typography.caption, color: colors.charcoalSoft },

@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { TextButton } from '@/src/components/buttons/TextButton';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { SectionHeader } from '@/src/components/layout/SectionHeader';
@@ -75,7 +76,7 @@ export default function MemoriesScreen() {
           description="Completed SponSays, remembered without turning them into another list to manage."
         />
       </View>
-      <PrimaryButton label="VIEW PLANNED" tone="charcoal" onPress={() => router.push('/planned')} />
+      <TextButton label="View Planned" onPress={() => router.push('/planned')} />
 
       <View style={styles.summary}>
         <View style={styles.summaryCopy}>
@@ -150,17 +151,17 @@ const formatMemoryDate = (value: string, fromDatabase: boolean): string => {
 };
 
 const styles = StyleSheet.create({
-  heading: { marginTop: spacing.xxl },
-  summary: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xl, padding: spacing.lg, backgroundColor: colors.creamDeep, borderRadius: radius.xl, gap: spacing.lg },
+  heading: { marginTop: spacing.xl },
+  summary: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, padding: spacing.md, backgroundColor: colors.creamDeep, borderRadius: radius.lg, gap: spacing.sm },
   summaryCopy: { flex: 1, gap: spacing.xxs },
   summaryNumber: { ...typography.heading2, color: colors.charcoal },
   summaryLabel: { ...typography.caption, color: colors.charcoalSoft },
-  summarySpark: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  summarySparkText: { fontSize: 22, color: colors.surface },
-  month: { ...typography.caption, color: colors.charcoalMuted, letterSpacing: 1, fontSize: 11, marginTop: spacing.xxl },
+  summarySpark: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  summarySparkText: { fontSize: 20, color: colors.surface },
+  month: { ...typography.eyebrow, color: colors.charcoalMuted, marginTop: spacing.lg },
   list: { gap: spacing.sm, marginTop: spacing.sm },
-  memoryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  memoryArt: { width: 58, height: 58, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  memoryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  memoryArt: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   memoryArtAlt: { backgroundColor: colors.coralSoft },
   memoryInitial: { ...typography.heading2, color: colors.charcoal },
   memoryCopy: { flex: 1, gap: spacing.xxs },

@@ -59,7 +59,7 @@ import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/feature
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, iconSizes, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
@@ -600,7 +600,7 @@ function RevealCard({
       </View>
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} />
+        <CandidateSourceSummary candidate={place} compact />
         <View style={styles.metaRow}>
           <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
           <MetaItem icon="time-outline" value={formatCandidateTime(place)} />
@@ -638,14 +638,14 @@ function RevealCard({
 function MetaItem({ icon, value }: { icon: keyof typeof Ionicons.glyphMap; value: string }) {
   return (
     <View style={styles.metaItem}>
-      <Ionicons name={icon} size={16} color={colors.blueDark} />
+      <Ionicons name={icon} size={iconSizes.compact} color={colors.blueDark} />
       <Text style={styles.metaText}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  page: { paddingTop: spacing.md, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   locationPill: {
     minHeight: 34,
@@ -657,8 +657,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blueSoft,
   },
   locationText: { ...typography.caption, color: colors.blueDark, fontSize: 11 },
-  hero: { gap: spacing.xs, marginTop: spacing.xxl },
-  heroTitle: { ...typography.display, color: colors.charcoal, fontSize: 40, lineHeight: 44 },
+  hero: { gap: spacing.xs, marginTop: spacing.xl },
+  heroTitle: { ...typography.display, color: colors.charcoal },
   heroCopy: { ...typography.body, color: colors.charcoalSoft },
   searchSection: {
     gap: spacing.sm,
@@ -667,26 +667,26 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   searchField: {
     flex: 1,
-    minHeight: 58,
+    minHeight: controlHeights.input,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     ...shadows.card,
   },
   searchInput: { ...typography.body, flex: 1, color: colors.charcoal, paddingVertical: spacing.sm },
   filterButton: {
-    width: 58,
-    height: 58,
+    width: controlHeights.icon,
+    height: controlHeights.icon,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.blue,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.blueSoft,
   },
   filterPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
@@ -695,12 +695,12 @@ const styles = StyleSheet.create({
   actionSection: { gap: spacing.xs, marginTop: spacing.lg },
   actionNote: { ...typography.caption, color: colors.charcoalMuted, textAlign: 'center' },
   locationPreview: {
-    minHeight: 70,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.xl,
-    padding: spacing.md,
+    marginTop: spacing.lg,
+    padding: spacing.sm,
     borderRadius: radius.lg,
     backgroundColor: colors.blueSoft,
   },
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   locationCopy: { flex: 1, gap: 2 },
   locationTitle: { ...typography.caption, color: colors.charcoal },
   locationMeta: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
-  revealPage: { minHeight: '100%', paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  revealPage: { minHeight: '100%', paddingTop: spacing.md, paddingBottom: spacing.xl },
   revealHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   providerMessage: { ...typography.caption, color: colors.charcoalSoft, marginTop: spacing.sm, textAlign: 'center' },
   closeButton: {
@@ -728,34 +728,34 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  deciding: { minHeight: 560, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.huge },
-  decidingTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xxl, textAlign: 'center' },
+  deciding: { minHeight: 440, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxl },
+  decidingTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xl, textAlign: 'center' },
   decidingCopy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs, textAlign: 'center' },
   decisionMark: {
-    width: 76,
-    height: 76,
+    width: 64,
+    height: 64,
     borderRadius: radius.pill,
     backgroundColor: colors.blue,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.card,
   },
-  markSpark: { color: colors.surface, fontSize: 34 },
-  markLoader: { position: 'absolute', bottom: -38 },
-  resultContent: { alignItems: 'center', paddingTop: spacing.xxl },
-  resultEyebrow: { ...typography.caption, color: colors.blueDark, letterSpacing: 1.2 },
-  resultTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xs, marginBottom: spacing.lg },
+  markSpark: { color: colors.surface, fontSize: 28 },
+  markLoader: { position: 'absolute', bottom: -32 },
+  resultContent: { alignItems: 'center', paddingTop: spacing.lg },
+  resultEyebrow: { ...typography.eyebrow, color: colors.blueDark },
+  resultTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xs, marginBottom: spacing.sm },
   revealCard: {
     width: '100%',
     maxWidth: 380,
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     padding: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
   },
-  cardArtwork: { height: 170 },
+  cardArtwork: { height: 190 },
   categoryPill: {
     position: 'absolute',
     top: spacing.sm,
@@ -765,12 +765,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
-  categoryText: { ...typography.caption, color: colors.surface, fontSize: 11 },
-  cardContent: { padding: spacing.sm, gap: spacing.md },
-  cardTitle: { ...typography.heading2, color: colors.charcoal, fontSize: 24 },
+  categoryText: { ...typography.eyebrow, color: colors.surface, fontSize: 11, lineHeight: 14 },
+  cardContent: { padding: spacing.sm, gap: spacing.sm },
+  cardTitle: { ...typography.recommendationTitle, color: colors.charcoal },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metaItem: {
-    minHeight: 34,
+    minHeight: controlHeights.metadata,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xxs,
@@ -778,13 +778,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.blueSoft,
   },
-  metaText: { ...typography.caption, color: colors.charcoal, fontSize: 11 },
-  rejectButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  metaText: { ...typography.caption, color: colors.charcoal },
+  rejectButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   rejectPressed: { opacity: 0.65 },
   rejectText: { ...typography.bodyStrong, color: colors.charcoalSoft },
   replacementText: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.md, textAlign: 'center' },
   messageCard: {
-    minHeight: 520,
+    minHeight: 420,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,

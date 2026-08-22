@@ -15,6 +15,7 @@ Milestones 0 and 1 are implemented and physically verified in Expo Go. Task 3C p
 ## Stack and architecture
 
 - Expo SDK 54, React Native, TypeScript and Expo Router
+- Expo-compatible Inter font weights loaded once in the root layout
 - File-based routes in `app/`
 - Reusable UI in `src/components/`
 - Central design tokens in `src/theme/`
@@ -55,6 +56,7 @@ splash → welcome/account choice → Do → idea/filters → SponSays
 ## Design rules
 
 - **Option 1A is the selected interface direction.** Keep the Do screen minimal, calm and decision-first.
+- Use the shared typography and control-size tokens in `src/theme/`; preserve the compact 30/27/20 px heading hierarchy and 54 px primary controls unless a documented accessibility need requires more.
 - Location Blue `#5BA7FF` is the primary brand and navigation colour.
 - Warm Cream `#FFF6E6` is the soft supporting surface.
 - Ink `#1F1F23` is primary text.

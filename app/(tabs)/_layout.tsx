@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
-import { colors, spacing } from '@/src/theme';
+import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
 const TAB_ICONS = {
   do: ['sparkles', 'sparkles-outline'],
@@ -19,16 +19,16 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.blueDark,
         tabBarInactiveTintColor: colors.charcoalMuted,
         tabBarHideOnKeyboard: true,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', paddingBottom: Platform.OS === 'android' ? spacing.xs : 0 },
+        tabBarLabelStyle: { ...typography.caption, fontSize: 11, lineHeight: 14, paddingBottom: Platform.OS === 'android' ? spacing.xs : 0 },
         tabBarStyle: {
-          height: Platform.OS === 'ios' ? 86 : 70,
-          paddingTop: spacing.xs,
+          height: Platform.OS === 'ios' ? 82 : 66,
+          paddingTop: spacing.xxs,
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
         },
-        tabBarIcon: ({ color, focused, size }) => {
+        tabBarIcon: ({ color, focused }) => {
           const icons = TAB_ICONS[route.name as keyof typeof TAB_ICONS] ?? TAB_ICONS.do;
-          return <Ionicons name={focused ? icons[0] : icons[1]} color={color} size={size} />;
+          return <Ionicons name={focused ? icons[0] : icons[1]} color={color} size={iconSizes.tab} />;
         },
       })}
     >

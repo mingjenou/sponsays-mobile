@@ -38,14 +38,12 @@ const styles = StyleSheet.create({
     borderRadius: 125,
     backgroundColor: colors.blueSoft,
   },
-  content: { alignItems: 'center', gap: spacing.xxl, paddingHorizontal: spacing.xl },
+  content: { alignItems: 'center', gap: spacing.xl, paddingHorizontal: spacing.xl },
   tagline: { ...typography.heading1, color: colors.charcoal, textAlign: 'center' },
   city: {
-    ...typography.caption,
+    ...typography.eyebrow,
     position: 'absolute',
     bottom: spacing.huge,
     color: colors.charcoalMuted,
-    letterSpacing: 1.5,
-    fontSize: 11,
   },
 });

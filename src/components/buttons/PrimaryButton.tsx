@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 
 interface PrimaryButtonProps {
   label: string;
@@ -50,12 +50,12 @@ export function PrimaryButton({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 58,
-    borderRadius: radius.lg,
+    minHeight: controlHeights.primary,
+    borderRadius: radius.pill,
     backgroundColor: colors.coral,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     ...shadows.button,
   },
   charcoal: { backgroundColor: colors.charcoal, shadowColor: colors.charcoal },

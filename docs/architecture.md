@@ -168,7 +168,7 @@ Calendar and notification permission requests are contextual button actions. Nat
 
 **Around Me**
 
-Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It caps results at 20 and fetches a moved viewport only after an explicit “Search this area” action. Signed-out exploration uses labelled Adelaide mocks. Google Places records stay normalized as `PlaceCandidate`; the app displays Google Maps attribution and preserves the provider source URL.
+Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce and in-memory cache before refreshing a mixed, capped marker pool. Signed-out exploration uses labelled Adelaide mocks. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
 
 **Release gates**
 
@@ -193,3 +193,17 @@ Google venue metadata confirms a place exists but does not prove an event is sch
 **Future sources**
 
 `EventSourceAdapter` is the seam for official APIs, partner feeds, public RSS/Atom or ICS, and approved structured feeds. It is not a generic scraper. Eventbrite, Meta and other social sources require official authorization and are not implemented.
+
+## ADR-013 — Shared Option 1 visual system
+
+**Decision**
+
+Use Expo-bundled Inter weights and central typography, control-height, radius, spacing, colour and shadow tokens. Shared buttons, inputs, chips, cards, metadata pills and navigation consume those tokens before screens add justified layout exceptions.
+
+**Reason**
+
+The founder-approved Option 1 direction depends on consistent proportions more than decorative screen-specific styling. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded Option 1 functionality.
+
+**Future implication**
+
+New screens should extend the shared tokens rather than introduce one-off type or control sizes. Product behavior, provider architecture and the one-result recommendation flow remain independent of this visual layer.

@@ -26,15 +26,19 @@ export function ResultSourceSummary({
   const safeSourceUrl = isSafeSourceUrl(sourceUrl) ? sourceUrl : undefined;
   return (
     <View style={[styles.container, compact && styles.compact]}>
-      <Text numberOfLines={compact ? 3 : undefined} style={[styles.description, compact && styles.compactDescription]}>
+      <Text numberOfLines={compact ? 2 : undefined} style={[styles.description, compact && styles.compactDescription]}>
         {truncateCandidateDescription(description)}
       </Text>
-      {safeSourceUrl ? (
-        <Pressable accessibilityRole="link" accessibilityLabel={sourceName ? `Read more on ${sourceName}` : 'Read more'} onPress={() => void Linking.openURL(safeSourceUrl)} style={styles.linkButton}>
-          <Text style={styles.link}>Read more</Text>
-        </Pressable>
+      {safeSourceUrl || sourceName ? (
+        <View style={styles.sourceRow}>
+          {safeSourceUrl ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={sourceName ? `Read more on ${sourceName}` : 'Read more'} onPress={() => void Linking.openURL(safeSourceUrl)} style={styles.linkButton}>
+              <Text style={styles.link}>Read more</Text>
+            </Pressable>
+          ) : null}
+          {sourceName ? <Text numberOfLines={1} style={styles.source}>Source: {sourceName}</Text> : null}
+        </View>
       ) : null}
-      {sourceName ? <Text style={styles.source}>Source: {sourceName}</Text> : null}
     </View>
   );
 }
@@ -60,8 +64,9 @@ const styles = StyleSheet.create({
   container: { gap: spacing.xs },
   compact: { gap: spacing.xxs },
   description: { ...typography.body, color: colors.charcoalSoft },
-  compactDescription: { fontSize: 14, lineHeight: 20 },
-  linkButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' },
+  compactDescription: { ...typography.bodySmall },
+  sourceRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  linkButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
-  source: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
+  source: { ...typography.eyebrow, flexShrink: 1, color: colors.charcoalMuted, fontSize: 10, lineHeight: 14, textAlign: 'right' },
 });
