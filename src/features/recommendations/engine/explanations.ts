@@ -1,7 +1,11 @@
 import type { ScoredCandidate } from './types';
+import { isEventCandidate } from '@/src/types/place';
 
 export const buildExplanation = (candidate: ScoredCandidate): string => {
   const { place } = candidate;
+  if (isEventCandidate(place)) {
+    return `It matches the moment, is scheduled inside your available time, and will not be around forever.`;
+  }
   if (candidate.intentMatchScore > 0) {
     return `It fits the idea you gave us, works for the moment, and is ready for a real-world test.`;
   }

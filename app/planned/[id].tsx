@@ -94,10 +94,10 @@ export default function PlannedDetailScreen() {
       <Text style={styles.description}>{plan.description}</Text>
       {plan.sourceUrl ? <Pressable accessibilityRole="link" onPress={() => Linking.openURL(plan.sourceUrl!)}><Text style={styles.link}>Read more</Text></Pressable> : null}
       <View style={styles.details}>
-        <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
+        <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />
         <Detail icon="pricetag-outline" label="CATEGORY" value={plan.category ?? 'Experience'} />
-        <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : 'SponSays demo'} />
+        <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : plan.provider === 'ticketmaster' ? 'Ticketmaster' : 'SponSays demo'} />
       </View>
       {plan.latitude !== undefined && plan.longitude !== undefined ? <PrimaryButton label="GET DIRECTIONS" onPress={() => void openDirections({ latitude: plan.latitude!, longitude: plan.longitude! })} icon={<Ionicons name="navigate" size={18} color={colors.surface} />} /> : null}
       {plan.status === 'planned' ? (

@@ -1,4 +1,4 @@
-import type { PlaceCandidate } from '@/src/types/place';
+import type { DiscoveryCandidate } from '@/src/types/place';
 import { preferDiscoveryIntentMatches } from '@/src/features/discovery/matching';
 import { buildExplanation } from './explanations';
 import { applyHardFilters } from './filters';
@@ -15,7 +15,7 @@ export const normalizeLegacySpontaneityMode = (
 ): typeof CURRENT_RECOMMENDATION_BEHAVIOUR => CURRENT_RECOMMENDATION_BEHAVIOUR;
 
 export const makeRecommendation = (
-  candidates: PlaceCandidate[],
+  candidates: DiscoveryCandidate[],
   context: RecommendationContext,
   random: () => number = Math.random,
 ): RecommendationResult | undefined => {

@@ -3,3 +3,9 @@ verify_jwt = true
 
 [functions.discover-nearby]
 verify_jwt = true
+
+[functions.discover-events]
+verify_jwt = true
+
+[functions.lookup-destination]
+verify_jwt = true

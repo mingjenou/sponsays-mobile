@@ -11,7 +11,10 @@ export type CalendarCoreResult = { status: 'added' | 'existing'; eventId: string
 export const getCalendarEventDetails = (plan: PlannedExperience): CalendarEventDetails => {
   const startDate = new Date(plan.plannedFor);
   const duration = plan.estimatedDurationMinutes && plan.estimatedDurationMinutes > 0 ? plan.estimatedDurationMinutes : 120;
-  return { title: `SponSays — ${plan.placeName}`, startDate, endDate: new Date(startDate.getTime() + duration * 60_000), ...(plan.address ? { location: plan.address } : {}), ...((plan.description || plan.sourceUrl) ? { notes: [plan.description, plan.sourceUrl].filter(Boolean).join('\n\n') } : {}) };
+  const endDate = plan.candidateKind === 'EVENT' && plan.endsAt
+    ? new Date(plan.endsAt)
+    : new Date(startDate.getTime() + duration * 60_000);
+  return { title: `SponSays — ${plan.placeName}`, startDate, endDate, ...(plan.address ? { location: plan.address } : {}), ...((plan.description || plan.sourceUrl) ? { notes: [plan.description, plan.sourceUrl].filter(Boolean).join('\n\n') } : {}) };
 };
 
 export const addPlanToCalendarWithGateway = async (plan: PlannedExperience, gateway: CalendarCoreGateway): Promise<CalendarCoreResult> => {

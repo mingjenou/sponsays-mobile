@@ -34,6 +34,9 @@ import {
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 
 const flexibleFilters: DiscoveryFilters = {
+  ...DEFAULT_DISCOVERY_FILTERS,
+  requestedLocalDate: '2026-08-23',
+  requestedLocalTime: '19:00',
   requestedDateTime: '2026-08-23T09:30:00.000Z',
   budget: 'flexible',
   partySize: 'two',
@@ -70,6 +73,9 @@ test('DiscoveryIntent preserves raw query and normalizes only its matching form'
 test('When, Budget and Who filters map to typed constraints and summary copy', () => {
   const requestedDateTime = buildLocalDateTimeIso('2026-08-24', '19:00');
   const filters: DiscoveryFilters = {
+    ...DEFAULT_DISCOVERY_FILTERS,
+    requestedLocalDate: '2026-08-24',
+    requestedLocalTime: '19:00',
     requestedDateTime,
     budget: '$$',
     partySize: 'two',
@@ -81,7 +87,7 @@ test('When, Budget and Who filters map to typed constraints and summary copy', (
   });
   assert.equal(
     formatDiscoveryFilterSummary(filters, new Date(2026, 7, 22, 12)),
-    'Mon 24 Aug 7:00 PM · $$ · 2 people',
+    'Mon 24 Aug · 7:00 PM · Nearby · Flexible · $$ · 2 people',
   );
   assert.deepEqual(mapDiscoveryFiltersToSessionFields(filters, 15), {
     mood: null,
@@ -89,6 +95,10 @@ test('When, Budget and Who filters map to typed constraints and summary copy', (
     budget: '$$',
     availableMinutes: null,
     requestedDateTime,
+    searchLatitude: null,
+    searchLongitude: null,
+    searchLocationLabel: 'Current location',
+    searchTimezone: DEFAULT_DISCOVERY_FILTERS.location.timeZone,
     radiusKm: 15,
   });
 });
@@ -262,7 +272,7 @@ test('session filter overrides do not mutate saved preference defaults', () => {
   const savedDefaults = { ...DEFAULT_DISCOVERY_FILTERS };
   const sessionFilters: DiscoveryFilters = { ...savedDefaults, budget: 'free' };
   createDiscoveryIntent('Something outdoors', sessionFilters);
-  assert.equal(savedDefaults.budget, '$$');
+  assert.equal(savedDefaults.budget, 'flexible');
   assert.equal(sessionFilters.budget, 'free');
 });
 
@@ -293,7 +303,7 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.match(aroundMe, /label="SponSays"/);
   assert.doesNotMatch(`${doScreen}\n${aroundMe}`, /SPONSAYS? ME(?: ✦)?/i);
   assert.match(modal, /if \(visible\) \{[\s\S]*setDraft\(\{[\s\S]*\.\.\.filters/);
-  assert.match(modal, /const applyDraft = \(\) => onApply\(\{/);
+  assert.match(modal, /const applyDraft = \(\) => \{[\s\S]*onApply\(\{/);
   assert.match(modal, /label="APPLY" onPress=\{applyDraft\}/);
   assert.match(modal, /label="Cancel" onPress=\{onClose\}/);
   assert.doesNotMatch(modal, /WHEN_OPTIONS|Now['"]|Tonight|Flexible['"]/);

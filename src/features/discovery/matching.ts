@@ -1,4 +1,4 @@
-import type { PlaceCandidate } from '@/src/types/place';
+import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import type { DiscoveryIntent } from './types';
 
 interface KeywordRule {
@@ -21,7 +21,7 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     patterns: ['live music', 'music', 'concert', 'gig'],
-    candidateTerms: ['nightlife', 'entertainment', 'culture'],
+    candidateTerms: ['live music', 'music', 'concert', 'nightlife', 'entertainment', 'culture'],
   },
   {
     patterns: ['coffee', 'cafe', 'café'],
@@ -59,7 +59,7 @@ export const getDiscoveryCandidateTerms = (intent: DiscoveryIntent): string[] =>
 };
 
 export const matchDiscoveryIntent = (
-  candidate: PlaceCandidate,
+  candidate: DiscoveryCandidate,
   intent: DiscoveryIntent,
 ): number => {
   const terms = getDiscoveryCandidateTerms(intent);
@@ -73,9 +73,9 @@ export const matchDiscoveryIntent = (
 };
 
 export const preferDiscoveryIntentMatches = (
-  candidates: PlaceCandidate[],
+  candidates: DiscoveryCandidate[],
   intent: DiscoveryIntent,
-): PlaceCandidate[] => {
+): DiscoveryCandidate[] => {
   const query = intent.normalizedQuery;
   const requiresHiking = /\b(hike|hiking|trail|walk|walking)\b/.test(query);
   const requiresVegetarian = /\b(vegetarian|veggie|vegan)\b/.test(query);
@@ -93,7 +93,7 @@ export const preferDiscoveryIntentMatches = (
       if (requiresVegetarian) {
         return candidate.servesVegetarianFood === true || metadata.has('vegetarian') || metadata.has('vegetarian restaurant');
       }
-      return candidate.liveMusic === true || ['live music', 'live music venue', 'concert hall', 'performing arts theater', 'night club', 'nightlife', 'entertainment', 'culture']
+      return (isEventCandidate(candidate) || candidate.liveMusic === true) || ['live music', 'live music venue', 'concert hall', 'performing arts theater', 'night club', 'nightlife', 'entertainment', 'culture']
         .some((term) => metadata.has(term));
     });
   }

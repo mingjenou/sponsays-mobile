@@ -173,3 +173,23 @@ Around Me uses `react-native-maps` with a Google map provider and a separate JWT
 **Release gates**
 
 The planned-experience migration and new Edge Function are repository changes only until explicitly reviewed and deployed. Standalone Google-map builds require platform-restricted Maps SDK keys; the existing server Places key remains only in Edge Function secrets. Expo Go needs no additional map setup for physical testing.
+
+## ADR-012 — Destination-local discovery and scheduled events
+
+**Decision**
+
+Represent When as a local calendar date, local clock time, IANA destination timezone, and resolved UTC timestamp. A typed location selection is either current location or a resolved destination with coordinates, Google place ID, label and timezone. Changing any destination, datetime, availability, query, budget or party input changes the candidate-pool key.
+
+Normalize discovery into a tagged `PLACE | EVENT | ACTIVITY` union. Google Places provides places and venues; Ticketmaster Discovery API v2 provides scheduled events. Both feed the same hard-filter, scoring and controlled-selection pipeline, which still returns one recommendation.
+
+**Security and provider boundaries**
+
+Authenticated, bounded Edge Functions perform city-only Google autocomplete/details/timezone lookup and Ticketmaster event discovery. `GOOGLE_PLACES_API_KEY` and `TICKETMASTER_API_KEY` remain Supabase secrets. The app receives normalized data, never provider keys, and no function accepts an arbitrary upstream URL.
+
+**Time confidence and planning**
+
+Google venue metadata confirms a place exists but does not prove an event is scheduled. Ticketmaster event timestamps carry high scheduled-time confidence. Event eligibility requires a future overlap with the selected availability window. Accepting an event preserves its verified start and optional end for Planned, calendar and reminders; places continue to use the chosen time plus an estimated/default duration.
+
+**Future sources**
+
+`EventSourceAdapter` is the seam for official APIs, partner feeds, public RSS/Atom or ICS, and approved structured feeds. It is not a generic scraper. Eventbrite, Meta and other social sources require official authorization and are not implemented.

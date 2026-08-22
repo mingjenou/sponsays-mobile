@@ -1,4 +1,4 @@
-import type { PlaceCandidate } from '@/src/types/place';
+import type { DiscoveryCandidate } from '@/src/types/place';
 import type { DiscoveryIntent, DiscoveryPartySize } from '@/src/features/discovery/types';
 
 export interface RecommendationContext {
@@ -14,7 +14,7 @@ export interface RecommendationContext {
 }
 
 export interface ScoredCandidate {
-  place: PlaceCandidate;
+  place: DiscoveryCandidate;
   score: number;
   intentMatchScore: number;
   noveltyScore: number;

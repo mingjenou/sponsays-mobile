@@ -7,6 +7,7 @@ export interface PlannedExperience {
   recommendationId?: string;
   externalPlaceId: string;
   provider: string;
+  candidateKind: 'PLACE' | 'EVENT' | 'ACTIVITY';
   placeName: string;
   description?: string;
   sourceUrl?: string;
@@ -15,6 +16,8 @@ export interface PlannedExperience {
   longitude?: number;
   category?: string;
   plannedFor: string;
+  timeZone?: string;
+  endsAt?: string;
   status: PlannedStatus;
   calendarEventId?: string;
   notificationId?: string;

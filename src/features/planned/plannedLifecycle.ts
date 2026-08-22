@@ -1,11 +1,13 @@
 import type { RecommendationResult } from '@/src/features/recommendations/engine';
 import { getCandidateDescription, getCandidateSourceUrl } from '@/src/features/recommendations/candidateDescription';
 import type { NewPlannedExperience, PlannedExperience } from './types';
+import { isEventCandidate } from '@/src/types/place';
 
 export const buildPlannedExperience = (
   recommendation: RecommendationResult,
   plannedFor: string,
   recommendationId?: string,
+  plannedTimeZone?: string,
 ): NewPlannedExperience => ({
   id: typeof globalThis.crypto?.randomUUID === 'function'
     ? globalThis.crypto.randomUUID()
@@ -13,6 +15,7 @@ export const buildPlannedExperience = (
   ...(recommendationId ? { recommendationId } : {}),
   externalPlaceId: recommendation.place.providerId,
   provider: recommendation.place.provider,
+  candidateKind: isEventCandidate(recommendation.place) ? 'EVENT' : recommendation.place.kind ?? 'PLACE',
   placeName: recommendation.place.name,
   description: getCandidateDescription(recommendation.place),
   ...(getCandidateSourceUrl(recommendation.place) ? { sourceUrl: getCandidateSourceUrl(recommendation.place) } : {}),
@@ -20,7 +23,11 @@ export const buildPlannedExperience = (
   latitude: recommendation.place.latitude,
   longitude: recommendation.place.longitude,
   ...(recommendation.place.category ? { category: recommendation.place.category } : {}),
-  plannedFor,
+  plannedFor: isEventCandidate(recommendation.place) ? recommendation.place.startsAt : plannedFor,
+  ...(isEventCandidate(recommendation.place) && recommendation.place.timeZone
+    ? { timeZone: recommendation.place.timeZone }
+    : plannedTimeZone ? { timeZone: plannedTimeZone } : {}),
+  ...(isEventCandidate(recommendation.place) && recommendation.place.endsAt ? { endsAt: recommendation.place.endsAt } : {}),
   status: 'planned',
   reminderOffsetMinutes: null,
   ...(recommendation.place.estimatedDurationMinutes ? { estimatedDurationMinutes: recommendation.place.estimatedDurationMinutes } : {}),

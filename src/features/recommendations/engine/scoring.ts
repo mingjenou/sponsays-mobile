@@ -1,18 +1,19 @@
-import type { PlaceCandidate } from '@/src/types/place';
+import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { matchDiscoveryIntent } from '@/src/features/discovery/matching';
 import { BASE_WEIGHTS, SPONTANEOUS_CONFIG } from './weights';
 import type { RecommendationContext, ScoredCandidate } from './types';
 
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
-const qualityScore = (place: PlaceCandidate): number => {
+const qualityScore = (place: DiscoveryCandidate): number => {
+  if (isEventCandidate(place)) return 0.62;
   const rating = clamp01(((place.rating ?? 3.5) - 3) / 2);
   const reviewConfidence = clamp01(Math.log10((place.userRatingCount ?? place.reviewCount ?? 1) + 1) / 4);
   return rating * 0.75 + reviewConfidence * 0.25;
 };
 
 export const scoreCandidate = (
-  place: PlaceCandidate,
+  place: DiscoveryCandidate,
   context: RecommendationContext,
   random: () => number = Math.random,
 ): ScoredCandidate => {
@@ -26,8 +27,8 @@ export const scoreCandidate = (
       : place.priceLevel === undefined
         ? 0.6
         : clamp01(1 - Math.abs(context.maximumPriceLevel - place.priceLevel) / 4);
-  const reviewCount = place.userRatingCount ?? place.reviewCount;
-  const noveltyScore = place.tags.includes('hidden gems') ? 1 : reviewCount && reviewCount < 1000 ? 0.8 : 0.55;
+  const reviewCount = isEventCandidate(place) ? undefined : place.userRatingCount ?? place.reviewCount;
+  const noveltyScore = place.tags.includes('hidden gems') ? 1 : isEventCandidate(place) ? 0.8 : reviewCount && reviewCount < 1000 ? 0.8 : 0.55;
   const behaviour = interest * 0.75 + 0.2;
   const controlledSpontaneity = random();
   const intentMatchScore = matchDiscoveryIntent(place, context.discoveryIntent);
@@ -40,7 +41,8 @@ export const scoreCandidate = (
     qualityScore(place) * BASE_WEIGHTS.quality +
     behaviour * BASE_WEIGHTS.behaviour +
     clamp01(noveltyScore * SPONTANEOUS_CONFIG.noveltyMultiplier) * BASE_WEIGHTS.novelty +
-    controlledSpontaneity * BASE_WEIGHTS.spontaneity;
+    controlledSpontaneity * BASE_WEIGHTS.spontaneity +
+    (isEventCandidate(place) ? place.opportunityScarcity * BASE_WEIGHTS.opportunityScarcity : 0);
 
   return { place, score, intentMatchScore, noveltyScore };
 };

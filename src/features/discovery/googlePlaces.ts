@@ -55,7 +55,6 @@ export interface GoogleTextSearchBody {
     };
   };
   languageCode: 'en';
-  regionCode: 'AU';
   rankPreference: 'RELEVANCE';
   includedType?: string;
   strictTypeFiltering?: false;
@@ -148,7 +147,6 @@ export const translateToGoogleTextSearch = (
       },
     },
     languageCode: 'en',
-    regionCode: 'AU',
     rankPreference: 'RELEVANCE',
     ...(classified.includedType ? { includedType: classified.includedType, strictTypeFiltering: false as const } : {}),
   };
@@ -223,6 +221,7 @@ export const normalizeGoogleTextSearchResponse = (
     const isOpen = typeof place.currentOpeningHours?.openNow === 'boolean' ? place.currentOpeningHours.openNow : undefined;
     return [{
       id: providerId,
+      kind: 'PLACE' as const,
       provider: 'google_places' as const,
       providerId,
       source: 'google_places_text_search' as const,
@@ -241,6 +240,7 @@ export const normalizeGoogleTextSearchResponse = (
       ...(optionalString(place.googleMapsUri) ? { googleMapsUri: optionalString(place.googleMapsUri), sourceUrl: optionalString(place.googleMapsUri) } : {}),
       ...(optionalString(place.formattedAddress) ? { address: optionalString(place.formattedAddress) } : {}),
       tags: tagsFor(normalizedTypes, place),
+      verificationConfidence: { placeExistence: 'high' as const, scheduledTime: 'none' as const },
     }];
   });
 

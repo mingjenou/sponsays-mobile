@@ -1,5 +1,6 @@
 import type { TablesInsert } from '../../services/supabase/database.types';
 import type { RecommendationResult } from './engine';
+import { isEventCandidate } from '@/src/types/place';
 
 export interface RecommendationPersistenceValuesInput {
   id: string;
@@ -18,7 +19,7 @@ export const mapRecommendationPersistenceValues = (
     session_id: input.sessionId,
     user_id: userId,
     external_place_id: place.providerId ?? place.id,
-    source: place.provider === 'google_places' ? 'google_places' : 'mock',
+    source: place.provider,
     place_name: place.name,
     category: place.category ?? null,
     latitude: place.latitude,
@@ -31,5 +32,9 @@ export const mapRecommendationPersistenceValues = (
     rank_position: input.rankPosition,
     accepted: false,
     rejected: false,
+    candidate_kind: isEventCandidate(place) ? 'EVENT' : place.kind ?? 'PLACE',
+    source_url: place.sourceUrl ?? null,
+    event_starts_at: isEventCandidate(place) ? place.startsAt : null,
+    event_ends_at: isEventCandidate(place) ? place.endsAt ?? null : null,
   };
 };

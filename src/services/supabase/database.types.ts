@@ -90,6 +90,11 @@ export type Database = {
           budget: string | null;
           available_minutes: number | null;
           radius_km: number | null;
+          search_latitude: number | null;
+          search_longitude: number | null;
+          search_location_label: string | null;
+          search_timezone: string | null;
+          requested_datetime: string | null;
           spontaneity_mode: string;
           created_at: string;
         };
@@ -103,6 +108,11 @@ export type Database = {
           budget?: string | null;
           available_minutes?: number | null;
           radius_km?: number | null;
+          search_latitude?: number | null;
+          search_longitude?: number | null;
+          search_location_label?: string | null;
+          search_timezone?: string | null;
+          requested_datetime?: string | null;
           spontaneity_mode?: string;
           created_at?: string;
         };
@@ -116,6 +126,11 @@ export type Database = {
           budget?: string | null;
           available_minutes?: number | null;
           radius_km?: number | null;
+          search_latitude?: number | null;
+          search_longitude?: number | null;
+          search_location_label?: string | null;
+          search_timezone?: string | null;
+          requested_datetime?: string | null;
           spontaneity_mode?: string;
           created_at?: string;
         };
@@ -128,6 +143,10 @@ export type Database = {
           user_id: string;
           external_place_id: string | null;
           source: string | null;
+          candidate_kind: string;
+          source_url: string | null;
+          event_starts_at: string | null;
+          event_ends_at: string | null;
           place_name: string;
           category: string | null;
           latitude: number | null;
@@ -148,6 +167,10 @@ export type Database = {
           user_id: string;
           external_place_id?: string | null;
           source?: string | null;
+          candidate_kind?: string;
+          source_url?: string | null;
+          event_starts_at?: string | null;
+          event_ends_at?: string | null;
           place_name: string;
           category?: string | null;
           latitude?: number | null;
@@ -168,6 +191,10 @@ export type Database = {
           user_id?: string;
           external_place_id?: string | null;
           source?: string | null;
+          candidate_kind?: string;
+          source_url?: string | null;
+          event_starts_at?: string | null;
+          event_ends_at?: string | null;
           place_name?: string;
           category?: string | null;
           latitude?: number | null;
@@ -234,6 +261,7 @@ export type Database = {
         Row: {
           id: string; user_id: string; recommendation_id: string | null; external_place_id: string;
           provider: string; place_name: string; description: string | null; source_url: string | null;
+          candidate_kind: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at: string | null; time_zone: string | null;
           address: string | null; latitude: number | null; longitude: number | null; category: string | null;
           planned_for: string; status: 'planned' | 'completed' | 'cancelled'; calendar_event_id: string | null;
           notification_id: string | null; reminder_offset_minutes: number | null; estimated_duration_minutes: number | null;
@@ -242,6 +270,7 @@ export type Database = {
         Insert: {
           id?: string; user_id: string; recommendation_id?: string | null; external_place_id: string;
           provider: string; place_name: string; description?: string | null; source_url?: string | null;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
           address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
           planned_for: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;
           notification_id?: string | null; reminder_offset_minutes?: number | null; estimated_duration_minutes?: number | null;
@@ -250,6 +279,7 @@ export type Database = {
         Update: {
           id?: string; user_id?: string; recommendation_id?: string | null; external_place_id?: string;
           provider?: string; place_name?: string; description?: string | null; source_url?: string | null;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
           address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
           planned_for?: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;
           notification_id?: string | null; reminder_offset_minutes?: number | null; estimated_duration_minutes?: number | null;

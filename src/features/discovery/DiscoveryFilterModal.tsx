@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  ActivityIndicator,
   Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -8,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,21 +17,22 @@ import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
-import { BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import { resolveDestination, searchDestinations } from './destinationService';
 import type { DiscoveryFilters } from './types';
 import {
-  createDateOptions,
   createTimeOptions,
-  ensureRequestedDateTimeIsFuture,
-  getLocalDateKey,
-  getLocalTimeKey,
-  getNearestFutureHalfHour,
-  isLocalDateTimeBeforeNextSlot,
-  replaceRequestedDate,
-  replaceRequestedTime,
   type DiscoveryDateOption,
   type DiscoveryTimeOption,
 } from './when';
+import {
+  createZonedDateOptions,
+  ensureZonedSelectionIsFuture,
+  getDeviceTimeZone,
+  getNearestFutureSelection,
+  isZonedSelectionBeforeNextSlot,
+  resolveZonedDateTime,
+} from './zonedWhen';
 
 const WHEEL_ROW_HEIGHT = 44;
 const WHEEL_VISIBLE_ROWS = 5;
@@ -51,24 +54,44 @@ export function DiscoveryFilterModal({
 }: DiscoveryFilterModalProps) {
   const [draft, setDraft] = useState(filters);
   const [optionAnchor, setOptionAnchor] = useState(() => new Date());
-  const dateOptions = useMemo(() => createDateOptions(optionAnchor), [optionAnchor]);
+  const [destinationQuery, setDestinationQuery] = useState('');
+  const [destinationOpen, setDestinationOpen] = useState(false);
+  const [destinationBusy, setDestinationBusy] = useState(false);
+  const [destinationMessage, setDestinationMessage] = useState<string>();
+  const [suggestions, setSuggestions] = useState<Awaited<ReturnType<typeof searchDestinations>>>([]);
+  const dateOptions = useMemo(
+    () => createZonedDateOptions(draft.location.timeZone, optionAnchor),
+    [draft.location.timeZone, optionAnchor],
+  );
   const timeOptions = useMemo(() => createTimeOptions(), []);
 
   useEffect(() => {
     if (visible) {
       const now = new Date();
-      setDraft({
-        ...filters,
-        requestedDateTime: ensureRequestedDateTimeIsFuture(filters.requestedDateTime, now),
-      });
+      const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
+      setDraft({ ...filters, requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
       setOptionAnchor(now);
+      setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
     }
   }, [filters, visible]);
 
-  const selectedDate = new Date(draft.requestedDateTime);
-  const selectedDateKey = getLocalDateKey(selectedDate);
-  const selectedTimeKey = getLocalTimeKey(selectedDate);
-  const earliestDateKey = getLocalDateKey(getNearestFutureHalfHour(optionAnchor));
+  useEffect(() => {
+    if (!destinationOpen || destinationQuery.trim().length < 2) { setSuggestions([]); return; }
+    let active = true;
+    const timer = setTimeout(() => {
+      setDestinationBusy(true); setDestinationMessage(undefined);
+      void searchDestinations(destinationQuery).then((values) => {
+        if (!active) return;
+        setSuggestions(values); setDestinationBusy(false);
+        if (!values.length) setDestinationMessage('No city suggestions yet. Sign in and try a broader city name.');
+      });
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [destinationOpen, destinationQuery]);
+
+  const selectedDateKey = draft.requestedLocalDate;
+  const selectedTimeKey = draft.requestedLocalTime;
+  const earliestDateKey = getNearestFutureSelection(draft.location.timeZone, optionAnchor).dateKey;
   const disabledDateKeys = useMemo(
     () => new Set(
       dateOptions
@@ -81,30 +104,53 @@ export function DiscoveryFilterModal({
     () => new Set(
       timeOptions
         .filter((option) =>
-          isLocalDateTimeBeforeNextSlot(selectedDateKey, option.timeKey, optionAnchor))
+          isZonedSelectionBeforeNextSlot(selectedDateKey, option.timeKey, draft.location.timeZone, optionAnchor))
         .map((option) => option.timeKey),
     ),
-    [optionAnchor, selectedDateKey, timeOptions],
+    [draft.location.timeZone, optionAnchor, selectedDateKey, timeOptions],
   );
 
   const selectDate = (dateKey: string) => {
-    setDraft((current) => ({
-      ...current,
-      requestedDateTime: replaceRequestedDate(current.requestedDateTime, dateKey),
-    }));
+    try {
+      const next = ensureZonedSelectionIsFuture(dateKey, draft.requestedLocalTime, draft.location.timeZone);
+      setDraft((current) => ({ ...current, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDestinationMessage(undefined);
+    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another date.'); }
   };
 
   const selectTime = (timeKey: string) => {
-    setDraft((current) => ({
-      ...current,
-      requestedDateTime: replaceRequestedTime(current.requestedDateTime, timeKey),
-    }));
+    try {
+      const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, timeKey, draft.location.timeZone);
+      setDraft((current) => ({ ...current, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDestinationMessage(undefined);
+    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another time.'); }
   };
 
-  const applyDraft = () => onApply({
-    ...draft,
-    requestedDateTime: ensureRequestedDateTimeIsFuture(draft.requestedDateTime),
-  });
+  const setLocation = (location: DiscoveryFilters['location']) => {
+    try {
+      const requestedDateTime = resolveZonedDateTime(draft.requestedLocalDate, draft.requestedLocalTime, location.timeZone);
+      const next = Date.parse(requestedDateTime) < Date.now()
+        ? getNearestFutureSelection(location.timeZone)
+        : { dateKey: draft.requestedLocalDate, timeKey: draft.requestedLocalTime, requestedDateTime };
+      setDraft((current) => ({ ...current, location, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
+    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another destination time.'); }
+  };
+
+  const chooseDestination = async (placeId: string) => {
+    setDestinationBusy(true); setDestinationMessage(undefined);
+    const destination = await resolveDestination(placeId);
+    setDestinationBusy(false);
+    if (!destination) { setDestinationMessage('I could not safely resolve that city and timezone. Try another destination.'); return; }
+    setLocation(destination);
+  };
+
+  const applyDraft = () => {
+    try {
+      const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, draft.location.timeZone);
+      onApply({ ...draft, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime });
+    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose a valid date and time.'); }
+  };
 
   return (
     <Modal
@@ -142,6 +188,44 @@ export function DiscoveryFilterModal({
               selectedTimeKey={selectedTimeKey}
               timeOptions={timeOptions}
             />
+          </FilterGroup>
+
+          <FilterGroup label="WHERE">
+            <Pressable accessibilityRole="button" onPress={() => setLocation({ mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() })} style={[styles.whereOption, draft.location.mode === 'current' && styles.whereOptionSelected]}>
+              <Ionicons name="navigate-outline" size={18} color={colors.blueDark} />
+              <Text style={styles.whereText}>Current location</Text>
+              {draft.location.mode === 'current' ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
+            </Pressable>
+            {draft.location.mode === 'destination' ? (
+              <Pressable accessibilityRole="button" onPress={() => setDestinationOpen(true)} style={[styles.whereOption, styles.whereOptionSelected]}>
+                <Ionicons name="airplane-outline" size={18} color={colors.blueDark} />
+                <View style={styles.whereCopy}><Text style={styles.whereText}>{draft.location.label}</Text><Text style={styles.whereMeta}>{draft.location.timeZone}</Text></View>
+                <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} />
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" onPress={() => setDestinationOpen((current) => !current)} style={styles.destinationToggle}>
+              <Text style={styles.destinationToggleText}>{draft.location.mode === 'destination' ? 'Change destination' : 'Choose another city'}</Text>
+            </Pressable>
+            {destinationOpen ? (
+              <View style={styles.destinationSearch}>
+                <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={setDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationQuery} />
+                {destinationBusy ? <ActivityIndicator color={colors.blueDark} /> : null}
+                {suggestions.map((item) => (
+                  <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void chooseDestination(item.placeId)} style={styles.suggestion}>
+                    <View style={styles.whereCopy}><Text style={styles.suggestionTitle}>{item.mainText}</Text>{item.secondaryText ? <Text style={styles.whereMeta}>{item.secondaryText}</Text> : null}</View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.charcoalMuted} />
+                  </Pressable>
+                ))}
+                {suggestions.length ? <Text style={styles.attribution}>Suggestions · Google Maps</Text> : null}
+              </View>
+            ) : null}
+            {destinationMessage ? <Text accessibilityLiveRegion="polite" style={styles.destinationMessage}>{destinationMessage}</Text> : null}
+          </FilterGroup>
+
+          <FilterGroup label="AVAILABLE FOR">
+            {AVAILABILITY_OPTIONS.map((option) => (
+              <ContextChip key={option.value} label={option.label} selected={draft.availability === option.value} onPress={() => setDraft((current) => ({ ...current, availability: option.value }))} />
+            ))}
           </FilterGroup>
 
           <FilterGroup label="BUDGET">
@@ -441,5 +525,18 @@ const styles = StyleSheet.create({
   wheelRowPressed: { opacity: 0.65 },
   wheelText: { ...typography.caption, color: colors.charcoal, fontSize: 12, textAlign: 'center' },
   wheelTextSelected: { color: colors.blueDark, fontWeight: '800' },
+  whereOption: { width: '100%', minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
+  whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
+  whereCopy: { flex: 1 },
+  whereText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
+  whereMeta: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
+  destinationToggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  destinationToggleText: { ...typography.bodyStrong, color: colors.blueDark },
+  destinationSearch: { width: '100%', gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
+  destinationInput: { ...typography.body, minHeight: 48, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.charcoal },
+  suggestion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
+  suggestionTitle: { ...typography.bodyStrong, color: colors.charcoal },
+  attribution: { ...typography.caption, color: colors.charcoalMuted, fontSize: 9, textAlign: 'right' },
+  destinationMessage: { ...typography.caption, width: '100%', color: colors.charcoalSoft },
   actions: { gap: spacing.xs, padding: spacing.xl, paddingTop: spacing.sm },
 });

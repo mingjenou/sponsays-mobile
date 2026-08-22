@@ -30,9 +30,15 @@ import {
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
 import { discoverRealPlaces } from '@/src/features/discovery/discoveryService';
+import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
+import { getDiscoverySourceStrategy } from '@/src/features/discovery/sourceStrategy';
+import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
+import { getDiscoverySearchCenter } from '@/src/features/discovery/destination';
+import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryCacheKey } from '@/src/features/discovery/cacheKey';
 import { isRequestedDateTimeNearNow } from '@/src/features/discovery/when';
+import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
   CURRENT_RECOMMENDATION_BEHAVIOUR,
@@ -56,7 +62,7 @@ import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
-import type { PlaceCandidate } from '@/src/types/place';
+import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty';
 
@@ -80,6 +86,20 @@ const formatDistance = (distanceKm?: number): string =>
 const formatTime = (minutes?: number): string =>
   minutes === undefined ? 'Time varies' : formatDuration(minutes);
 
+const formatCandidatePrice = (candidate: DiscoveryCandidate): string => {
+  if (!isEventCandidate(candidate)) return formatPrice(candidate.priceLevel);
+  if (candidate.priceMin === undefined) return 'Price unknown';
+  const value = candidate.priceMin === candidate.priceMax || candidate.priceMax === undefined
+    ? `${candidate.priceMin}`
+    : `${candidate.priceMin}–${candidate.priceMax}`;
+  return `${candidate.currency ?? ''} ${value}`.trim();
+};
+
+const formatCandidateTime = (candidate: DiscoveryCandidate): string => {
+  if (!isEventCandidate(candidate)) return formatTime(candidate.estimatedDurationMinutes);
+  return new Intl.DateTimeFormat('en-AU', { timeZone: candidate.timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(candidate.startsAt));
+};
+
 export default function DoScreen() {
   const { user } = useAuth();
   const authIdentity = user?.id ?? null;
@@ -94,7 +114,7 @@ export default function DoScreen() {
   const [providerMessage, setProviderMessage] = useState<string>();
   const providerHealth = useRef<'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE'>('HEALTHY');
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const candidatePool = useRef<PlaceCandidate[] | null>(null);
+  const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
   const discoveryLocation = useRef<DiscoveryLocation | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
@@ -131,9 +151,9 @@ export default function DoScreen() {
     [],
   );
 
-  const buildContext = (rejections: string[]): RecommendationContext => {
-    const discoveryIntent = createDiscoveryIntent(query, filters);
-    const constraints = mapDiscoveryFiltersToConstraints(filters);
+  const buildContext = (rejections: string[], activeFilters = filters): RecommendationContext => {
+    const discoveryIntent = createDiscoveryIntent(query, activeFilters);
+    const constraints = mapDiscoveryFiltersToConstraints(activeFilters);
     return {
       discoveryIntent,
       interests: ['outdoors', 'culture', 'hidden gems', 'entertainment'],
@@ -141,9 +161,10 @@ export default function DoScreen() {
         ? {}
         : { maximumPriceLevel: constraints.maximumPriceLevel }),
       maximumDistanceKm: 15,
+      ...(constraints.availableMinutes ? { availableMinutes: constraints.availableMinutes } : {}),
       requestedDateTime: constraints.requestedDateTime,
       partySize: constraints.partySize,
-      requireOpenNow: isRequestedDateTimeNearNow(filters.requestedDateTime),
+      requireOpenNow: isRequestedDateTimeNearNow(activeFilters.requestedDateTime),
       rejectedPlaceIds: rejections,
     };
   };
@@ -162,7 +183,7 @@ export default function DoScreen() {
     providerHealth.current = 'HEALTHY';
     setRecommendation(undefined);
     setStatus('idle');
-    setLocationLabel(user ? 'Location used when you SponSay' : 'Adelaide · Demo');
+    setLocationLabel(filters.location.mode === 'destination' ? filters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
   };
 
   const enqueuePersistence = (operation: () => Promise<unknown>): Promise<void> => {
@@ -202,7 +223,8 @@ export default function DoScreen() {
       setRejectedIds([]);
       setReplacementCount(0);
     }
-    const recommendationContext = buildContext(effectiveRejections);
+    let activeFilters = filters;
+    let recommendationContext = buildContext(effectiveRejections, activeFilters);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setStatus('deciding');
     setRecommendation(undefined);
@@ -211,25 +233,65 @@ export default function DoScreen() {
     let candidates = candidatePool.current;
     if (!candidates) {
       if (getDiscoveryProviderMode(decisionAuthIdentity) === 'live') {
-        const location = await getDiscoveryLocation();
+        const currentLocation = activeFilters.location.mode === 'destination'
+          ? { latitude: 0, longitude: 0, source: 'device' as const, label: 'Unused current location' }
+          : await getDiscoveryLocation();
+        const location = getDiscoverySearchCenter(activeFilters.location, currentLocation);
         if (authChanged()) return;
         discoveryLocation.current = location;
-        setLocationLabel(location.label);
-        const live = await discoverRealPlaces({
+        setLocationLabel(activeFilters.location.mode === 'destination' ? activeFilters.location.label.split(',')[0]! : location.label);
+        if (activeFilters.location.mode === 'current') {
+          const timeZone = await resolveLocationTimeZone(location.latitude, location.longitude);
+          if (authChanged()) return;
+          if (!timeZone) {
+            setProviderMessage('I could not safely resolve the timezone for this location. Try again shortly or choose a destination.');
+            setStatus('empty');
+            return;
+          }
+          try {
+            const requestedDateTime = resolveZonedDateTime(activeFilters.requestedLocalDate, activeFilters.requestedLocalTime, timeZone);
+            activeFilters = { ...activeFilters, location: { mode: 'current', label: 'Current location', timeZone }, requestedDateTime };
+            recommendationContext = buildContext(effectiveRejections, activeFilters);
+            setFilters(activeFilters);
+          } catch {
+            setProviderMessage('That time cannot be interpreted safely in your current timezone. Adjust When and try again.');
+            setStatus('empty');
+            return;
+          }
+        }
+        const placePromise = discoverRealPlaces({
           query,
           latitude: location.latitude,
           longitude: location.longitude,
           radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
-          requestedDateTime: filters.requestedDateTime,
-          budget: filters.budget,
-          partySize: filters.partySize,
+          requestedDateTime: activeFilters.requestedDateTime,
+          budget: activeFilters.budget,
+          partySize: activeFilters.partySize,
           maxCandidates: DISCOVERY_CANDIDATE_COUNT,
         });
+        const sourceStrategy = getDiscoverySourceStrategy(query);
+        const eventPromise = sourceStrategy === 'events_and_places'
+          ? discoverRealEvents({
+              query,
+              latitude: location.latitude,
+              longitude: location.longitude,
+              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+              requestedDateTime: activeFilters.requestedDateTime,
+              availabilityMinutes: recommendationContext.availableMinutes ?? 360,
+              destinationTimeZone: activeFilters.location.timeZone,
+              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
+            })
+          : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
+        const [live, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
-        providerHealth.current = live.health;
-        if (live.candidates.length > 0) {
-          candidates = live.candidates;
-          setProviderMessage(location.message);
+        providerHealth.current = live.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE' ? 'UNAVAILABLE' : live.health === 'HEALTHY' || events.health === 'HEALTHY' ? 'HEALTHY' : 'DEGRADED';
+        const combined = dedupeDiscoveryCandidates([...live.candidates, ...events.candidates]);
+        if (combined.length > 0) {
+          candidates = combined;
+          setProviderMessage('message' in location ? location.message : undefined);
+        } else if (activeFilters.location.mode === 'destination') {
+          candidates = [];
+          setProviderMessage(('message' in events ? events.message : undefined) ?? live.message ?? 'No eligible places or events matched that destination and time.');
         } else {
           candidates = ADELAIDE_PLACES;
           setLocationLabel('Adelaide · Demo fallback');
@@ -245,13 +307,13 @@ export default function DoScreen() {
       candidatePoolKey.current = buildDiscoveryCacheKey({
         authIdentity: decisionAuthIdentity,
         query,
-        filters,
+        filters: activeFilters,
         radiusKm: recommendationContext.maximumDistanceKm,
         location: discoveryLocation.current,
       });
     }
 
-    const sessionFields = mapDiscoveryFiltersToSessionFields(filters, recommendationContext.maximumDistanceKm);
+    const sessionFields = mapDiscoveryFiltersToSessionFields(activeFilters, recommendationContext.maximumDistanceKm);
     let session = persistenceSession.current;
     if (user && !session) {
       session = { id: createPersistenceId(), writable: true };
@@ -264,6 +326,8 @@ export default function DoScreen() {
           latitude: location?.latitude ?? null,
           longitude: location?.longitude ?? null,
           ...sessionFields,
+          searchLatitude: location?.latitude ?? null,
+          searchLongitude: location?.longitude ?? null,
           spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
         });
         if (result.error || !result.authenticated) capturedSession.writable = false;
@@ -321,7 +385,7 @@ export default function DoScreen() {
   const acceptRecommendation = () => {
     if (!recommendation) return;
     const recommendationId = currentRecommendationId.current;
-    const planned = buildPlannedExperience(recommendation, filters.requestedDateTime, recommendationId ?? undefined);
+    const planned = buildPlannedExperience(recommendation, filters.requestedDateTime, recommendationId ?? undefined, filters.location.timeZone);
     const now = new Date().toISOString();
     cachePlannedExperience({ ...planned, ...(user ? { userId: user.id } : {}), createdAt: now, updatedAt: now });
     if (user) {
@@ -359,7 +423,7 @@ export default function DoScreen() {
     discoveryLocation.current = null;
     setProviderMessage(undefined);
     providerHealth.current = 'HEALTHY';
-    setLocationLabel(user ? 'Location used when you SponSay' : 'Adelaide · Demo');
+    setLocationLabel(filters.location.mode === 'destination' ? filters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
   };
 
   if (status !== 'idle') {
@@ -439,7 +503,7 @@ export default function DoScreen() {
             <View style={styles.searchField}>
               <Ionicons name="sparkles-outline" size={20} color={colors.blueDark} />
               <TextInput
-                accessibilityLabel="Search an idea"
+                accessibilityLabel="Search or leave blank to be surprised"
                 autoCapitalize="sentences"
                 enterKeyHint="go"
                 onChangeText={(nextQuery) => {
@@ -447,7 +511,7 @@ export default function DoScreen() {
                   invalidateDiscoverySession();
                 }}
                 onSubmitEditing={() => void decide()}
-                placeholder="Search an idea..."
+                placeholder="Surprise me..."
                 placeholderTextColor={colors.charcoalMuted}
                 returnKeyType="go"
                 style={styles.searchInput}
@@ -483,8 +547,8 @@ export default function DoScreen() {
             <Ionicons name="navigate" size={18} color={colors.blueDark} />
           </View>
           <View style={styles.locationCopy}>
-            <Text style={styles.locationTitle}>{user ? 'Real places when live discovery is configured' : 'Adelaide demo ideas'}</Text>
-            <Text style={styles.locationMeta}>{user ? 'Location is requested only when you SponSay' : 'No account or location permission required'}</Text>
+            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : user ? 'Real places when live discovery is configured' : 'Adelaide demo ideas'}</Text>
+            <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : user ? 'Location is requested only when you SponSay' : 'No account or location permission required'}</Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>
@@ -494,6 +558,7 @@ export default function DoScreen() {
         visible={filtersVisible}
         onApply={(nextFilters) => {
           setFilters(nextFilters);
+          setLocationLabel(nextFilters.location.mode === 'destination' ? nextFilters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
           invalidateDiscoverySession();
           setFiltersVisible(false);
         }}
@@ -531,12 +596,13 @@ function RevealCard({
       <View>
         <ExperienceArtwork style={styles.cardArtwork} />
         <View style={styles.categoryPill}>
-          <Text style={styles.categoryText}>{place.category ?? 'Place'}</Text>
+          <Text style={styles.categoryText}>{isEventCandidate(place) ? 'EVENT' : place.category ?? 'Place'}</Text>
         </View>
       </View>
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
         <Text style={styles.cardDescription}>{getCandidateDescription(place)}</Text>
+        {isEventCandidate(place) ? <Text style={styles.eventSource}>Scheduled event · Ticketmaster{place.venueName ? ` · ${place.venueName}` : ''}</Text> : null}
         {getCandidateSourceUrl(place) ? (
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(getCandidateSourceUrl(place)!)} style={styles.readMore}>
             <Text style={styles.readMoreText}>Read more</Text>
@@ -548,8 +614,8 @@ function RevealCard({
         </View>
         <View style={styles.metaRow}>
           <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
-          <MetaItem icon="time-outline" value={formatTime(place.estimatedDurationMinutes)} />
-          <MetaItem icon="wallet-outline" value={formatPrice(place.priceLevel)} />
+          <MetaItem icon="time-outline" value={formatCandidateTime(place)} />
+          <MetaItem icon="wallet-outline" value={formatCandidatePrice(place)} />
         </View>
         <PrimaryButton
           label="I’M IN"
@@ -714,6 +780,7 @@ const styles = StyleSheet.create({
   cardContent: { padding: spacing.sm, gap: spacing.md },
   cardTitle: { ...typography.heading2, color: colors.charcoal, fontSize: 24 },
   cardDescription: { ...typography.body, color: colors.charcoalSoft, marginTop: -spacing.xs },
+  eventSource: { ...typography.caption, color: colors.coral, marginTop: -spacing.sm },
   readMore: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', marginTop: -spacing.md },
   readMoreText: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
   whyBlock: { gap: spacing.xxs },

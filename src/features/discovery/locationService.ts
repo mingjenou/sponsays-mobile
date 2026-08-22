@@ -8,7 +8,7 @@ export const ADELAIDE_FALLBACK_LOCATION = {
 export interface DiscoveryLocation {
   latitude: number;
   longitude: number;
-  source: 'device' | 'adelaide_fallback';
+  source: 'device' | 'adelaide_fallback' | 'destination';
   label: string;
   message?: string;
 }

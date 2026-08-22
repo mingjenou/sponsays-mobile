@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { RecommendationResult } from '@/src/features/recommendations/engine';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
+import { isEventCandidate } from '@/src/types/place';
 import { PrimaryButton } from '../buttons/PrimaryButton';
 import { TextButton } from '../buttons/TextButton';
 
@@ -42,7 +43,7 @@ export function SponsayCard({
           <Text style={styles.confidence}>{recommendation.confidenceLabel}</Text>
           <View style={styles.openPill}>
             <View style={styles.openDot} />
-            <Text style={styles.openText}>Open now</Text>
+            <Text style={styles.openText}>{isEventCandidate(place) ? 'Scheduled' : 'Open now'}</Text>
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
@@ -50,7 +51,7 @@ export function SponsayCard({
 
         <View style={styles.metrics}>
           <Metric icon="navigate-outline" label={`${place.distanceKm ?? '—'} km`} />
-          <Metric icon="time-outline" label={formatDuration(place.estimatedDurationMinutes)} />
+          <Metric icon="time-outline" label={isEventCandidate(place) ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt)) : formatDuration(place.estimatedDurationMinutes)} />
           <Metric icon="wallet-outline" label={priceLabel(place.priceLevel)} />
         </View>
 

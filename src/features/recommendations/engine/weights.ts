@@ -7,6 +7,7 @@ export const BASE_WEIGHTS = {
   behaviour: 0.06,
   novelty: 0.1,
   spontaneity: 0.07,
+  opportunityScarcity: 0.08,
 } as const;
 
 export const SPONTANEOUS_CONFIG = {

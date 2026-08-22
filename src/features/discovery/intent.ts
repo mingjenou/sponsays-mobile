@@ -1,5 +1,5 @@
-import { BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
-import { formatRequestedDateTime } from './when';
+import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import { formatZonedRequestedDateTime } from './zonedWhen';
 import type {
   DiscoveryConstraints,
   DiscoveryFilters,
@@ -35,6 +35,9 @@ export const mapDiscoveryFiltersToConstraints = (
 
   return {
     requestedDateTime: filters.requestedDateTime,
+    ...(AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)?.minutes
+      ? { availableMinutes: AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)!.minutes }
+      : {}),
     ...(maximumPriceLevel === undefined ? {} : { maximumPriceLevel }),
     partySize: filters.partySize,
   };
@@ -44,10 +47,12 @@ export const formatDiscoveryFilterSummary = (
   filters: DiscoveryFilters,
   now: Date = new Date(),
 ): string => {
-  const when = formatRequestedDateTime(filters.requestedDateTime, now);
+  const when = formatZonedRequestedDateTime(filters.requestedDateTime, filters.location.timeZone, now);
+  const where = filters.location.mode === 'current' ? 'Nearby' : filters.location.label.split(',')[0];
+  const availability = AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)?.label;
   const budget = BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label;
   const party = PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label;
-  return [when, budget, party].filter(Boolean).join(' · ');
+  return [when, where, availability, budget, party].filter(Boolean).join(' · ');
 };
 
 export const mapDiscoveryFiltersToSessionFields = (
@@ -59,8 +64,12 @@ export const mapDiscoveryFiltersToSessionFields = (
     mood: null,
     socialContext: null,
     budget: filters.budget === 'flexible' ? null : filters.budget,
-    availableMinutes: null,
+    availableMinutes: constraints.availableMinutes ?? null,
     requestedDateTime: constraints.requestedDateTime,
+    searchLatitude: filters.location.mode === 'destination' ? filters.location.latitude : null,
+    searchLongitude: filters.location.mode === 'destination' ? filters.location.longitude : null,
+    searchLocationLabel: filters.location.label,
+    searchTimezone: filters.location.timeZone,
     radiusKm,
   };
 };

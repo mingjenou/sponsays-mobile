@@ -13,7 +13,7 @@ import type { PlaceCandidate } from '../src/types/place';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const candidate: PlaceCandidate = { id: 'p1', provider: 'google_places', providerId: 'p1', source: 'google_places_nearby_search', name: 'Museum', category: 'Museum', latitude: -34.9, longitude: 138.6, distanceKm: 1.2, googleMapsUri: 'https://maps.google.com/?cid=1', sourceUrl: 'https://maps.google.com/?cid=1', tags: ['museum', 'culture'] };
-const plan: PlannedExperience = { id: 'plan-1', recommendationId: 'rec-1', externalPlaceId: 'p1', provider: 'google_places', placeName: 'Museum', description: 'Museum around 1.2 km away.', sourceUrl: candidate.sourceUrl, latitude: candidate.latitude, longitude: candidate.longitude, plannedFor: '2026-08-24T09:30:00.000Z', status: 'planned', reminderOffsetMinutes: null, createdAt: '2026-08-22T00:00:00.000Z', updatedAt: '2026-08-22T00:00:00.000Z' };
+const plan: PlannedExperience = { id: 'plan-1', recommendationId: 'rec-1', externalPlaceId: 'p1', provider: 'google_places', candidateKind: 'PLACE', placeName: 'Museum', description: 'Museum around 1.2 km away.', sourceUrl: candidate.sourceUrl, latitude: candidate.latitude, longitude: candidate.longitude, plannedFor: '2026-08-24T09:30:00.000Z', status: 'planned', reminderOffsetMinutes: null, createdAt: '2026-08-22T00:00:00.000Z', updatedAt: '2026-08-22T00:00:00.000Z' };
 
 test('description fallback is factual and source URL is preserved', () => {
   assert.equal(getCandidateDescription(candidate), 'Museum around 1.2 km away.');

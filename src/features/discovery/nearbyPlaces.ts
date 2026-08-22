@@ -14,7 +14,7 @@ export interface NearbyRequest { latitude: number; longitude: number; radiusMete
 export interface NearbyBody {
   includedTypes?: string[]; maxResultCount: number; rankPreference: 'POPULARITY';
   locationRestriction: { circle: { center: { latitude: number; longitude: number }; radius: number } };
-  languageCode: 'en'; regionCode: 'AU';
+  languageCode: 'en';
 }
 
 const categoryTypes: Record<AroundCategory, string[]> = {
@@ -42,7 +42,7 @@ export const translateToGoogleNearbySearch = (request: NearbyRequest): NearbyBod
     maxResultCount: Math.min(MAX_NEARBY_RESULTS, Math.max(1, request.maxCandidates ?? MAX_NEARBY_RESULTS)),
     rankPreference: 'POPULARITY',
     locationRestriction: { circle: { center: { latitude: request.latitude, longitude: request.longitude }, radius: Math.min(MAX_NEARBY_RADIUS_METERS, Math.max(500, request.radiusMeters ?? DEFAULT_NEARBY_RADIUS_METERS)) } },
-    languageCode: 'en', regionCode: 'AU',
+    languageCode: 'en',
   };
 };
 

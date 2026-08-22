@@ -27,6 +27,10 @@ export interface RecommendationSessionInput {
   budget: string | null;
   availableMinutes: number | null;
   requestedDateTime: string;
+  searchLatitude: number | null;
+  searchLongitude: number | null;
+  searchLocationLabel: string;
+  searchTimezone: string;
   radiusKm: number | null;
   spontaneityMode: typeof CURRENT_RECOMMENDATION_BEHAVIOUR;
 }
@@ -55,8 +59,12 @@ export const createRecommendationSession = async (
     available_minutes: input.availableMinutes,
     radius_km: input.radiusKm,
     spontaneity_mode: input.spontaneityMode,
+    search_latitude: input.searchLatitude,
+    search_longitude: input.searchLongitude,
+    search_location_label: input.searchLocationLabel,
+    search_timezone: input.searchTimezone,
+    requested_datetime: input.requestedDateTime,
   };
-  // requestedDateTime stays in the typed session context until a dedicated database column exists.
 
   try {
     const { data, error } = await withRequestTimeout(

@@ -16,6 +16,7 @@ import {
   validateDiscoveryProviderRequest,
 } from '../src/features/discovery/googlePlaces';
 import { createDiscoveryIntent } from '../src/features/discovery/intent';
+import { DEFAULT_DISCOVERY_FILTERS } from '../src/features/discovery/options';
 import { makeRecommendation, type RecommendationContext } from '../src/features/recommendations/engine';
 import { mapRecommendationPersistenceValues } from '../src/features/recommendations/persistenceMapping';
 import type { PlaceCandidate } from '../src/types/place';
@@ -32,10 +33,13 @@ const request = {
 };
 
 const filters = {
+  ...DEFAULT_DISCOVERY_FILTERS,
+  requestedLocalDate: '2026-08-24',
+  requestedLocalTime: '19:00',
   requestedDateTime: '2026-08-24T09:30:00.000Z',
   budget: 'flexible' as const,
   partySize: 'two' as const,
-};
+} as const;
 
 const contextFor = (query: string, rejectedPlaceIds: string[] = []): RecommendationContext => ({
   discoveryIntent: createDiscoveryIntent(query, filters),

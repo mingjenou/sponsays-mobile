@@ -18,6 +18,7 @@ import { getCachedRecommendation } from '@/src/features/recommendations/recommen
 import { findMockPlace } from '@/src/mocks/places';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
+import { isEventCandidate } from '@/src/types/place';
 
 export default function RecommendationActionScreen() {
   const { user } = useAuth();
@@ -84,9 +85,12 @@ export default function RecommendationActionScreen() {
   };
 
 
-  const price = place.priceLevel === undefined
-    ? 'Not provided'
-    : place.priceLevel === 0 ? 'Free' : '$'.repeat(place.priceLevel);
+  const price = isEventCandidate(place)
+    ? place.priceMin === undefined ? 'Not provided' : `${place.currency ?? ''} ${place.priceMin}${place.priceMax && place.priceMax !== place.priceMin ? `–${place.priceMax}` : ''}`.trim()
+    : place.priceLevel === undefined ? 'Not provided' : place.priceLevel === 0 ? 'Free' : '$'.repeat(place.priceLevel);
+  const time = isEventCandidate(place)
+    ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
+    : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
   const explanation =
     reason ?? 'Close enough to go now, within the moment, and different enough to feel worthwhile.';
 
@@ -114,11 +118,11 @@ export default function RecommendationActionScreen() {
         <Text style={styles.title}>{place.name}</Text>
         <Text style={styles.subtitle}>{place.address ?? 'Address not provided'}</Text>
         <View style={styles.tags}>
-          <View style={styles.tag}><Text style={styles.tagText}>{place.category ?? 'Place'}</Text></View>
+          <View style={styles.tag}><Text style={styles.tagText}>{isEventCandidate(place) ? 'Scheduled event' : place.category ?? 'Place'}</Text></View>
         </View>
 
         <View style={styles.detailsCard}>
-          <DetailRow icon="time-outline" label="Time" value={place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes)} />
+          <DetailRow icon="time-outline" label="Time" value={time} />
           <DetailRow icon="cash-outline" label="Cost" value={price} border />
           <DetailRow icon="navigate-outline" label="Distance" value={place.distanceKm === undefined ? 'Not provided' : `${place.distanceKm} km`} border />
           <DetailRow icon="pricetag-outline" label="Category" value={place.category ?? 'Not provided'} border />
