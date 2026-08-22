@@ -27,6 +27,16 @@ Candidates retain kind, provider, provider ID and original source URL. Place and
 
 Accepting an event uses its verified start and optional end in Planned and Calendar. Place plans continue to use the selected time plus an estimated or default duration. The shared notification service handles both.
 
+## Result content and description trust
+
+The primary result explains what the recommendation is. It shows a concise factual description followed by a source-aware “Read more” link when a safe source exists; ranking reasons stay internal and are not the dominant result content.
+
+Description priority is trusted provider prose, an official event or venue description, an approved feed description, then a deterministic metadata fallback. Provider prose is whitespace-normalized, stripped of markup and limited to roughly 220 characters on cards. Fallbacks use only verified category, address, distance, venue and scheduled-event time. They never invent popularity, quality, atmosphere, performers, menus, opening hours, awards, amenities or ticket availability.
+
+Source URL priority is the normalized official/provider source first, then the provider detail fallback. Ticketmaster events open the original event/ticket page; they never route to Google Maps. Google places currently fall back to their Google Maps URI because the configured field mask does not request an official website. Future approved website/feed adapters must keep their original URL and source name. Only valid HTTPS URLs are rendered; missing or unsafe sources hide “Read more”.
+
+The shared source summary is reused by Do, Around Me, recommendation details and Planned. Accepted plans persist the concise description, safe source URL, source name and source type.
+
 ## Future event adapters
 
 `EventSourceAdapter` can support official city, council, venue, tourism, arts, ticketing and partner APIs, plus permitted RSS/Atom, ICS or structured feeds. There is no generic website or social scraper. Eventbrite global discovery is not implemented because general public search access is not available; it may be added only with approved API/partner access or an explicitly supplied link. Instagram, Facebook and TikTok event scraping is prohibited; future integrations require official APIs or approved feeds.

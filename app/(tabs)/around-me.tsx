@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
@@ -14,7 +15,6 @@ import { getDeviceTimeZone } from '@/src/features/discovery/zonedWhen';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { dedupeNearbyCandidates, getAroundMeProviderMode, type AroundCategory } from '@/src/features/discovery/nearbyPlaces';
-import { getCandidateDescription, getCandidateSourceUrl } from '@/src/features/recommendations/candidateDescription';
 import { openDirections } from '@/src/features/places/placeLinks';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
@@ -130,8 +130,8 @@ export default function AroundMeScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} accessibilityLabel="Nearby place previews">
         {candidates.map((candidate) => <Pressable key={`${candidate.provider}:${candidate.providerId}`} accessibilityRole="button" accessibilityState={{ selected: selected?.providerId === candidate.providerId }} onPress={() => choose(candidate)} style={[styles.preview, isEventCandidate(candidate) && styles.eventPreview, selected?.providerId === candidate.providerId && styles.previewSelected]}>
-          <Text style={styles.previewName}>{candidate.name}</Text><Text style={styles.previewMeta}>{isEventCandidate(candidate) ? 'EVENT' : candidate.category ?? 'Place'}{candidate.distanceKm === undefined ? '' : ` · ${candidate.distanceKm} km`}</Text><Text numberOfLines={3} style={styles.previewDescription}>{getCandidateDescription(candidate)}</Text>
-          <View style={styles.previewLinks}>{getCandidateSourceUrl(candidate) ? <Pressable accessibilityRole="link" onPress={() => Linking.openURL(getCandidateSourceUrl(candidate)!)}><Text style={styles.link}>Read more</Text></Pressable> : null}<Pressable accessibilityRole="button" onPress={() => void openDirections(candidate)}><Text style={styles.link}>Directions</Text></Pressable></View>
+          <Text style={styles.previewName}>{candidate.name}</Text><Text style={styles.previewMeta}>{isEventCandidate(candidate) ? 'EVENT' : candidate.category ?? 'Place'}{candidate.distanceKm === undefined ? '' : ` · ${candidate.distanceKm} km`}</Text><CandidateSourceSummary candidate={candidate} compact />
+          <View style={styles.previewLinks}><Pressable accessibilityRole="button" onPress={() => void openDirections(candidate)}><Text style={styles.link}>Directions</Text></Pressable></View>
         </Pressable>)}
       </ScrollView>
       {selected ? <PrimaryButton label="SponSays" onPress={() => router.navigate('/(tabs)/do')} accessibilityHint="Return to Do for one SponSays recommendation" /> : null}
@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
   mapWrap: { height: 360, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.creamDeep }, map: { flex: 1 }, searchArea: { position: 'absolute', top: spacing.sm, alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.charcoal, ...shadows.card }, searchAreaText: { ...typography.bodyStrong, color: colors.surface }, loading: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: radius.md }, loadingText: { ...typography.caption, color: colors.charcoal },
   attribution: { alignSelf: 'flex-end', minHeight: 34, justifyContent: 'center' }, attributionText: { ...typography.caption, color: colors.charcoalSoft, textDecorationLine: 'underline', fontSize: 10 }, message: { ...typography.caption, color: colors.charcoalSoft, backgroundColor: colors.creamDeep, padding: spacing.sm, borderRadius: radius.md, marginTop: spacing.sm },
   eventAttribution: { ...typography.caption, color: colors.coral, fontSize: 10, textAlign: 'right' },
-  carousel: { gap: spacing.sm, paddingVertical: spacing.md }, preview: { width: 276, minHeight: 180, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, previewSelected: { borderColor: colors.blue, borderWidth: 2 }, previewName: { ...typography.heading2, color: colors.charcoal }, previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs }, previewDescription: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.sm }, previewLinks: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 'auto', paddingTop: spacing.md }, link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
+  carousel: { gap: spacing.sm, paddingVertical: spacing.md }, preview: { width: 276, minHeight: 180, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, previewSelected: { borderColor: colors.blue, borderWidth: 2 }, previewName: { ...typography.heading2, color: colors.charcoal }, previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs }, previewLinks: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 'auto', paddingTop: spacing.md }, link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
   eventPreview: { borderColor: colors.coral },
 });

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
+import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { MAX_REPLACEMENTS_PER_SESSION } from '@/src/constants/recommendations';
@@ -54,7 +54,6 @@ import {
 } from '@/src/features/recommendations/persistenceService';
 import { trackRecommendationPersistence } from '@/src/features/recommendations/persistenceReadiness';
 import { cacheRecommendation } from '@/src/features/recommendations/recommendationCache';
-import { getCandidateDescription, getCandidateSourceUrl } from '@/src/features/recommendations/candidateDescription';
 import { buildPlannedExperience } from '@/src/features/planned/plannedLifecycle';
 import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
@@ -601,17 +600,7 @@ function RevealCard({
       </View>
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
-        <Text style={styles.cardDescription}>{getCandidateDescription(place)}</Text>
-        {isEventCandidate(place) ? <Text style={styles.eventSource}>Scheduled event · Ticketmaster{place.venueName ? ` · ${place.venueName}` : ''}</Text> : null}
-        {getCandidateSourceUrl(place) ? (
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(getCandidateSourceUrl(place)!)} style={styles.readMore}>
-            <Text style={styles.readMoreText}>Read more</Text>
-          </Pressable>
-        ) : null}
-        <View style={styles.whyBlock}>
-          <Text style={styles.whyLabel}>Why we picked this</Text>
-          <Text style={styles.whyText}>{recommendation.reason}</Text>
-        </View>
+        <CandidateSourceSummary candidate={place} />
         <View style={styles.metaRow}>
           <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
           <MetaItem icon="time-outline" value={formatCandidateTime(place)} />
@@ -779,13 +768,6 @@ const styles = StyleSheet.create({
   categoryText: { ...typography.caption, color: colors.surface, fontSize: 11 },
   cardContent: { padding: spacing.sm, gap: spacing.md },
   cardTitle: { ...typography.heading2, color: colors.charcoal, fontSize: 24 },
-  cardDescription: { ...typography.body, color: colors.charcoalSoft, marginTop: -spacing.xs },
-  eventSource: { ...typography.caption, color: colors.coral, marginTop: -spacing.sm },
-  readMore: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', marginTop: -spacing.md },
-  readMoreText: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
-  whyBlock: { gap: spacing.xxs },
-  whyLabel: { ...typography.caption, color: colors.blueDark },
-  whyText: { ...typography.caption, color: colors.charcoalSoft, fontWeight: '500' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metaItem: {
     minHeight: 34,

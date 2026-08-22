@@ -1,4 +1,5 @@
 export type DiscoveryCandidateKind = 'PLACE' | 'EVENT' | 'ACTIVITY';
+export type CandidateSourceType = 'place' | 'ticketing' | 'official_site' | 'event_feed' | 'activity' | 'demo';
 
 export interface CandidateBase {
   id: string;
@@ -9,6 +10,8 @@ export interface CandidateBase {
   types?: string[];
   description?: string;
   sourceUrl?: string;
+  sourceName?: string;
+  sourceType?: CandidateSourceType;
   imageUrl?: string;
   address?: string;
   latitude: number;
@@ -48,8 +51,8 @@ export interface PlaceCandidate extends CandidateBase {
 
 export interface EventCandidate extends CandidateBase {
   kind: 'EVENT';
-  provider: 'ticketmaster';
-  source: 'ticketmaster_discovery';
+  provider: string;
+  source: string;
   startsAt: string;
   endsAt?: string;
   timeZone?: string;

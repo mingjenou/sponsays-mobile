@@ -1,6 +1,7 @@
 import type { TablesInsert } from '../../services/supabase/database.types';
 import type { RecommendationResult } from './engine';
 import { isEventCandidate } from '@/src/types/place';
+import { getCandidateSourceName, getCandidateSourceUrl } from './candidateDescription';
 
 export interface RecommendationPersistenceValuesInput {
   id: string;
@@ -33,7 +34,9 @@ export const mapRecommendationPersistenceValues = (
     accepted: false,
     rejected: false,
     candidate_kind: isEventCandidate(place) ? 'EVENT' : place.kind ?? 'PLACE',
-    source_url: place.sourceUrl ?? null,
+    source_url: getCandidateSourceUrl(place) ?? null,
+    source_name: getCandidateSourceName(place) ?? null,
+    source_type: place.sourceType ?? null,
     event_starts_at: isEventCandidate(place) ? place.startsAt : null,
     event_ends_at: isEventCandidate(place) ? place.endsAt ?? null : null,
   };

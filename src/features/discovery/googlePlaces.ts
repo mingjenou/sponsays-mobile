@@ -225,6 +225,8 @@ export const normalizeGoogleTextSearchResponse = (
       provider: 'google_places' as const,
       providerId,
       source: 'google_places_text_search' as const,
+      sourceName: 'Google Maps',
+      sourceType: 'place' as const,
       name,
       ...(primaryType ? { category: categoryLabel(primaryType), types: normalizedTypes } : types.length ? { types } : {}),
       latitude,

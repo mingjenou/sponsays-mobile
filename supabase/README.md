@@ -18,6 +18,8 @@ The files in `migrations/` are ordered database changes. `20260821_initial_schem
 
 **LIVE MIGRATION REQUIRED FOR DESTINATION/EVENT PERSISTENCE:** `20260823_destination_event_context.sql`
 
+**LIVE MIGRATION REQUIRED FOR SOURCE-AWARE RESULTS:** `20260823_source_aware_results.sql`
+
 Keep this release gate explicit until the migration has actually been applied to the target Supabase project. The app upserts feedback with `onConflict: 'user_id,recommendation_id'`; do not mark the migration as deployed based only on the repository file.
 
 When a Supabase project is eventually connected, a developer can apply migrations using the Supabase CLI after reviewing the target project:

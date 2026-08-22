@@ -1,5 +1,5 @@
 import type { RecommendationResult } from '@/src/features/recommendations/engine';
-import { getCandidateDescription, getCandidateSourceUrl } from '@/src/features/recommendations/candidateDescription';
+import { getCandidateDescription, getCandidateSourceName, getCandidateSourceUrl } from '@/src/features/recommendations/candidateDescription';
 import type { NewPlannedExperience, PlannedExperience } from './types';
 import { isEventCandidate } from '@/src/types/place';
 
@@ -19,6 +19,8 @@ export const buildPlannedExperience = (
   placeName: recommendation.place.name,
   description: getCandidateDescription(recommendation.place),
   ...(getCandidateSourceUrl(recommendation.place) ? { sourceUrl: getCandidateSourceUrl(recommendation.place) } : {}),
+  ...(getCandidateSourceName(recommendation.place) ? { sourceName: getCandidateSourceName(recommendation.place) } : {}),
+  ...(recommendation.place.sourceType ? { sourceType: recommendation.place.sourceType } : {}),
   ...(recommendation.place.address ? { address: recommendation.place.address } : {}),
   latitude: recommendation.place.latitude,
   longitude: recommendation.place.longitude,

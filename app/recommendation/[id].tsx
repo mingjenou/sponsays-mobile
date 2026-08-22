@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
+import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { useAuth } from '@/src/features/auth/useAuth';
@@ -22,9 +23,8 @@ import { isEventCandidate } from '@/src/types/place';
 
 export default function RecommendationActionScreen() {
   const { user } = useAuth();
-  const { id, reason } = useLocalSearchParams<{
+  const { id } = useLocalSearchParams<{
     id: string;
-    reason?: string;
   }>();
   const cachedRecommendation = getCachedRecommendation(id);
   const place = cachedRecommendation?.place ?? findMockPlace(id);
@@ -91,8 +91,6 @@ export default function RecommendationActionScreen() {
   const time = isEventCandidate(place)
     ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
     : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
-  const explanation =
-    reason ?? 'Close enough to go now, within the moment, and different enough to feel worthwhile.';
 
   return (
     <ScreenContainer contentStyle={styles.page}>
@@ -117,6 +115,7 @@ export default function RecommendationActionScreen() {
         <Text style={styles.commitment}>YOU’RE GOING.</Text>
         <Text style={styles.title}>{place.name}</Text>
         <Text style={styles.subtitle}>{place.address ?? 'Address not provided'}</Text>
+        <CandidateSourceSummary candidate={place} />
         <View style={styles.tags}>
           <View style={styles.tag}><Text style={styles.tagText}>{isEventCandidate(place) ? 'Scheduled event' : place.category ?? 'Place'}</Text></View>
         </View>
@@ -126,14 +125,6 @@ export default function RecommendationActionScreen() {
           <DetailRow icon="cash-outline" label="Cost" value={price} border />
           <DetailRow icon="navigate-outline" label="Distance" value={place.distanceKm === undefined ? 'Not provided' : `${place.distanceKm} km`} border />
           <DetailRow icon="pricetag-outline" label="Category" value={place.category ?? 'Not provided'} border />
-        </View>
-
-        <View style={styles.whyCard}>
-          <View style={styles.whyIcon}><Text style={styles.whySpark}>✦</Text></View>
-          <View style={styles.whyCopy}>
-            <Text style={styles.whyTitle}>Why we picked this</Text>
-            <Text style={styles.whyText}>{explanation}</Text>
-          </View>
         </View>
 
         <PrimaryButton
@@ -191,12 +182,6 @@ const styles = StyleSheet.create({
   detailBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   detailLabel: { ...typography.caption, color: colors.charcoal, width: 65 },
   detailValue: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'right', flex: 1 },
-  whyCard: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.blueSoft },
-  whyIcon: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  whySpark: { color: colors.blueDark, fontSize: 18 },
-  whyCopy: { flex: 1, gap: spacing.xxs },
-  whyTitle: { ...typography.caption, color: colors.blueDark },
-  whyText: { ...typography.caption, color: colors.charcoalSoft, fontWeight: '500' },
   saveTextButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   saveText: { ...typography.bodyStrong, color: colors.blueDark },
   persistenceMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },

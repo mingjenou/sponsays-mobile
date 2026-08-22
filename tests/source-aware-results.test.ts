@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  getCandidateDescription,
+  getCandidateSourceName,
+  getCandidateSourceUrl,
+  isSafeSourceUrl,
+  MAX_CARD_DESCRIPTION_LENGTH,
+} from '../src/features/recommendations/candidateDescription';
+import { buildPlannedExperience } from '../src/features/planned/plannedLifecycle';
+import type { EventCandidate, PlaceCandidate } from '../src/types/place';
+
+const directory = dirname(fileURLToPath(import.meta.url));
+const place: PlaceCandidate = {
+  id: 'google-place', provider: 'google_places', providerId: 'google-place',
+  source: 'google_places_text_search', sourceName: 'Google Maps', sourceType: 'place',
+  name: 'Green Table', category: 'vegetarian_restaurant', address: '12 King Street, Adelaide',
+  latitude: -34.92, longitude: 138.6, distanceKm: 1.4,
+  googleMapsUri: 'https://maps.google.com/?cid=123', tags: ['vegetarian', 'food'],
+};
+const event: EventCandidate = {
+  kind: 'EVENT', id: 'ticketmaster:event', provider: 'ticketmaster', providerId: 'event',
+  source: 'ticketmaster_discovery', sourceName: 'Ticketmaster', sourceType: 'ticketing',
+  sourceUrl: 'https://tickets.example/events/indie-night', ticketUrl: 'https://tickets.example/events/indie-night',
+  name: 'Indie Night', category: 'music', venueName: 'The Gov', startsAt: '2030-08-31T10:00:00Z',
+  timeZone: 'Australia/Adelaide', latitude: -34.91, longitude: 138.59, tags: ['music', 'event'],
+  opportunityScarcity: 0.9, verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
+};
+
+test('Google fallback description uses only verified category, address, and distance', () => {
+  assert.equal(getCandidateDescription(place), 'Vegetarian Restaurant at 12 King Street, Adelaide, approximately 1.4 km away.');
+  assert.doesNotMatch(getCandidateDescription(place), /popular|perfect|best|atmosphere/i);
+  assert.equal(getCandidateSourceUrl(place), place.googleMapsUri);
+  assert.equal(getCandidateSourceName(place), 'Google Maps');
+});
+
+test('trusted provider prose is sanitized and safely truncated for cards', () => {
+  const long = `<p>${'Verified provider detail '.repeat(20)}</p>`;
+  const description = getCandidateDescription({ ...place, description: long });
+  assert.ok(description.length <= MAX_CARD_DESCRIPTION_LENGTH);
+  assert.ok(description.endsWith('…'));
+  assert.doesNotMatch(description, /<p>/);
+});
+
+test('Ticketmaster fallback uses verified event time and venue and retains its event URL', () => {
+  const description = getCandidateDescription(event);
+  assert.match(description, /^Scheduled music at The Gov on /);
+  assert.match(description, /Saturday/);
+  assert.equal(getCandidateSourceUrl(event), event.ticketUrl);
+  assert.equal(getCandidateSourceName(event), 'Ticketmaster');
+});
+
+test('a Google venue is not described as a scheduled event', () => {
+  const venue: PlaceCandidate = { ...place, name: 'Live Room', category: 'live_music_venue', liveMusic: true, address: undefined, distanceKm: undefined };
+  const description = getCandidateDescription(venue);
+  assert.equal(description, 'Live Music Venue near the selected location.');
+  assert.doesNotMatch(description, /scheduled|tonight|performing|concert at/i);
+});
+
+test('an event without a trusted timezone does not invent a local event time', () => {
+  const description = getCandidateDescription({ ...event, timeZone: undefined });
+  assert.equal(description, 'Scheduled music at The Gov.');
+  assert.doesNotMatch(description, /Saturday|evening|tonight/);
+});
+
+test('source priority uses official source then provider fallback and rejects unsafe URLs', () => {
+  const official = 'https://greentable.example/about';
+  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: official }), official);
+  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: 'javascript:alert(1)' }), place.googleMapsUri);
+  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'data:text/html,bad', ticketUrl: 'https://tickets.example/safe' }), 'https://tickets.example/safe');
+  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'http://tickets.example/insecure', ticketUrl: undefined }), undefined);
+  assert.equal(isSafeSourceUrl('https://example.com/path'), true);
+  assert.equal(isSafeSourceUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeSourceUrl('data:text/plain,bad'), false);
+  assert.equal(isSafeSourceUrl('custom://unsafe'), false);
+});
+
+test('future approved website events retain their original HTTPS listing', () => {
+  const councilEvent: EventCandidate = {
+    ...event,
+    provider: 'city_of_adelaide',
+    source: 'city_event_feed',
+    sourceName: 'City of Adelaide',
+    sourceType: 'event_feed',
+    sourceUrl: 'https://www.cityofadelaide.com.au/events/example',
+    ticketUrl: undefined,
+  };
+  assert.equal(getCandidateSourceUrl(councilEvent), councilEvent.sourceUrl);
+  assert.equal(getCandidateSourceName(councilEvent), 'City of Adelaide');
+});
+
+test('missing source hides Read more through the shared safe-source contract', async () => {
+  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: undefined, googleMapsUri: undefined }), undefined);
+  const component = await readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8');
+  assert.match(component, /safeSourceUrl \? \(/);
+  assert.match(component, />Read more</);
+});
+
+test('description and source metadata persist into Planned', () => {
+  const recommendation = { place: event, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const };
+  const plan = buildPlannedExperience(recommendation, event.startsAt);
+  assert.equal(plan.description, getCandidateDescription(event));
+  assert.equal(plan.sourceUrl, event.sourceUrl);
+  assert.equal(plan.sourceName, 'Ticketmaster');
+  assert.equal(plan.sourceType, 'ticketing');
+});
+
+test('database mapping keeps source name and type fields ready for authenticated plans', async () => {
+  const [service, migration] = await Promise.all([
+    readFile(resolve(directory, '../src/features/planned/plannedService.ts'), 'utf8'),
+    readFile(resolve(directory, '../supabase/migrations/20260823_source_aware_results.sql'), 'utf8'),
+  ]);
+  assert.match(service, /source_name: input\.sourceName/);
+  assert.match(service, /source_type: input\.sourceType/);
+  assert.match(migration, /planned_experiences[\s\S]*source_name[\s\S]*source_type/);
+});
+
+test('primary result omits Why we picked this and all result surfaces share source summary', async () => {
+  const [doScreen, aroundMe, recommendationDetail, planned] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/recommendation/[id].tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/planned/[id].tsx'), 'utf8'),
+  ]);
+  assert.doesNotMatch(doScreen, /Why we picked this|recommendation\.reason/);
+  assert.doesNotMatch(recommendationDetail, /Why we picked this/);
+  assert.match(doScreen, /CandidateSourceSummary/);
+  assert.match(aroundMe, /CandidateSourceSummary/);
+  assert.match(recommendationDetail, /CandidateSourceSummary/);
+  assert.match(planned, /ResultSourceSummary/);
+});

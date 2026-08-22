@@ -145,6 +145,8 @@ export type Database = {
           source: string | null;
           candidate_kind: string;
           source_url: string | null;
+          source_name: string | null;
+          source_type: string | null;
           event_starts_at: string | null;
           event_ends_at: string | null;
           place_name: string;
@@ -169,6 +171,8 @@ export type Database = {
           source?: string | null;
           candidate_kind?: string;
           source_url?: string | null;
+          source_name?: string | null;
+          source_type?: string | null;
           event_starts_at?: string | null;
           event_ends_at?: string | null;
           place_name: string;
@@ -193,6 +197,8 @@ export type Database = {
           source?: string | null;
           candidate_kind?: string;
           source_url?: string | null;
+          source_name?: string | null;
+          source_type?: string | null;
           event_starts_at?: string | null;
           event_ends_at?: string | null;
           place_name?: string;
@@ -260,7 +266,7 @@ export type Database = {
       planned_experiences: {
         Row: {
           id: string; user_id: string; recommendation_id: string | null; external_place_id: string;
-          provider: string; place_name: string; description: string | null; source_url: string | null;
+          provider: string; place_name: string; description: string | null; source_url: string | null; source_name: string | null; source_type: string | null;
           candidate_kind: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at: string | null; time_zone: string | null;
           address: string | null; latitude: number | null; longitude: number | null; category: string | null;
           planned_for: string; status: 'planned' | 'completed' | 'cancelled'; calendar_event_id: string | null;
@@ -269,7 +275,7 @@ export type Database = {
         };
         Insert: {
           id?: string; user_id: string; recommendation_id?: string | null; external_place_id: string;
-          provider: string; place_name: string; description?: string | null; source_url?: string | null;
+          provider: string; place_name: string; description?: string | null; source_url?: string | null; source_name?: string | null; source_type?: string | null;
           candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
           address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
           planned_for: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;
@@ -278,7 +284,7 @@ export type Database = {
         };
         Update: {
           id?: string; user_id?: string; recommendation_id?: string | null; external_place_id?: string;
-          provider?: string; place_name?: string; description?: string | null; source_url?: string | null;
+          provider?: string; place_name?: string; description?: string | null; source_url?: string | null; source_name?: string | null; source_type?: string | null;
           candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
           address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
           planned_for?: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;

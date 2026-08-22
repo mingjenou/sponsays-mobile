@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { ResultSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { FeedbackPanel } from '@/src/components/feedback/FeedbackPanel';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -16,6 +16,7 @@ import { getCachedPlannedExperience, getDemoPlannedExperiences, updateDemoPlanne
 import { getMyPlannedExperiences, updateMyPlannedExperience } from '@/src/features/planned/plannedService';
 import type { PlannedExperience, ReminderOffsetMinutes } from '@/src/features/planned/types';
 import { colors, radius, spacing, typography } from '@/src/theme';
+import { getSourceNameForProvider } from '@/src/features/recommendations/candidateDescription';
 
 const reminderOptions: { label: string; value: ReminderOffsetMinutes }[] = [
   { label: '30 min', value: 30 }, { label: '1 hour', value: 60 }, { label: '2 hours', value: 120 }, { label: '1 day', value: 1440 }, { label: 'Off', value: null },
@@ -91,8 +92,7 @@ export default function PlannedDetailScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={24} color={colors.charcoal} /></Pressable>
       <Text style={styles.commitment}>{plan.status === 'completed' ? 'YOU DID IT.' : plan.status === 'cancelled' ? 'PLAN CANCELLED' : 'YOU’RE GOING.'}</Text>
       <Text style={styles.title}>{plan.placeName}</Text>
-      <Text style={styles.description}>{plan.description}</Text>
-      {plan.sourceUrl ? <Pressable accessibilityRole="link" onPress={() => Linking.openURL(plan.sourceUrl!)}><Text style={styles.link}>Read more</Text></Pressable> : null}
+      <ResultSourceSummary description={plan.description ?? `${plan.category ?? 'Experience'} near the selected location.`} sourceName={plan.sourceName ?? getSourceNameForProvider(plan.provider)} sourceUrl={plan.sourceUrl} />
       <View style={styles.details}>
         <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />
@@ -118,7 +118,7 @@ export default function PlannedDetailScreen() {
 
 function Detail({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) { return <View style={styles.detail}><Ionicons name={icon} size={22} color={colors.blueDark} /><View style={styles.detailCopy}><Text style={styles.detailLabel}>{label}</Text><Text style={styles.detailValue}>{value}</Text></View></View>; }
 const styles = StyleSheet.create({
-  center: { justifyContent: 'center', gap: spacing.lg }, back: { width: 44, height: 44, justifyContent: 'center' }, commitment: { ...typography.heading2, color: colors.coral, marginTop: spacing.lg, letterSpacing: 0.7 }, title: { ...typography.display, color: colors.charcoal, marginTop: spacing.sm }, description: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.sm }, link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
+  center: { justifyContent: 'center', gap: spacing.lg }, back: { width: 44, height: 44, justifyContent: 'center' }, commitment: { ...typography.heading2, color: colors.coral, marginTop: spacing.lg, letterSpacing: 0.7 }, title: { ...typography.display, color: colors.charcoal, marginTop: spacing.sm }, link: { ...typography.bodyStrong, color: colors.blueDark, textDecorationLine: 'underline' },
   details: { marginVertical: spacing.xl, borderRadius: radius.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }, detail: { flexDirection: 'row', gap: spacing.md, minHeight: 74, padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }, detailCopy: { flex: 1, gap: spacing.xxs }, detailLabel: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 }, detailValue: { ...typography.bodyStrong, color: colors.charcoal },
   label: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.xl, letterSpacing: 1 }, options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.sm }, option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, optionSelected: { backgroundColor: colors.blue, borderColor: colors.blue }, optionText: { ...typography.caption, color: colors.charcoal }, optionTextSelected: { color: colors.surface }, cancel: { minHeight: 48, justifyContent: 'center', alignItems: 'center' }, cancelText: { ...typography.bodyStrong, color: colors.danger }, feedback: { marginTop: spacing.xl }, message: { ...typography.caption, color: colors.danger, marginTop: spacing.md }, all: { alignItems: 'center', padding: spacing.lg },
 });

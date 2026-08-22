@@ -182,6 +182,7 @@ export const normalizeTicketmasterResponse = (
     const candidate: EventCandidate = {
       kind: 'EVENT', id: `ticketmaster:${providerId}`, provider: 'ticketmaster', providerId,
       source: 'ticketmaster_discovery', name, sourceUrl: url, ticketUrl: url,
+      sourceName: 'Ticketmaster', sourceType: 'ticketing',
       latitude, longitude, distanceKm: distanceInKm(request.latitude, request.longitude, latitude, longitude),
       category: classifications[0] ?? 'Event', tags: [...new Set(['event', 'entertainment', ...classifications])],
       startsAt, timeZone, opportunityScarcity: endsAt && Date.parse(endsAt) - Date.parse(startsAt) > 12 * 60 * 60_000 ? 0.65 : 0.9,

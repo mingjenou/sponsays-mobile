@@ -10,7 +10,7 @@ import type { NewPlannedExperience, PlannedExperience } from './types';
 
 type PlannedRow = {
   id: string; user_id: string; recommendation_id: string | null; external_place_id: string;
-  provider: string; place_name: string; description: string | null; source_url: string | null;
+  provider: string; place_name: string; description: string | null; source_url: string | null; source_name: string | null; source_type: string | null;
   candidate_kind: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at: string | null; time_zone: string | null;
   address: string | null; latitude: number | null; longitude: number | null; category: string | null;
   planned_for: string; status: 'planned' | 'completed' | 'cancelled'; calendar_event_id: string | null;
@@ -25,6 +25,8 @@ export const mapPlannedRow = (row: PlannedRow): PlannedExperience => ({
   candidateKind: row.candidate_kind,
   ...(row.description ? { description: row.description } : {}),
   ...(row.source_url ? { sourceUrl: row.source_url } : {}),
+  ...(row.source_name ? { sourceName: row.source_name } : {}),
+  ...(row.source_type ? { sourceType: row.source_type } : {}),
   ...(row.address ? { address: row.address } : {}),
   ...(row.latitude === null ? {} : { latitude: row.latitude }),
   ...(row.longitude === null ? {} : { longitude: row.longitude }),
@@ -39,7 +41,7 @@ export const mapPlannedRow = (row: PlannedRow): PlannedExperience => ({
   createdAt: row.created_at, updatedAt: row.updated_at,
 });
 
-const selectFields = 'id, user_id, recommendation_id, external_place_id, provider, candidate_kind, place_name, description, source_url, address, latitude, longitude, category, planned_for, time_zone, ends_at, status, calendar_event_id, notification_id, reminder_offset_minutes, estimated_duration_minutes, created_at, updated_at';
+const selectFields = 'id, user_id, recommendation_id, external_place_id, provider, candidate_kind, place_name, description, source_url, source_name, source_type, address, latitude, longitude, category, planned_for, time_zone, ends_at, status, calendar_event_id, notification_id, reminder_offset_minutes, estimated_duration_minutes, created_at, updated_at';
 
 export const createMyPlannedExperience = async (input: NewPlannedExperience): Promise<DataServiceResult<PlannedExperience>> => {
   const context = await getAuthenticatedContext();
@@ -49,7 +51,7 @@ export const createMyPlannedExperience = async (input: NewPlannedExperience): Pr
       id: input.id, user_id: context.user.id, recommendation_id: input.recommendationId ?? null,
       external_place_id: input.externalPlaceId, provider: input.provider, place_name: input.placeName,
       candidate_kind: input.candidateKind, ends_at: input.endsAt ?? null, time_zone: input.timeZone ?? null,
-      description: input.description ?? null, source_url: input.sourceUrl ?? null, address: input.address ?? null,
+      description: input.description ?? null, source_url: input.sourceUrl ?? null, source_name: input.sourceName ?? null, source_type: input.sourceType ?? null, address: input.address ?? null,
       latitude: input.latitude ?? null, longitude: input.longitude ?? null, category: input.category ?? null,
       planned_for: input.plannedFor, status: input.status, calendar_event_id: input.calendarEventId ?? null,
       notification_id: input.notificationId ?? null, reminder_offset_minutes: input.reminderOffsetMinutes,

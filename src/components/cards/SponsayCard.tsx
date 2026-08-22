@@ -6,6 +6,7 @@ import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate } from '@/src/types/place';
 import { PrimaryButton } from '../buttons/PrimaryButton';
 import { TextButton } from '../buttons/TextButton';
+import { CandidateSourceSummary } from './CandidateSourceSummary';
 
 interface SponsayCardProps {
   recommendation: RecommendationResult;
@@ -47,7 +48,7 @@ export function SponsayCard({
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
-        <Text style={styles.reason}>{recommendation.reason}</Text>
+        <CandidateSourceSummary candidate={place} />
 
         <View style={styles.metrics}>
           <Metric icon="navigate-outline" label={`${place.distanceKm ?? '—'} km`} />
@@ -123,7 +124,6 @@ const styles = StyleSheet.create({
   openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.positive },
   openText: { ...typography.caption, color: colors.charcoalMuted, fontSize: 12 },
   title: { ...typography.heading2, color: colors.charcoal },
-  reason: { ...typography.body, color: colors.charcoalSoft },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   metric: {
     flexDirection: 'row',

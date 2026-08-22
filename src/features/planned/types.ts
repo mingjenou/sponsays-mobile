@@ -11,6 +11,8 @@ export interface PlannedExperience {
   placeName: string;
   description?: string;
   sourceUrl?: string;
+  sourceName?: string;
+  sourceType?: string;
   address?: string;
   latitude?: number;
   longitude?: number;
