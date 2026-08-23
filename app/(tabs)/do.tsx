@@ -29,9 +29,13 @@ import {
 } from '@/src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
+import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
 import { discoverRealPlaces } from '@/src/features/discovery/discoveryService';
 import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
-import { getDiscoverySourceStrategy } from '@/src/features/discovery/sourceStrategy';
+import {
+  getDiscoverySourceStrategy,
+  getPlaceDiscoveryStrategy,
+} from '@/src/features/discovery/sourceStrategy';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
 import { getDiscoverySearchCenter } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
@@ -63,7 +67,7 @@ import { colors, controlHeights, iconSizes, radius, shadows, spacing, typography
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
-type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty';
+type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
 
 const DISCOVERY_RADIUS_KM = 15;
 const DISCOVERY_CANDIDATE_COUNT = 20;
@@ -258,18 +262,30 @@ export default function DoScreen() {
             return;
           }
         }
-        const placePromise = discoverRealPlaces({
-          query,
-          latitude: location.latitude,
-          longitude: location.longitude,
-          radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
-          requestedDateTime: activeFilters.requestedDateTime,
-          budget: activeFilters.budget,
-          partySize: activeFilters.partySize,
-          maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-        });
+        const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
+        const placePromise = placeDiscoveryStrategy === 'broad_nearby'
+          ? discoverNearbyPlaces({
+              latitude: location.latitude,
+              longitude: location.longitude,
+              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
+              // Do applies its time-aware open rule in the recommendation engine:
+              // unknown is allowed near now, and current status is not future proof.
+              requireConfirmedOpenNow: false,
+            })
+          : discoverRealPlaces({
+              query,
+              latitude: location.latitude,
+              longitude: location.longitude,
+              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+              requestedDateTime: activeFilters.requestedDateTime,
+              budget: activeFilters.budget,
+              partySize: activeFilters.partySize,
+              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
+            });
         const sourceStrategy = getDiscoverySourceStrategy(query);
-        const eventPromise = sourceStrategy === 'events_and_places'
+        const includesEvents = sourceStrategy === 'events_and_places';
+        const eventPromise = includesEvents
           ? discoverRealEvents({
               query,
               latitude: location.latitude,
@@ -281,20 +297,28 @@ export default function DoScreen() {
               maxCandidates: DISCOVERY_CANDIDATE_COUNT,
             })
           : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
-        const [live, events] = await Promise.all([placePromise, eventPromise]);
+        const [places, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
-        providerHealth.current = live.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE' ? 'UNAVAILABLE' : live.health === 'HEALTHY' || events.health === 'HEALTHY' ? 'HEALTHY' : 'DEGRADED';
-        const combined = dedupeDiscoveryCandidates([...live.candidates, ...events.candidates]);
+        const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
+        providerHealth.current = requestedProviderResults.every((result) => result.health === 'HEALTHY')
+          ? 'HEALTHY'
+          : requestedProviderResults.every((result) => result.health === 'UNAVAILABLE')
+            ? 'UNAVAILABLE'
+            : 'DEGRADED';
+        const combined = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
         if (combined.length > 0) {
           candidates = combined;
           setProviderMessage('message' in location ? location.message : undefined);
         } else if (activeFilters.location.mode === 'destination') {
           candidates = [];
-          setProviderMessage(('message' in events ? events.message : undefined) ?? live.message ?? 'No eligible places or events matched that destination and time.');
-        } else {
+          setProviderMessage(places.message ?? ('message' in events ? events.message : undefined) ?? 'No eligible places or events matched that destination and time.');
+        } else if (providerHealth.current === 'UNAVAILABLE') {
           candidates = ADELAIDE_PLACES;
           setLocationLabel('Adelaide · Demo fallback');
-          setProviderMessage(`${live.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
+          setProviderMessage(`${places.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
+        } else {
+          candidates = [];
+          setProviderMessage(places.message ?? ('message' in events ? events.message : undefined));
         }
       } else {
         candidates = ADELAIDE_PLACES;
@@ -337,7 +361,11 @@ export default function DoScreen() {
       if (authChanged()) return;
       const next = makeRecommendation(candidates ?? ADELAIDE_PLACES, recommendationContext);
       setRecommendation(next);
-      setStatus(next ? 'result' : 'empty');
+      setStatus(next
+        ? 'result'
+        : (candidates?.length ?? 0) === 0 && providerHealth.current !== 'HEALTHY'
+          ? 'provider-error'
+          : 'empty');
       if (next) {
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
         const recommendationId = user ? createPersistenceId() : null;
@@ -467,12 +495,18 @@ export default function DoScreen() {
           <View style={styles.messageCard}>
             <DecisionMark />
             <Text style={styles.messageTitle}>
-              {status === 'limit' ? 'Let’s change the vibe.' : 'Nothing fits all of that.'}
+              {status === 'limit'
+                ? 'Let’s change the vibe.'
+                : status === 'provider-error'
+                  ? 'Live discovery needs another go.'
+                  : 'Nothing fits all of that.'}
             </Text>
             <Text style={styles.messageCopy}>
               {status === 'limit'
                 ? 'We’re clearly missing it. Change one thing and I’ll make another call.'
-                : 'Try a broader idea or relax one filter and I’ll make another call.'}
+                : status === 'provider-error'
+                  ? 'Try again in a moment or adjust the location.'
+                  : 'Try a broader idea or relax one filter and I’ll make another call.'}
             </Text>
             <PrimaryButton label="ADJUST SEARCH" onPress={resetSession} />
           </View>

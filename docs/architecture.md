@@ -124,15 +124,15 @@ The local Adelaide provider can later be replaced behind the existing place mode
 
 **Decision**
 
-For signed-in development users, translate `DiscoveryIntent` into one bounded Google Places Text Search (New) request through a JWT-protected Supabase Edge Function. Normalize provider records into `PlaceCandidate`, then let the existing SponSays engine score and select one. Signed-out demo mode remains local.
+For signed-in development users, route typed place intent to bounded Google Places Text Search (New), while an empty Surprise Me intent reuses the bounded broad Nearby Search groups and eligible Ticketmaster events. Normalize provider records into `DiscoveryCandidate`, then let the existing SponSays engine score and select one. Signed-out demo mode remains local.
 
 **Reason**
 
-The Google server key must never reach Expo clients. Google establishes which places exist; it does not make the SponSays decision. Text Search covers keyword and curated empty-query discovery without an unnecessary second Nearby request. Replacements reuse the same candidate pool, preserving variation and avoiding extra provider calls.
+The Google server key must never reach Expo clients. Google establishes which places exist; it does not make the SponSays decision. Text Search is strongest for explicit intent, while the existing three-group Nearby strategy gives an empty query enough variety for the initial call and replacements without duplicating provider logic. Replacements reuse the same candidate pool, preserving variation and avoiding extra provider calls.
 
 **Failure behavior**
 
-Permission denial uses a visibly labelled central-Adelaide location fallback. Network, Edge Function, Google configuration, malformed-response and no-candidate failures use clearly labelled mock suggestions. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
+Permission denial uses a visibly labelled central-Adelaide location fallback. A complete current-location provider failure may use clearly labelled mock suggestions; destination discovery never substitutes Adelaide mocks. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
 
 **Navigation state**
 
@@ -169,6 +169,8 @@ Calendar and notification permission requests are contextual button actions. Nat
 **Around Me**
 
 Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce and in-memory cache before refreshing a mixed, capped marker pool. Signed-out exploration uses labelled Adelaide mocks. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
+
+Authenticated PLACE and ACTIVITY pins require `currentOpeningHours.openNow === true`. The provider normalizer enforces this for Around Me requests, and the client service plus map merge/cache boundary repeat the check defensively. Closed and unknown-opening places are omitted. EVENT candidates remain governed by their verified schedule and event horizon rather than venue opening status. The ten-minute viewport cache is unchanged and every cache read is filtered through the same visibility rule.
 
 **Release gates**
 

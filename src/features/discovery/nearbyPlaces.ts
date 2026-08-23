@@ -21,6 +21,7 @@ export interface NearbyRequest {
   longitude: number;
   radiusMeters?: number;
   maxCandidates?: number;
+  requireConfirmedOpenNow?: boolean;
 }
 
 export interface NearbyBody {
@@ -64,18 +65,20 @@ export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] =
 
 export const validateNearbyRequest = (
   value: unknown,
-): { ok: true; value: NearbyRequest & { radiusMeters: number; maxCandidates: number } } | { ok: false; message: string } => {
+): { ok: true; value: NearbyRequest & { radiusMeters: number; maxCandidates: number; requireConfirmedOpenNow: boolean } } | { ok: false; message: string } => {
   if (!value || typeof value !== 'object') return { ok: false, message: 'Request body must be an object.' };
   const input = value as Record<string, unknown>;
   const latitude = Number(input.latitude);
   const longitude = Number(input.longitude);
   const radiusMeters = input.radiusMeters === undefined ? DEFAULT_NEARBY_RADIUS_METERS : Number(input.radiusMeters);
   const maxCandidates = input.maxCandidates === undefined ? MAX_NEARBY_RESULTS : Number(input.maxCandidates);
+  const requireConfirmedOpenNow = input.requireConfirmedOpenNow === undefined ? true : input.requireConfirmedOpenNow;
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return { ok: false, message: 'Latitude is invalid.' };
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return { ok: false, message: 'Longitude is invalid.' };
   if (!Number.isFinite(radiusMeters) || radiusMeters < 500 || radiusMeters > MAX_NEARBY_RADIUS_METERS) return { ok: false, message: 'Radius is invalid.' };
   if (!Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_NEARBY_RESULTS) return { ok: false, message: 'Candidate count is invalid.' };
-  return { ok: true, value: { latitude, longitude, radiusMeters, maxCandidates } };
+  if (typeof requireConfirmedOpenNow !== 'boolean') return { ok: false, message: 'Open-now requirement is invalid.' };
+  return { ok: true, value: { latitude, longitude, radiusMeters, maxCandidates, requireConfirmedOpenNow } };
 };
 
 const activityTypes = new Set([
@@ -94,14 +97,19 @@ const activityTypes = new Set([
 export const classifyNearbyCandidate = (candidate: PlaceCandidate): Exclude<DiscoveryCandidateKind, 'EVENT'> =>
   candidate.types?.some((type) => activityTypes.has(type)) ? 'ACTIVITY' : 'PLACE';
 
+export const isCurrentlyOpenNearbyCandidate = (candidate: PlaceCandidate): boolean =>
+  candidate.businessStatus !== 'CLOSED_PERMANENTLY' && candidate.isOpen === true;
+
 export const dedupeNearbyCandidates = (
   candidates: PlaceCandidate[],
   maxCandidates = MAX_NEARBY_RESULTS,
+  requireConfirmedOpenNow = false,
 ): PlaceCandidate[] => {
   const ids = new Set<string>();
   const sourceCoordinates = new Set<string>();
   return candidates.filter((candidate) => {
     if (candidate.businessStatus === 'CLOSED_PERMANENTLY') return false;
+    if (requireConfirmedOpenNow && !isCurrentlyOpenNearbyCandidate(candidate)) return false;
     const identity = `${candidate.provider}:${candidate.providerId}`;
     const coordinate = `${candidate.source}:${candidate.name.trim().toLowerCase()}:${candidate.latitude.toFixed(5)},${candidate.longitude.toFixed(5)}`;
     if (ids.has(identity) || sourceCoordinates.has(coordinate)) return false;
@@ -123,7 +131,11 @@ export const normalizeGoogleNearbyResponses = (
   payloads: GoogleTextSearchPayload[],
   request: NearbyRequest,
 ) => ({
-  candidates: dedupeNearbyCandidates(payloads.flatMap((payload) => normalizePayload(payload, request)), boundedCandidateCount(request)),
+  candidates: dedupeNearbyCandidates(
+    payloads.flatMap((payload) => normalizePayload(payload, request)),
+    boundedCandidateCount(request),
+    request.requireConfirmedOpenNow === true,
+  ),
   health: 'HEALTHY' as const,
   source: 'google_places_nearby_search' as const,
 });

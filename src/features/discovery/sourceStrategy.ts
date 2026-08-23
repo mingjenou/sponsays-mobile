@@ -1,4 +1,8 @@
 export type DiscoverySourceStrategy = 'places' | 'events_and_places';
+export type PlaceDiscoveryStrategy = 'text_search' | 'broad_nearby';
+
+export const getPlaceDiscoveryStrategy = (query: string): PlaceDiscoveryStrategy =>
+  query.trim() ? 'text_search' : 'broad_nearby';
 
 export const getDiscoverySourceStrategy = (query: string): DiscoverySourceStrategy => {
   const normalized = query.trim().toLowerCase();

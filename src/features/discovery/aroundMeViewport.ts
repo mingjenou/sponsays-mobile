@@ -2,7 +2,12 @@ import type { DiscoveryCandidate } from '@/src/types/place';
 import { isEventCandidate } from '@/src/types/place';
 import { dedupeDiscoveryCandidates } from './deduplication';
 import { distanceInKm } from './googlePlaces';
-import { MAX_NEARBY_RADIUS_METERS, MAX_NEARBY_RESULTS, type NearbyRequest } from './nearbyPlaces';
+import {
+  isCurrentlyOpenNearbyCandidate,
+  MAX_NEARBY_RADIUS_METERS,
+  MAX_NEARBY_RESULTS,
+  type NearbyRequest,
+} from './nearbyPlaces';
 
 export interface MapViewport {
   latitude: number;
@@ -33,6 +38,7 @@ export const toNearbyViewportRequest = (viewport: MapViewport): NearbyRequest =>
   longitude: viewport.longitude,
   radiusMeters: viewportRadiusMeters(viewport),
   maxCandidates: MAX_NEARBY_RESULTS,
+  requireConfirmedOpenNow: true,
 });
 
 export const hasMeaningfulViewportChange = (
@@ -60,12 +66,17 @@ export const isExpiredMapEvent = (candidate: DiscoveryCandidate, now = new Date(
   return !Number.isFinite(lastRelevantTime) || lastRelevantTime < now.getTime();
 };
 
+export const isAroundMeCandidateVisible = (candidate: DiscoveryCandidate, now = new Date()): boolean =>
+  isEventCandidate(candidate)
+    ? !isExpiredMapEvent(candidate, now)
+    : isCurrentlyOpenNearbyCandidate(candidate);
+
 export const mergeAroundMeCandidates = (
   existing: DiscoveryCandidate[],
   incoming: DiscoveryCandidate[],
   now = new Date(),
 ): DiscoveryCandidate[] => dedupeDiscoveryCandidates([...incoming, ...existing])
-  .filter((candidate) => !isExpiredMapEvent(candidate, now))
+  .filter((candidate) => isAroundMeCandidateVisible(candidate, now))
   .slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES);
 
 export const mapMarkerClass = (candidate: DiscoveryCandidate): 'place' | 'event' | 'activity' =>

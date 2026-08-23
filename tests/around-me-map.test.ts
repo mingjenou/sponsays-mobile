@@ -22,7 +22,7 @@ const viewport: MapViewport = { latitude: -34.9285, longitude: 138.6007, latitud
 const place: PlaceCandidate = {
   id: 'venue-1', provider: 'google_places', providerId: 'venue-1', source: 'google_places_nearby_search',
   kind: 'PLACE', name: 'The Venue', category: 'Restaurant', latitude: -34.92, longitude: 138.61,
-  tags: ['food'], sourceName: 'Google Maps', sourceType: 'place',
+  tags: ['food'], sourceName: 'Google Maps', sourceType: 'place', isOpen: true,
 };
 const activity: PlaceCandidate = {
   ...place, id: 'activity-1', providerId: 'activity-1', kind: 'ACTIVITY', name: 'City Gallery', category: 'Art Gallery',
