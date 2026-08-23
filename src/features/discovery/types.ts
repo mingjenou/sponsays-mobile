@@ -1,6 +1,7 @@
 export type DiscoveryBudget = 'free' | '$' | '$$' | '$$$' | 'flexible';
 export type DiscoveryPartySize = 'solo' | 'two' | 'small_group' | 'large_group';
 export type DiscoveryAvailability = '60' | '120' | '180' | 'evening' | 'flexible';
+export type DiscoveryTimeMode = 'NOW' | 'FUTURE';
 
 export type DiscoveryLocationSelection =
   | {
@@ -26,6 +27,7 @@ export interface DestinationSuggestion {
 
 export interface DiscoveryFilters {
   location: DiscoveryLocationSelection;
+  timeMode: DiscoveryTimeMode;
   requestedLocalDate: string;
   requestedLocalTime: string;
   requestedDateTime: string;

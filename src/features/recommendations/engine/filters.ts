@@ -1,5 +1,9 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { eventOverlapsAvailability } from '@/src/features/discovery/ticketmaster';
+import {
+  assessWhatsOnNowCandidate,
+  DEFAULT_WHATS_ON_NOW_CONTROLS,
+} from '@/src/features/discovery/whatsOnNow';
 import type { RecommendationContext } from './types';
 
 export const applyHardFilters = (
@@ -10,7 +14,12 @@ export const applyHardFilters = (
     const hasValidCoordinates = Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
     const fitsDistance = (place.distanceKm ?? Number.POSITIVE_INFINITY) <= context.maximumDistanceKm;
     const fitsTime = isEventCandidate(place)
-      ? eventOverlapsAvailability(place, context.requestedDateTime, context.availableMinutes ?? 360)
+      ? eventOverlapsAvailability(
+          place,
+          context.requestedDateTime,
+          context.availableMinutes ?? 360,
+          context.timeMode === 'NOW' ? new Date(context.requestedDateTime) : new Date(),
+        )
       : context.availableMinutes === undefined ||
         place.estimatedDurationMinutes === undefined ||
         place.estimatedDurationMinutes <= context.availableMinutes;
@@ -20,10 +29,21 @@ export const applyHardFilters = (
     const isRejected =
       context.rejectedPlaceIds.includes(place.id) ||
       (place.providerId !== undefined && context.rejectedPlaceIds.includes(place.providerId));
+    const fitsDiscoveryTime = context.timeMode === 'NOW'
+      ? assessWhatsOnNowCandidate(
+          place,
+          new Date(context.requestedDateTime),
+          {
+            ...DEFAULT_WHATS_ON_NOW_CONTROLS,
+            nowWindowMinutes: context.nowWindowMinutes ?? DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+          },
+        ).eligible
+      : true;
 
     return (
       (!isEventCandidate(place) ? place.businessStatus !== 'CLOSED_PERMANENTLY' : true) &&
-      (!context.requireOpenNow || isEventCandidate(place) || place.isOpen !== false) &&
+      (!context.requireOpenNow || context.timeMode === 'NOW' || isEventCandidate(place) || place.isOpen !== false) &&
+      fitsDiscoveryTime &&
       hasValidCoordinates &&
       fitsDistance &&
       fitsTime &&

@@ -3,11 +3,14 @@ import { isEventCandidate } from '@/src/types/place';
 import { dedupeDiscoveryCandidates } from './deduplication';
 import { distanceInKm } from './googlePlaces';
 import {
-  isCurrentlyOpenNearbyCandidate,
   MAX_NEARBY_RADIUS_METERS,
   MAX_NEARBY_RESULTS,
   type NearbyRequest,
 } from './nearbyPlaces';
+import {
+  assessWhatsOnNowCandidate,
+  DEFAULT_WHATS_ON_NOW_CONTROLS,
+} from './whatsOnNow';
 
 export interface MapViewport {
   latitude: number;
@@ -24,7 +27,7 @@ export interface ViewportCacheEntry {
 
 export const AROUND_ME_DEBOUNCE_MS = 800;
 export const AROUND_ME_CACHE_TTL_MS = 10 * 60_000;
-export const AROUND_ME_EVENT_HORIZON_MINUTES = 3 * 24 * 60;
+export const AROUND_ME_EVENT_HORIZON_MINUTES = DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes;
 export const MAX_AROUND_ME_VISIBLE_CANDIDATES = 40;
 export const AROUND_ME_MARKER_SIZE = 32;
 export const AROUND_ME_SELECTED_MARKER_SIZE = 40;
@@ -80,9 +83,7 @@ export const isExpiredMapEvent = (candidate: DiscoveryCandidate, now = new Date(
 };
 
 export const isAroundMeCandidateVisible = (candidate: DiscoveryCandidate, now = new Date()): boolean =>
-  isEventCandidate(candidate)
-    ? !isExpiredMapEvent(candidate, now)
-    : isCurrentlyOpenNearbyCandidate(candidate);
+  assessWhatsOnNowCandidate(candidate, now).eligible;
 
 export const mergeAroundMeCandidates = (
   existing: DiscoveryCandidate[],

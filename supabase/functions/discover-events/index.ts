@@ -30,7 +30,12 @@ Deno.serve(async (request) => {
   const apiKey = Deno.env.get('TICKETMASTER_API_KEY');
   if (!apiKey) return json({ error: { code: 'PROVIDER_NOT_CONFIGURED', message: 'Event discovery is not configured.' } }, 503);
   const value = validated.value;
-  const searchStart = new Date(value.requestedDateTime).toISOString();
+  const requestedTime = Date.parse(value.requestedDateTime);
+  const searchStart = new Date(
+    value.timeMode === 'NOW'
+      ? requestedTime - value.nowWindowMinutes * 60_000
+      : requestedTime,
+  ).toISOString();
   const end = new Date(Date.parse(value.requestedDateTime) + value.availabilityMinutes * 60_000).toISOString();
   const params = new URLSearchParams({
     apikey: apiKey,

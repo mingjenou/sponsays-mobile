@@ -1,5 +1,7 @@
 import type { EventCandidate } from '../../types/place';
 import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_RADIUS_METERS } from './googlePlaces';
+import type { DiscoveryTimeMode } from './types';
+import { DEFAULT_WHATS_ON_NOW_CONTROLS } from './whatsOnNow';
 
 export const TICKETMASTER_DISCOVERY_URL = 'https://app.ticketmaster.com/discovery/v2/events.json';
 export const MIN_AVAILABILITY_MINUTES = 60;
@@ -13,10 +15,23 @@ export interface EventProviderRequest {
   requestedDateTime: string;
   availabilityMinutes: number;
   destinationTimeZone: string;
+  timeMode?: DiscoveryTimeMode;
+  nowWindowMinutes?: number;
   maxCandidates?: number;
 }
 
-export type ValidatedEventProviderRequest = Required<EventProviderRequest>;
+export type ValidatedEventProviderRequest = EventProviderRequest & {
+  query: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  requestedDateTime: string;
+  availabilityMinutes: number;
+  destinationTimeZone: string;
+  timeMode: DiscoveryTimeMode;
+  nowWindowMinutes: number;
+  maxCandidates: number;
+};
 
 export const encodeGeoHash = (latitude: number, longitude: number, precision = 9): string => {
   const alphabet = '0123456789bcdefghjkmnpqrstuvwxyz';
@@ -59,6 +74,10 @@ export const validateEventProviderRequest = (
   const longitude = finite(input.longitude);
   const radiusMeters = finite(input.radiusMeters);
   const availabilityMinutes = finite(input.availabilityMinutes);
+  const timeMode = input.timeMode === undefined ? 'FUTURE' : input.timeMode;
+  const nowWindowMinutes = input.nowWindowMinutes === undefined
+    ? DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes
+    : finite(input.nowWindowMinutes);
   const maxCandidates = input.maxCandidates === undefined ? MAX_CANDIDATES : finite(input.maxCandidates);
   const destinationTimeZone = typeof input.destinationTimeZone === 'string' ? input.destinationTimeZone.trim() : '';
   if (query === undefined || query.length > MAX_QUERY_LENGTH) return { ok: false, message: `Query must be ${MAX_QUERY_LENGTH} characters or fewer.` };
@@ -67,10 +86,12 @@ export const validateEventProviderRequest = (
   if (radiusMeters === undefined || radiusMeters < MIN_RADIUS_METERS || radiusMeters > MAX_RADIUS_METERS) return { ok: false, message: 'Radius is invalid.' };
   if (typeof input.requestedDateTime !== 'string' || !Number.isFinite(Date.parse(input.requestedDateTime))) return { ok: false, message: 'Requested date and time are invalid.' };
   if (availabilityMinutes === undefined || availabilityMinutes < MIN_AVAILABILITY_MINUTES || availabilityMinutes > MAX_AVAILABILITY_MINUTES) return { ok: false, message: 'Availability is invalid.' };
+  if (!['NOW', 'FUTURE'].includes(String(timeMode))) return { ok: false, message: 'Time mode is invalid.' };
+  if (nowWindowMinutes === undefined || nowWindowMinutes < MIN_AVAILABILITY_MINUTES || nowWindowMinutes > MAX_AVAILABILITY_MINUTES) return { ok: false, message: 'Now window is invalid.' };
   if (!destinationTimeZone || destinationTimeZone.length > 80) return { ok: false, message: 'Destination timezone is invalid.' };
   try { new Intl.DateTimeFormat('en', { timeZone: destinationTimeZone }).format(); } catch { return { ok: false, message: 'Destination timezone is invalid.' }; }
   if (maxCandidates === undefined || !Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_CANDIDATES) return { ok: false, message: 'Candidate count is invalid.' };
-  return { ok: true, value: { query, latitude, longitude, radiusMeters, requestedDateTime: new Date(input.requestedDateTime).toISOString(), availabilityMinutes, destinationTimeZone, maxCandidates } };
+  return { ok: true, value: { query, latitude, longitude, radiusMeters, requestedDateTime: new Date(input.requestedDateTime).toISOString(), availabilityMinutes, destinationTimeZone, timeMode: timeMode as DiscoveryTimeMode, nowWindowMinutes, maxCandidates } };
 };
 
 const optionalString = (value: unknown): string | undefined =>

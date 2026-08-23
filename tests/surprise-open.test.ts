@@ -43,7 +43,7 @@ const place = (id: string, isOpen?: boolean): PlaceCandidate => ({
 const event: EventCandidate = {
   id: 'event-1', provider: 'ticketmaster', providerId: 'event-1', source: 'ticketmaster_discovery',
   kind: 'EVENT', name: 'Tonight Live', category: 'Music', latitude: -34.92, longitude: 138.61,
-  tags: ['event', 'music'], startsAt: '2030-08-21T10:00:00.000Z', opportunityScarcity: 0.9,
+  tags: ['event', 'music'], startsAt: '2030-08-20T01:15:00.000Z', endsAt: '2030-08-20T03:00:00.000Z', opportunityScarcity: 0.9,
   verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
 };
 
@@ -54,6 +54,8 @@ const context = (requireOpenNow: boolean, rejectedPlaceIds: string[] = []): Reco
   maximumDistanceKm: 15,
   availableMinutes: 120,
   requestedDateTime: '2030-08-20T00:30:00.000Z',
+  timeMode: requireOpenNow ? 'NOW' : 'FUTURE',
+  nowWindowMinutes: 180,
   partySize: 'two',
   requireOpenNow,
   rejectedPlaceIds,
@@ -140,11 +142,11 @@ test('Around Me map and cache keep events but reject closed or unknown place sta
   assert.equal(toNearbyViewportRequest({ latitude: -34.9, longitude: 138.6, latitudeDelta: 0.08, longitudeDelta: 0.08 }).requireConfirmedOpenNow, true);
 });
 
-test('Do open-now filtering excludes confirmed closed, allows unknown, and ignores current status for future plans', () => {
+test('Do open-now filtering excludes closed and unknown status but ignores current status for future plans', () => {
   const open = place('open', true);
   const closed = place('closed', false);
   const unknown = place('unknown');
-  assert.deepEqual(applyHardFilters([open, closed, unknown], context(true)).map((candidate) => candidate.id), ['open', 'unknown']);
+  assert.deepEqual(applyHardFilters([open, closed, unknown], context(true)).map((candidate) => candidate.id), ['open']);
   assert.deepEqual(applyHardFilters([open, closed, unknown], context(false)).map((candidate) => candidate.id), ['open', 'closed', 'unknown']);
 });
 

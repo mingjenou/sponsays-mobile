@@ -2,6 +2,7 @@ import type { PlaceCandidate } from '../../types/place';
 import type {
   DiscoveryBudget,
   DiscoveryPartySize,
+  DiscoveryTimeMode,
 } from './types';
 
 export type ProviderHealth = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE';
@@ -12,6 +13,7 @@ export interface DiscoveryProviderRequest {
   longitude: number;
   radiusMeters?: number;
   requestedDateTime: string;
+  timeMode?: DiscoveryTimeMode;
   budget?: DiscoveryBudget;
   partySize?: DiscoveryPartySize;
   maxCandidates?: number;

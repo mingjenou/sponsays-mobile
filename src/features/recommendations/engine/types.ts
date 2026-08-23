@@ -1,5 +1,9 @@
 import type { DiscoveryCandidate } from '@/src/types/place';
-import type { DiscoveryIntent, DiscoveryPartySize } from '@/src/features/discovery/types';
+import type {
+  DiscoveryIntent,
+  DiscoveryPartySize,
+  DiscoveryTimeMode,
+} from '@/src/features/discovery/types';
 
 export interface RecommendationContext {
   discoveryIntent: DiscoveryIntent;
@@ -8,6 +12,8 @@ export interface RecommendationContext {
   maximumDistanceKm: number;
   availableMinutes?: number;
   requestedDateTime: string;
+  timeMode?: DiscoveryTimeMode;
+  nowWindowMinutes?: number;
   partySize: DiscoveryPartySize;
   requireOpenNow?: boolean;
   rejectedPlaceIds: string[];

@@ -11,6 +11,7 @@ export const createDefaultDiscoveryFilters = (now: Date = new Date()): Discovery
   const selection = getNearestFutureSelection(timeZone, now);
   return ({
   location: { mode: 'current', label: 'Current location', timeZone },
+  timeMode: 'NOW',
   requestedLocalDate: selection.dateKey,
   requestedLocalTime: selection.timeKey,
   requestedDateTime: selection.requestedDateTime,

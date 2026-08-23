@@ -113,7 +113,7 @@ export function DiscoveryFilterModal({
   const selectDate = (dateKey: string) => {
     try {
       const next = ensureZonedSelectionIsFuture(dateKey, draft.requestedLocalTime, draft.location.timeZone);
-      setDraft((current) => ({ ...current, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
       setDestinationMessage(undefined);
     } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another date.'); }
   };
@@ -121,17 +121,21 @@ export function DiscoveryFilterModal({
   const selectTime = (timeKey: string) => {
     try {
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, timeKey, draft.location.timeZone);
-      setDraft((current) => ({ ...current, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
       setDestinationMessage(undefined);
     } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another time.'); }
   };
 
   const setLocation = (location: DiscoveryFilters['location']) => {
     try {
-      const requestedDateTime = resolveZonedDateTime(draft.requestedLocalDate, draft.requestedLocalTime, location.timeZone);
-      const next = Date.parse(requestedDateTime) < Date.now()
+      const next = draft.timeMode === 'NOW'
         ? getNearestFutureSelection(location.timeZone)
-        : { dateKey: draft.requestedLocalDate, timeKey: draft.requestedLocalTime, requestedDateTime };
+        : (() => {
+            const requestedDateTime = resolveZonedDateTime(draft.requestedLocalDate, draft.requestedLocalTime, location.timeZone);
+            return Date.parse(requestedDateTime) < Date.now()
+              ? getNearestFutureSelection(location.timeZone)
+              : { dateKey: draft.requestedLocalDate, timeKey: draft.requestedLocalTime, requestedDateTime };
+          })();
       setDraft((current) => ({ ...current, location, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
       setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
     } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another destination time.'); }
@@ -178,6 +182,20 @@ export function DiscoveryFilterModal({
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <FilterGroup label="WHEN">
+            <ContextChip
+              label="Now"
+              selected={draft.timeMode === 'NOW'}
+              onPress={() => {
+                const next = getNearestFutureSelection(draft.location.timeZone);
+                setDraft((current) => ({
+                  ...current,
+                  timeMode: 'NOW',
+                  requestedLocalDate: next.dateKey,
+                  requestedLocalTime: next.timeKey,
+                  requestedDateTime: next.requestedDateTime,
+                }));
+              }}
+            />
             <PairedWhenWheel
               dateOptions={dateOptions}
               disabledDateKeys={disabledDateKeys}

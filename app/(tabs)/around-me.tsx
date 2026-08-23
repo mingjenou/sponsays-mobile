@@ -33,6 +33,10 @@ import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryServi
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
 import { getDeviceTimeZone } from '@/src/features/discovery/zonedWhen';
+import {
+  createWhatsOnNowTrace,
+  DEFAULT_WHATS_ON_NOW_CONTROLS,
+} from '@/src/features/discovery/whatsOnNow';
 import { buildCandidatePlannedExperience } from '@/src/features/planned/plannedLifecycle';
 import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
@@ -128,7 +132,8 @@ export default function AroundMeScreen() {
     setLoading(true);
     setMessage(requestedLocation?.source === 'adelaide_fallback' ? requestedLocation.message : undefined);
     const nearbyRequest = toNearbyViewportRequest(viewport);
-    const requestedDateTime = new Date().toISOString();
+    const requestedAt = new Date();
+    const requestedDateTime = requestedAt.toISOString();
     const [places, events] = await Promise.all([
       discoverNearbyPlaces(nearbyRequest),
       discoverRealEvents({
@@ -139,12 +144,19 @@ export default function AroundMeScreen() {
         requestedDateTime,
         availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
         destinationTimeZone: getDeviceTimeZone(),
+        timeMode: 'NOW',
+        nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
         maxCandidates: 10,
       }),
     ]);
     if (token !== generation.current) return;
 
-    const incoming = mergeAroundMeCandidates([], [...places.candidates, ...events.candidates]);
+    const rawCandidates = [...places.candidates, ...events.candidates];
+    const refreshedAt = new Date();
+    const incoming = mergeAroundMeCandidates([], rawCandidates, refreshedAt);
+    if (__DEV__) {
+      console.info(`[SponSays discovery] ${JSON.stringify(createWhatsOnNowTrace(rawCandidates, '', refreshedAt))}`);
+    }
     if (incoming.length) {
       const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
       updateCandidates(merged);
@@ -195,6 +207,13 @@ export default function AroundMeScreen() {
   useEffect(() => () => {
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
     if (markerTrackingTimer.current) clearTimeout(markerTrackingTimer.current);
+  }, []);
+
+  useEffect(() => {
+    const temporalFilter = setInterval(() => {
+      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, new Date()));
+    }, 60_000);
+    return () => clearInterval(temporalFilter);
   }, []);
 
   const selected = useMemo(() => candidates.find((candidate) => identityFor(candidate) === selectedIdentity), [candidates, selectedIdentity]);
@@ -292,6 +311,7 @@ export default function AroundMeScreen() {
           <BrandMark compact />
           <Text style={styles.title}>Around Me</Text>
           <Text style={styles.locationLabel}>{locationLabel}</Text>
+          <Text style={styles.nowLabel}>Open or happening now</Text>
         </View>
 
         {loading ? (
@@ -381,6 +401,7 @@ const styles = StyleSheet.create({
   headerOverlay: { position: 'absolute', top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
   locationLabel: { ...typography.eyebrow, color: colors.coral, fontSize: 10, lineHeight: 14 },
+  nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
   loadingBadge: { position: 'absolute', top: spacing.sm, right: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, minHeight: controlHeights.compact, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
   loadingText: { ...typography.caption, color: colors.charcoal },
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },

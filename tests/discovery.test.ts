@@ -35,6 +35,7 @@ import { ADELAIDE_PLACES } from '@/src/mocks/places';
 
 const flexibleFilters: DiscoveryFilters = {
   ...DEFAULT_DISCOVERY_FILTERS,
+  timeMode: 'FUTURE',
   requestedLocalDate: '2026-08-23',
   requestedLocalTime: '19:00',
   requestedDateTime: '2026-08-23T09:30:00.000Z',
@@ -74,6 +75,7 @@ test('When, Budget and Who filters map to typed constraints and summary copy', (
   const requestedDateTime = buildLocalDateTimeIso('2026-08-24', '19:00');
   const filters: DiscoveryFilters = {
     ...DEFAULT_DISCOVERY_FILTERS,
+    timeMode: 'FUTURE',
     requestedLocalDate: '2026-08-24',
     requestedLocalTime: '19:00',
     requestedDateTime,
@@ -306,7 +308,8 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.match(modal, /const applyDraft = \(\) => \{[\s\S]*onApply\(\{/);
   assert.match(modal, /label="APPLY" onPress=\{applyDraft\}/);
   assert.match(modal, /label="Cancel" onPress=\{onClose\}/);
-  assert.doesNotMatch(modal, /WHEN_OPTIONS|Now['"]|Tonight|Flexible['"]/);
+  assert.match(modal, /label="Now"/);
+  assert.doesNotMatch(modal, /WHEN_OPTIONS|Tonight/);
   assert.doesNotMatch(modal, /DateSlider|TimeSlider|horizontal/);
   assert.match(modal, /PairedWhenWheel/);
   assert.match(modal, /snapToInterval=\{WHEEL_ROW_HEIGHT\}/);

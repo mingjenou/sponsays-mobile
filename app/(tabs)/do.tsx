@@ -42,8 +42,15 @@ import { getDiscoverySearchCenter } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryCacheKey } from '@/src/features/discovery/cacheKey';
-import { isRequestedDateTimeNearNow } from '@/src/features/discovery/when';
 import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
+import {
+  createWhatsOnNowTrace,
+  DEFAULT_WHATS_ON_NOW_CONTROLS,
+  filterWhatsOnNowCandidates,
+  getEffectiveAvailabilityMinutes,
+  materializeDiscoveryTime,
+  type WhatsOnNowTrace,
+} from '@/src/features/discovery/whatsOnNow';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
   CURRENT_RECOMMENDATION_BEHAVIOUR,
@@ -117,6 +124,7 @@ export default function DoScreen() {
   const [locationLabel, setLocationLabel] = useState('Adelaide · Demo');
   const [providerMessage, setProviderMessage] = useState<string>();
   const providerHealth = useRef<'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE'>('HEALTHY');
+  const lastWhatsOnNowTrace = useRef<WhatsOnNowTrace | undefined>(undefined);
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
@@ -158,6 +166,10 @@ export default function DoScreen() {
   const buildContext = (rejections: string[], activeFilters = filters): RecommendationContext => {
     const discoveryIntent = createDiscoveryIntent(query, activeFilters);
     const constraints = mapDiscoveryFiltersToConstraints(activeFilters);
+    const availableMinutes = getEffectiveAvailabilityMinutes(
+      activeFilters.timeMode,
+      constraints.availableMinutes,
+    );
     return {
       discoveryIntent,
       interests: ['outdoors', 'culture', 'hidden gems', 'entertainment'],
@@ -165,10 +177,12 @@ export default function DoScreen() {
         ? {}
         : { maximumPriceLevel: constraints.maximumPriceLevel }),
       maximumDistanceKm: 15,
-      ...(constraints.availableMinutes ? { availableMinutes: constraints.availableMinutes } : {}),
+      ...(availableMinutes ? { availableMinutes } : {}),
       requestedDateTime: constraints.requestedDateTime,
       partySize: constraints.partySize,
-      requireOpenNow: isRequestedDateTimeNearNow(activeFilters.requestedDateTime),
+      timeMode: activeFilters.timeMode,
+      nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+      requireOpenNow: activeFilters.timeMode === 'NOW',
       rejectedPlaceIds: rejections,
     };
   };
@@ -207,10 +221,14 @@ export default function DoScreen() {
     const authChanged = () =>
       authGeneration.current !== decisionGeneration ||
       activeAuthIdentity.current !== decisionAuthIdentity;
+    const discoveryNow = new Date();
+    let activeFilters = candidatePool.current
+      ? filters
+      : materializeDiscoveryTime(filters, discoveryNow);
     const expectedCacheKey = buildDiscoveryCacheKey({
       authIdentity: decisionAuthIdentity,
       query,
-      filters,
+      filters: activeFilters,
       radiusKm: DISCOVERY_RADIUS_KM,
       location: discoveryLocation.current,
     });
@@ -226,8 +244,9 @@ export default function DoScreen() {
       effectiveRankPosition = 1;
       setRejectedIds([]);
       setReplacementCount(0);
+      activeFilters = materializeDiscoveryTime(filters, discoveryNow);
     }
-    let activeFilters = filters;
+    if (activeFilters !== filters) setFilters(activeFilters);
     let recommendationContext = buildContext(effectiveRejections, activeFilters);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setStatus('deciding');
@@ -236,6 +255,7 @@ export default function DoScreen() {
 
     let candidates = candidatePool.current;
     if (!candidates) {
+      lastWhatsOnNowTrace.current = undefined;
       if (getDiscoveryProviderMode(decisionAuthIdentity) === 'live') {
         const currentLocation = activeFilters.location.mode === 'destination'
           ? { latitude: 0, longitude: 0, source: 'device' as const, label: 'Unused current location' }
@@ -258,8 +278,20 @@ export default function DoScreen() {
           }
           const { timeZone } = timeZoneResolution;
           try {
-            const requestedDateTime = resolveZonedDateTime(activeFilters.requestedLocalDate, activeFilters.requestedLocalTime, timeZone);
-            activeFilters = { ...activeFilters, location: { mode: 'current', label: 'Current location', timeZone }, requestedDateTime };
+            const localizedFilters: DiscoveryFilters = {
+              ...activeFilters,
+              location: { mode: 'current', label: 'Current location', timeZone },
+            };
+            activeFilters = activeFilters.timeMode === 'NOW'
+              ? materializeDiscoveryTime(localizedFilters, discoveryNow)
+              : {
+                  ...localizedFilters,
+                  requestedDateTime: resolveZonedDateTime(
+                    activeFilters.requestedLocalDate,
+                    activeFilters.requestedLocalTime,
+                    timeZone,
+                  ),
+                };
             recommendationContext = buildContext(effectiveRejections, activeFilters);
             setFilters(activeFilters);
           } catch {
@@ -275,9 +307,7 @@ export default function DoScreen() {
               longitude: location.longitude,
               radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
               maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-              // Do applies its time-aware open rule in the recommendation engine:
-              // unknown is allowed near now, and current status is not future proof.
-              requireConfirmedOpenNow: false,
+              requireConfirmedOpenNow: activeFilters.timeMode === 'NOW',
             })
           : discoverRealPlaces({
               query,
@@ -285,6 +315,7 @@ export default function DoScreen() {
               longitude: location.longitude,
               radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
               requestedDateTime: activeFilters.requestedDateTime,
+              timeMode: activeFilters.timeMode,
               budget: activeFilters.budget,
               partySize: activeFilters.partySize,
               maxCandidates: DISCOVERY_CANDIDATE_COUNT,
@@ -300,6 +331,8 @@ export default function DoScreen() {
               requestedDateTime: activeFilters.requestedDateTime,
               availabilityMinutes: recommendationContext.availableMinutes ?? 360,
               destinationTimeZone: activeFilters.location.timeZone,
+              timeMode: activeFilters.timeMode,
+              nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
               maxCandidates: DISCOVERY_CANDIDATE_COUNT,
             })
           : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
@@ -311,15 +344,28 @@ export default function DoScreen() {
           : requestedProviderResults.every((result) => result.health === 'UNAVAILABLE')
             ? 'UNAVAILABLE'
             : 'DEGRADED';
-        const combined = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
-        if (combined.length > 0) {
-          candidates = combined;
-          setProviderMessage('message' in location ? location.message : undefined);
+        const rawCandidates = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
+        const eligibleCandidates = activeFilters.timeMode === 'NOW'
+          ? filterWhatsOnNowCandidates(rawCandidates, discoveryNow)
+          : rawCandidates;
+        if (activeFilters.timeMode === 'NOW') {
+          lastWhatsOnNowTrace.current = createWhatsOnNowTrace(rawCandidates, query, discoveryNow);
+        }
+        if (rawCandidates.length > 0) {
+          candidates = eligibleCandidates;
+          setProviderMessage(eligibleCandidates.length > 0
+            ? ('message' in location ? location.message : undefined)
+            : 'No open places or current events fit right now.');
         } else if (activeFilters.location.mode === 'destination') {
           candidates = [];
           setProviderMessage(places.message ?? ('message' in events ? events.message : undefined) ?? 'No eligible places or events matched that destination and time.');
         } else if (providerHealth.current === 'UNAVAILABLE') {
-          candidates = ADELAIDE_PLACES;
+          candidates = activeFilters.timeMode === 'NOW'
+            ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
+            : ADELAIDE_PLACES;
+          if (activeFilters.timeMode === 'NOW') {
+            lastWhatsOnNowTrace.current = createWhatsOnNowTrace(ADELAIDE_PLACES, query, discoveryNow);
+          }
           setLocationLabel('Adelaide · Demo fallback');
           setProviderMessage(`${places.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
         } else {
@@ -327,7 +373,12 @@ export default function DoScreen() {
           setProviderMessage(places.message ?? ('message' in events ? events.message : undefined));
         }
       } else {
-        candidates = ADELAIDE_PLACES;
+        candidates = activeFilters.timeMode === 'NOW'
+          ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
+          : ADELAIDE_PLACES;
+        if (activeFilters.timeMode === 'NOW') {
+          lastWhatsOnNowTrace.current = createWhatsOnNowTrace(ADELAIDE_PLACES, query, discoveryNow);
+        }
         setLocationLabel('Adelaide · Demo');
         providerHealth.current = 'HEALTHY';
         setProviderMessage(undefined);
@@ -374,6 +425,12 @@ export default function DoScreen() {
           : 'empty');
       if (next) {
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
+        if (__DEV__ && lastWhatsOnNowTrace.current) {
+          console.info(`[SponSays discovery] ${JSON.stringify({
+            ...lastWhatsOnNowTrace.current,
+            selectedCandidateId: next.place.providerId ?? next.place.id,
+          })}`);
+        }
         const recommendationId = user ? createPersistenceId() : null;
         currentRecommendationId.current = recommendationId;
         const capturedSession = session;

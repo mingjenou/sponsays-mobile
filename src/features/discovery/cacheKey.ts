@@ -17,6 +17,7 @@ export const buildDiscoveryCacheKey = ({
 }: DiscoveryCacheKeyInput): string => JSON.stringify({
   authIdentity,
   normalizedQuery: query.trim().toLowerCase().replace(/\s+/g, ' '),
+  timeMode: filters.timeMode,
   requestedDateTime: filters.requestedDateTime,
   requestedLocalDate: filters.requestedLocalDate,
   requestedLocalTime: filters.requestedLocalTime,

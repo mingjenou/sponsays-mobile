@@ -47,7 +47,9 @@ export const formatDiscoveryFilterSummary = (
   filters: DiscoveryFilters,
   now: Date = new Date(),
 ): string => {
-  const when = formatZonedRequestedDateTime(filters.requestedDateTime, filters.location.timeZone, now);
+  const when = filters.timeMode === 'NOW'
+    ? 'Now'
+    : formatZonedRequestedDateTime(filters.requestedDateTime, filters.location.timeZone, now);
   const where = filters.location.mode === 'current' ? 'Nearby' : filters.location.label.split(',')[0];
   const availability = AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)?.label;
   const budget = BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label;

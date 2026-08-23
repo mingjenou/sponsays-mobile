@@ -34,6 +34,7 @@ const request = {
 
 const filters = {
   ...DEFAULT_DISCOVERY_FILTERS,
+  timeMode: 'FUTURE' as const,
   requestedLocalDate: '2026-08-24',
   requestedLocalTime: '19:00',
   requestedDateTime: '2026-08-24T09:30:00.000Z',
@@ -104,6 +105,16 @@ test('Google translator uses openNow only near now and keeps Free as recommendat
   assert.equal(nearNow.openNow, true);
   assert.equal(nearNow.priceLevels, undefined);
   assert.equal(future.openNow, undefined);
+  assert.equal(translateToGoogleTextSearch({
+    ...request,
+    timeMode: 'FUTURE',
+    requestedDateTime: '2026-08-22T02:30:00.000Z',
+  }, now).openNow, undefined);
+  assert.equal(translateToGoogleTextSearch({
+    ...request,
+    timeMode: 'NOW',
+    requestedDateTime: '2026-08-22T05:00:00.000Z',
+  }, now).openNow, true);
 });
 
 test('provider validation bounds location, query length and candidate count', () => {

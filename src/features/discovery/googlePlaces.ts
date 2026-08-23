@@ -95,12 +95,14 @@ export const validateDiscoveryProviderRequest = (
   const longitude = finiteNumber(input.longitude);
   const radiusMeters = input.radiusMeters === undefined ? 15_000 : finiteNumber(input.radiusMeters);
   const maxCandidates = input.maxCandidates === undefined ? DEFAULT_CANDIDATES : finiteNumber(input.maxCandidates);
+  const timeMode = input.timeMode;
 
   if (query.length > MAX_QUERY_LENGTH) return { ok: false, message: `Query must be ${MAX_QUERY_LENGTH} characters or fewer.` };
   if (latitude === undefined || latitude < -90 || latitude > 90) return { ok: false, message: 'Latitude is invalid.' };
   if (longitude === undefined || longitude < -180 || longitude > 180) return { ok: false, message: 'Longitude is invalid.' };
   if (radiusMeters === undefined || radiusMeters < MIN_RADIUS_METERS || radiusMeters > MAX_RADIUS_METERS) return { ok: false, message: `Radius must be between ${MIN_RADIUS_METERS} and ${MAX_RADIUS_METERS} metres.` };
   if (maxCandidates === undefined || !Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_CANDIDATES) return { ok: false, message: `Candidate count must be between 1 and ${MAX_CANDIDATES}.` };
+  if (timeMode !== undefined && !['NOW', 'FUTURE'].includes(String(timeMode))) return { ok: false, message: 'Time mode is invalid.' };
 
   const validBudgets = ['free', '$', '$$', '$$$', 'flexible'];
   const validParties = ['solo', 'two', 'small_group', 'large_group'];
@@ -116,6 +118,7 @@ export const validateDiscoveryProviderRequest = (
       radiusMeters,
       maxCandidates,
       requestedDateTime: new Date(input.requestedDateTime).toISOString(),
+      ...(timeMode === undefined ? {} : { timeMode: timeMode as DiscoveryProviderRequest['timeMode'] }),
       ...(input.budget === undefined ? {} : { budget: input.budget as DiscoveryProviderRequest['budget'] }),
       ...(input.partySize === undefined ? {} : { partySize: input.partySize as DiscoveryProviderRequest['partySize'] }),
     },
@@ -155,7 +158,10 @@ export const translateToGoogleTextSearch = (
     rankPreference: 'RELEVANCE',
     ...(classified.includedType ? { includedType: classified.includedType, strictTypeFiltering: false as const } : {}),
   };
-  if (isRequestedDateTimeNearNow(request.requestedDateTime, now)) body.openNow = true;
+  if (
+    request.timeMode === 'NOW' ||
+    (request.timeMode === undefined && isRequestedDateTimeNearNow(request.requestedDateTime, now))
+  ) body.openNow = true;
 
   // Google only supports request-side price filters for selected place categories.
   // "Free" is response-only, so it remains recommendation intent rather than a fabricated filter.
