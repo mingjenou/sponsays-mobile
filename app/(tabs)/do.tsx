@@ -59,7 +59,11 @@ import {
   type RecommendationContext,
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
-import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
+import { getDoSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
+import {
+  createRecommendationHistoryEntry,
+  type RecommendationHistoryEntry,
+} from '@/src/features/recommendations/recommendationHistory';
 import {
   createRecommendationSession,
   markRecommendationAccepted,
@@ -79,7 +83,6 @@ import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
 
-const DISCOVERY_RADIUS_KM = 15;
 const DISCOVERY_CANDIDATE_COUNT = 20;
 
 const replacementCopy = (count: number): string => {
@@ -134,7 +137,7 @@ export default function DoScreen() {
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
-  const recommendationFamilyHistory = useRef<ExperienceFamily[]>([]);
+  const recommendationHistory = useRef<RecommendationHistoryEntry[]>([]);
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
 
@@ -149,7 +152,7 @@ export default function DoScreen() {
     discoveryLocation.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
-    recommendationFamilyHistory.current = [];
+    recommendationHistory.current = [];
     persistenceQueue.current = Promise.resolve();
     setRejectedIds(reset.rejectedIds);
     setReplacementCount(reset.replacementCount);
@@ -167,7 +170,11 @@ export default function DoScreen() {
     [],
   );
 
-  const buildContext = (rejections: string[], activeFilters = filters): RecommendationContext => {
+  const buildContext = (
+    rejections: string[],
+    activeFilters = filters,
+    searchRadiusKm = getDoSearchRadiusMeters(query) / 1_000,
+  ): RecommendationContext => {
     const discoveryIntent = createDiscoveryIntent(query, activeFilters);
     const constraints = mapDiscoveryFiltersToConstraints(activeFilters);
     const availableMinutes = getEffectiveAvailabilityMinutes(
@@ -176,11 +183,11 @@ export default function DoScreen() {
     );
     return {
       discoveryIntent,
-      interests: ['outdoors', 'culture', 'hidden gems', 'entertainment'],
+      interests: [],
       ...(constraints.maximumPriceLevel === undefined
         ? {}
         : { maximumPriceLevel: constraints.maximumPriceLevel }),
-      maximumDistanceKm: 15,
+      maximumDistanceKm: searchRadiusKm,
       ...(availableMinutes ? { availableMinutes } : {}),
       requestedDateTime: constraints.requestedDateTime,
       partySize: constraints.partySize,
@@ -188,7 +195,7 @@ export default function DoScreen() {
       nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
       requireOpenNow: activeFilters.timeMode === 'NOW',
       rejectedPlaceIds: rejections,
-      recentRecommendationFamilies: [...recommendationFamilyHistory.current],
+      recentRecommendations: [...recommendationHistory.current],
     };
   };
 
@@ -200,7 +207,7 @@ export default function DoScreen() {
     discoveryLocation.current = null;
     persistenceSession.current = null;
     currentRecommendationId.current = null;
-    recommendationFamilyHistory.current = [];
+    recommendationHistory.current = [];
     setRejectedIds([]);
     setReplacementCount(0);
     setProviderMessage(undefined);
@@ -228,6 +235,7 @@ export default function DoScreen() {
       authGeneration.current !== decisionGeneration ||
       activeAuthIdentity.current !== decisionAuthIdentity;
     const discoveryNow = new Date();
+    const searchRadiusKm = getDoSearchRadiusMeters(query) / 1_000;
     let activeFilters = candidatePool.current
       ? filters
       : materializeDiscoveryTime(filters, discoveryNow);
@@ -235,7 +243,7 @@ export default function DoScreen() {
       authIdentity: decisionAuthIdentity,
       query,
       filters: activeFilters,
-      radiusKm: DISCOVERY_RADIUS_KM,
+      radiusKm: searchRadiusKm,
       location: discoveryLocation.current,
     });
     let effectiveRejections = rejections;
@@ -246,7 +254,7 @@ export default function DoScreen() {
       discoveryLocation.current = null;
       persistenceSession.current = null;
       currentRecommendationId.current = null;
-      recommendationFamilyHistory.current = [];
+      recommendationHistory.current = [];
       effectiveRejections = [];
       effectiveRankPosition = 1;
       setRejectedIds([]);
@@ -254,7 +262,7 @@ export default function DoScreen() {
       activeFilters = materializeDiscoveryTime(filters, discoveryNow);
     }
     if (activeFilters !== filters) setFilters(activeFilters);
-    let recommendationContext = buildContext(effectiveRejections, activeFilters);
+    let recommendationContext = buildContext(effectiveRejections, activeFilters, searchRadiusKm);
     const recordDiscoveryTrace = (
       rawCandidates: readonly DiscoveryCandidate[],
       eligibleCount: number,
@@ -323,7 +331,7 @@ export default function DoScreen() {
                     timeZone,
                   ),
                 };
-            recommendationContext = buildContext(effectiveRejections, activeFilters);
+            recommendationContext = buildContext(effectiveRejections, activeFilters, searchRadiusKm);
             setFilters(activeFilters);
           } catch {
             setProviderMessage('That time cannot be interpreted safely in your current timezone. Adjust When and try again.');
@@ -448,12 +456,21 @@ export default function DoScreen() {
           ? 'provider-error'
           : 'empty');
       if (next) {
-        const diversityTrace = getEmptySurpriseDiagnostics(candidates ?? ADELAIDE_PLACES, recommendationContext, next);
+        const rawCandidateCount = typeof lastDiscoveryTrace.current?.rawCandidateCount === 'number'
+          ? lastDiscoveryTrace.current.rawCandidateCount
+          : (candidates ?? ADELAIDE_PLACES).length;
+        const diversityTrace = getEmptySurpriseDiagnostics(
+          candidates ?? ADELAIDE_PLACES,
+          recommendationContext,
+          next,
+          Math.max(0, effectiveRankPosition - 1),
+          rawCandidateCount,
+        );
         if (__DEV__ && diversityTrace) console.info(`[SponSays empty surprise] ${JSON.stringify(diversityTrace)}`);
-        recommendationFamilyHistory.current = [
-          ...recommendationFamilyHistory.current,
-          next.recommendationFamily,
-        ].slice(-3);
+        recommendationHistory.current = [
+          ...recommendationHistory.current,
+          createRecommendationHistoryEntry(next.place),
+        ];
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
         if (__DEV__ && lastDiscoveryTrace.current) {
           console.info(`[SponSays discovery] ${JSON.stringify({
@@ -519,6 +536,7 @@ export default function DoScreen() {
     const routeKey = recommendationId ?? `demo-${recommendation.place.id}`;
     cacheRecommendation(routeKey, recommendation);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    invalidateDiscoverySession();
     router.push({
       pathname: '/planned/[id]',
       params: {
@@ -538,7 +556,7 @@ export default function DoScreen() {
     setReplacementCount(0);
     persistenceSession.current = null;
     currentRecommendationId.current = null;
-    recommendationFamilyHistory.current = [];
+    recommendationHistory.current = [];
     candidatePool.current = null;
     candidatePoolKey.current = null;
     discoveryLocation.current = null;

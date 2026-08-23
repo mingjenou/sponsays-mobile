@@ -4,13 +4,16 @@ import type {
   DiscoveryPartySize,
   DiscoveryTimeMode,
 } from '@/src/features/discovery/types';
+import type { RecommendationHistoryEntry } from '@/src/features/recommendations/recommendationHistory';
 import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
 
 export interface RecommendationContext {
   discoveryIntent: DiscoveryIntent;
   interests: string[];
   maximumPriceLevel?: number;
+  /** Bounded provider/search universe; proximity inside it remains a soft ranking input. */
   maximumDistanceKm: number;
+  hardMaximumDistanceKm?: number;
   availableMinutes?: number;
   requestedDateTime: string;
   timeMode?: DiscoveryTimeMode;
@@ -18,7 +21,7 @@ export interface RecommendationContext {
   partySize: DiscoveryPartySize;
   requireOpenNow?: boolean;
   rejectedPlaceIds: string[];
-  recentRecommendationFamilies?: ExperienceFamily[];
+  recentRecommendations?: RecommendationHistoryEntry[];
 }
 
 export interface ScoredCandidate {

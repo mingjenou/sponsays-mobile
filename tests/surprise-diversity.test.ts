@@ -1,17 +1,35 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createDiscoveryIntent } from '../src/features/discovery/intent';
 import { DEFAULT_DISCOVERY_FILTERS } from '../src/features/discovery/options';
 import {
+  buildBroadNearbySearches,
   interleaveNearbyCandidateGroups,
   normalizeGoogleNearbyResponses,
 } from '../src/features/discovery/nearbyPlaces';
+import {
+  classifyDistanceBand,
+  getDoSearchRadiusMeters,
+} from '../src/features/recommendations/distanceStrategy';
 import {
   classifyExperienceFamily,
   countExperienceFamilies,
   type ExperienceFamily,
 } from '../src/features/recommendations/experienceFamily';
-import { makeRecommendation, type RecommendationContext } from '../src/features/recommendations/engine';
+import {
+  getEmptySurpriseDiagnostics,
+  makeRecommendation,
+  type RecommendationContext,
+} from '../src/features/recommendations/engine';
+import { scoreCandidate } from '../src/features/recommendations/engine/scoring';
+import { SPONTANEOUS_CONFIG } from '../src/features/recommendations/engine/weights';
+import {
+  createRecommendationHistoryEntry,
+  type RecommendationHistoryEntry,
+} from '../src/features/recommendations/recommendationHistory';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const filters = { ...DEFAULT_DISCOVERY_FILTERS, timeMode: 'FUTURE' as const };
@@ -41,12 +59,14 @@ const event: EventCandidate = {
 };
 const context = (
   query = '',
-  recentRecommendationFamilies: ExperienceFamily[] = [],
+  recentRecommendations: RecommendationHistoryEntry[] = [],
   rejectedPlaceIds: string[] = [],
+  hardMaximumDistanceKm?: number,
 ): RecommendationContext => ({
   discoveryIntent: createDiscoveryIntent(query, filters),
-  interests: [], maximumDistanceKm: 15, requestedDateTime: '2030-08-20T09:00:00.000Z',
-  timeMode: 'FUTURE', partySize: 'two', rejectedPlaceIds, recentRecommendationFamilies,
+  interests: [], maximumDistanceKm: 20, requestedDateTime: '2030-08-20T09:00:00.000Z',
+  timeMode: 'FUTURE', partySize: 'two', rejectedPlaceIds, recentRecommendations,
+  ...(hardMaximumDistanceKm === undefined ? {} : { hardMaximumDistanceKm }),
 });
 const seededRandom = (seed: number): (() => number) => {
   let value = seed >>> 0;
@@ -93,12 +113,16 @@ test('Empty Surprise replacement prefers another family but falls back when only
   const food = place('meal', 'restaurant');
   const replacement = makeRecommendation(
     [outdoors, food],
-    context('', ['OUTDOORS'], [outdoors.providerId]),
-    () => 0,
+    context('', [createRecommendationHistoryEntry(outdoors)], [outdoors.providerId]),
+    () => 0.5,
   );
   assert.equal(replacement?.recommendationFamily, 'FOOD');
 
-  const fallback = makeRecommendation([place('trail', 'park')], context('', ['OUTDOORS']), () => 0);
+  const fallback = makeRecommendation(
+    [place('trail', 'park')],
+    context('', [createRecommendationHistoryEntry(outdoors)]),
+    () => 0,
+  );
   assert.equal(fallback?.recommendationFamily, 'OUTDOORS');
 });
 
@@ -136,4 +160,122 @@ test('bounded Nearby normalization round-robins healthy provider groups before t
     normalized.candidates.map((candidate) => classifyExperienceFamily(candidate)),
     ['FOOD', 'CULTURE', 'ACTIVE', 'FOOD', 'CULTURE', 'ACTIVE'],
   );
+});
+
+test('shared spontaneous configuration expands empty and hiking Do discovery without changing call count', () => {
+  assert.equal(getDoSearchRadiusMeters(''), SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters);
+  assert.equal(getDoSearchRadiusMeters('hike'), SPONTANEOUS_CONFIG.adventureSearchRadiusMeters);
+  assert.equal(getDoSearchRadiusMeters('coffee'), SPONTANEOUS_CONFIG.extendedSearchRadiusMeters);
+  assert.equal(SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters, 20_000);
+  assert.equal(SPONTANEOUS_CONFIG.emptySurprisePoolSize, 12);
+  const searches = buildBroadNearbySearches({
+    latitude: -34.92,
+    longitude: 138.61,
+    radiusMeters: getDoSearchRadiusMeters(''),
+    maxCandidates: 20,
+  });
+  assert.equal(searches.length, 3);
+  assert.ok(searches.every((search) =>
+    search.locationRestriction.circle.radius === SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters));
+});
+
+test('distance bands classify near, local, further, and adventure candidates centrally', () => {
+  assert.equal(classifyDistanceBand(0.3), 'NEAR');
+  assert.equal(classifyDistanceBand(4), 'LOCAL');
+  assert.equal(classifyDistanceBand(7), 'FURTHER');
+  assert.equal(classifyDistanceBand(14), 'ADVENTURE');
+  assert.equal(classifyDistanceBand(undefined), 'UNKNOWN');
+});
+
+test('farther activities retain meaningful Empty Surprise selection probability', () => {
+  const candidates = [
+    { ...place('near-cafe', 'cafe'), distanceKm: 0.3 },
+    { ...place('museum-4km', 'museum'), kind: 'ACTIVITY' as const, distanceKm: 4 },
+    { ...place('activity-6km', 'amusement_center'), kind: 'ACTIVITY' as const, distanceKm: 6 },
+  ];
+  const selected = Array.from({ length: 80 }, (_, seed) =>
+    makeRecommendation(candidates, context(), seededRandom(seed + 1))?.place.providerId);
+  const fartherSelections = selected.filter((id) => id === 'museum-4km' || id === 'activity-6km').length;
+  assert.ok(fartherSelections >= 20, `expected meaningful farther selection, received ${fartherSelections}/80`);
+});
+
+test('distance is modest enough for a scarce quality event at 7 km to beat an ordinary near place', () => {
+  const ordinary = { ...place('ordinary-near', 'park'), distanceKm: 0.5, rating: 3.5, userRatingCount: 20 };
+  const scarce = { ...event, distanceKm: 7, opportunityScarcity: 0.95 };
+  const ordinaryScore = scoreCandidate(ordinary, context(), () => 0.5).score;
+  const scarceScore = scoreCandidate(scarce, context(), () => 0.5).score;
+  assert.ok(scarceScore > ordinaryScore, `${scarceScore} should beat ${ordinaryScore}`);
+});
+
+test('an explicit hard distance limit excludes farther candidates before diversity sampling', () => {
+  const near = { ...place('near', 'cafe'), distanceKm: 1 };
+  const far = { ...place('far', 'museum'), distanceKm: 7 };
+  const result = makeRecommendation([near, far], context('', [], [], 5), () => 0.99);
+  assert.equal(result?.place.providerId, near.providerId);
+});
+
+test('session history produces family, kind, and distance-band variation without exact repeats', () => {
+  const candidates = [
+    { ...place('near-food', 'restaurant'), distanceKm: 0.5 },
+    { ...place('local-culture', 'museum'), kind: 'ACTIVITY' as const, distanceKm: 4 },
+    { ...place('further-active', 'hiking_area'), kind: 'ACTIVITY' as const, distanceKm: 7 },
+    { ...place('adventure-attraction', 'tourist_attraction'), kind: 'ACTIVITY' as const, distanceKm: 14 },
+    { ...event, providerId: 'event-unique', id: 'event-unique', distanceKm: 6 },
+  ];
+  const history: RecommendationHistoryEntry[] = [];
+  const rejected: string[] = [];
+  const families = new Set<ExperienceFamily>();
+  const bands = new Set<string>();
+  const kinds = new Set<string>();
+  for (let index = 0; index < candidates.length; index += 1) {
+    const result = makeRecommendation(candidates, context('', history, rejected), seededRandom(index + 11));
+    assert.ok(result);
+    rejected.push(result.place.providerId);
+    history.push(createRecommendationHistoryEntry(result.place));
+    families.add(result.recommendationFamily);
+    bands.add(classifyDistanceBand(result.place.distanceKm));
+    kinds.add(result.place.kind ?? 'PLACE');
+  }
+  assert.equal(new Set(rejected).size, rejected.length);
+  assert.ok(families.size >= 4);
+  assert.ok(bands.size >= 3);
+  assert.ok(kinds.size >= 2);
+});
+
+test('event scarcity adds a measurable boost without forcing every event selection', () => {
+  const lowScarcity = scoreCandidate({ ...event, opportunityScarcity: 0.1 }, context(), () => 0.4).score;
+  const highScarcity = scoreCandidate({ ...event, opportunityScarcity: 0.9 }, context(), () => 0.4).score;
+  assert.ok(highScarcity > lowScarcity);
+  assert.ok(highScarcity - lowScarcity >= 0.1);
+});
+
+test('typed coffee remains intent-focused even when a distant non-cafe is more novel', () => {
+  const cafe = { ...place('coffee-near', 'cafe', ['coffee']), distanceKm: 1, rating: 4 };
+  const museum = { ...place('museum-far', 'museum', ['culture', 'hidden gems']), distanceKm: 8, rating: 5 };
+  const results = Array.from({ length: 20 }, (_, seed) =>
+    makeRecommendation([museum, cafe], context('coffee'), seededRandom(seed + 1))?.place.providerId);
+  assert.deepEqual(new Set(results), new Set([cafe.providerId]));
+});
+
+test('Empty Surprise diagnostics include family, distance, kind, scarcity, and replacement history', () => {
+  const selected = makeRecommendation([event], context(), () => 0.5)!;
+  const diagnostics = getEmptySurpriseDiagnostics([event], context(), selected, 2, 5)!;
+  assert.equal(diagnostics.rawCandidateCount, 5);
+  assert.equal(diagnostics.eventCount, 1);
+  assert.equal(diagnostics.limitedTimeCount, 1);
+  assert.equal(diagnostics.recommendation_family, 'EVENT');
+  assert.equal(diagnostics.distance_band, 'NEAR');
+  assert.equal(diagnostics.candidate_kind, 'EVENT');
+  assert.equal(diagnostics.replacement_index, 2);
+});
+
+test('Around Me keeps viewport-local radius while Do uses the wider configured universe', async () => {
+  const directory = dirname(fileURLToPath(import.meta.url));
+  const [doScreen, aroundScreen] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+  ]);
+  assert.match(doScreen, /getDoSearchRadiusMeters\(query\)/);
+  assert.match(aroundScreen, /toNearbyViewportRequest\(viewport\)/);
+  assert.doesNotMatch(aroundScreen, /getDoSearchRadiusMeters/);
 });

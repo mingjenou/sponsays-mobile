@@ -12,7 +12,11 @@ export const applyHardFilters = (
 ): DiscoveryCandidate[] =>
   candidates.filter((place) => {
     const hasValidCoordinates = Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
-    const fitsDistance = (place.distanceKm ?? Number.POSITIVE_INFINITY) <= context.maximumDistanceKm;
+    const distanceLimit = Math.min(
+      context.maximumDistanceKm,
+      context.hardMaximumDistanceKm ?? context.maximumDistanceKm,
+    );
+    const fitsDistance = place.distanceKm !== undefined && place.distanceKm <= distanceLimit;
     const fitsTime = isEventCandidate(place)
       ? eventOverlapsAvailability(
           place,

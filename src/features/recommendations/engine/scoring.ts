@@ -1,5 +1,6 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { matchDiscoveryIntent } from '@/src/features/discovery/matching';
+import { getDistanceScoreWeight } from '@/src/features/recommendations/distanceStrategy';
 import { BASE_WEIGHTS, SPONTANEOUS_CONFIG } from './weights';
 import type { RecommendationContext, ScoredCandidate } from './types';
 
@@ -20,7 +21,10 @@ export const scoreCandidate = (
   const requestedTags = context.interests;
   const matches = requestedTags.filter((tag) => place.tags.includes(tag.toLowerCase())).length;
   const interest = requestedTags.length === 0 ? 0.65 : clamp01(matches / Math.min(requestedTags.length, 3));
-  const distance = clamp01(1 - (place.distanceKm ?? context.maximumDistanceKm) / context.maximumDistanceKm);
+  const distance = place.distanceKm === undefined
+    ? 0.45
+    : clamp01(1 - place.distanceKm / context.maximumDistanceKm);
+  const distanceWeight = getDistanceScoreWeight(context.discoveryIntent.normalizedQuery);
   const budget =
     context.maximumPriceLevel === undefined
       ? 0.75
@@ -36,13 +40,18 @@ export const scoreCandidate = (
   const score =
     intentMatchScore * BASE_WEIGHTS.discoveryIntent +
     interest * BASE_WEIGHTS.interest +
-    distance * BASE_WEIGHTS.distance +
+    distance * distanceWeight +
     budget * BASE_WEIGHTS.budget +
     qualityScore(place) * BASE_WEIGHTS.quality +
     behaviour * BASE_WEIGHTS.behaviour +
     clamp01(noveltyScore * SPONTANEOUS_CONFIG.noveltyMultiplier) * BASE_WEIGHTS.novelty +
     controlledSpontaneity * BASE_WEIGHTS.spontaneity +
-    (isEventCandidate(place) ? place.opportunityScarcity * BASE_WEIGHTS.opportunityScarcity : 0);
+    (isEventCandidate(place)
+      ? place.opportunityScarcity * (
+          BASE_WEIGHTS.opportunityScarcity +
+          (context.discoveryIntent.normalizedQuery ? 0 : SPONTANEOUS_CONFIG.eventScarcityBoost)
+        )
+      : 0);
 
   return { place, score, intentMatchScore, noveltyScore };
 };

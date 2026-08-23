@@ -1,63 +1,155 @@
+import { classifyDistanceBand } from '@/src/features/recommendations/distanceStrategy';
+import { classifyExperienceFamily, type ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
+import type { RecommendationHistoryEntry } from '@/src/features/recommendations/recommendationHistory';
+import { isEventCandidate, type DiscoveryCandidateKind } from '@/src/types/place';
 import { SPONTANEOUS_CONFIG } from './weights';
 import type { ScoredCandidate } from './types';
-import { classifyExperienceFamily, type ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
+
+interface WeightedValue<T> {
+  value: T;
+  weight: number;
+}
+
+const sampleWeighted = <T>(
+  values: readonly WeightedValue<T>[],
+  random: () => number,
+): T | undefined => {
+  if (!values.length) return undefined;
+  const total = values.reduce((sum, entry) => sum + Math.max(0, entry.weight), 0);
+  if (total <= 0) return values[0]?.value;
+  let cursor = random() * total;
+  for (const entry of values) {
+    cursor -= Math.max(0, entry.weight);
+    if (cursor <= 0) return entry.value;
+  }
+  return values[values.length - 1]?.value;
+};
+
+const sampleCandidates = (
+  scoredCandidates: readonly ScoredCandidate[],
+  poolSize: number,
+  scorePower: number,
+  random: () => number,
+  weightMultiplier: (candidate: ScoredCandidate) => number = () => 1,
+): ScoredCandidate | undefined => {
+  const pool = [...scoredCandidates]
+    .sort((left, right) => right.score - left.score)
+    .slice(0, poolSize);
+  return sampleWeighted(
+    pool.map((candidate) => ({
+      value: candidate,
+      weight: Math.pow(Math.max(candidate.score, 0.01), scorePower) * weightMultiplier(candidate),
+    })),
+    random,
+  );
+};
 
 export const weightedSample = (
   scoredCandidates: ScoredCandidate[],
   random: () => number = Math.random,
-): ScoredCandidate | undefined => {
-  const pool = [...scoredCandidates]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, SPONTANEOUS_CONFIG.poolSize);
+): ScoredCandidate | undefined => sampleCandidates(
+  scoredCandidates,
+  SPONTANEOUS_CONFIG.typedIntentPoolSize,
+  SPONTANEOUS_CONFIG.typedIntentScorePower,
+  random,
+);
 
-  if (pool.length === 0) return undefined;
+const recentCount = <T>(values: readonly T[], value: T): number =>
+  values.slice(-3).filter((current) => current === value).length;
 
-  const weights = pool.map((candidate) =>
-    Math.pow(Math.max(candidate.score, 0.01), SPONTANEOUS_CONFIG.scorePower),
-  );
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  let cursor = random() * total;
+const repeatMultiplier = (count: number, penalty: number): number =>
+  count === 0 ? 1 : Math.pow(penalty, Math.min(count, 2));
 
-  for (let index = 0; index < pool.length; index += 1) {
-    cursor -= weights[index] ?? 0;
-    if (cursor <= 0) return pool[index];
-  }
+const candidateKind = (candidate: ScoredCandidate): DiscoveryCandidateKind =>
+  isEventCandidate(candidate.place) ? 'EVENT' : candidate.place.kind ?? 'PLACE';
 
-  return pool[0];
+const candidateHistoryMultiplier = (
+  candidate: ScoredCandidate,
+  history: readonly RecommendationHistoryEntry[],
+): number => {
+  const distanceBand = classifyDistanceBand(candidate.place.distanceKm);
+  const kind = candidateKind(candidate);
+  const distanceRepeats = recentCount(history.map((entry) => entry.distanceBand), distanceBand);
+  const kindRepeats = recentCount(history.map((entry) => entry.candidateKind), kind);
+  const providerRepeats = recentCount(history.map((entry) => entry.provider), candidate.place.provider);
+  const distanceMultiplier = distanceBand === 'UNKNOWN'
+    ? 1
+    : repeatMultiplier(distanceRepeats, SPONTANEOUS_CONFIG.distanceBandRepeatPenalty);
+  return distanceMultiplier *
+    repeatMultiplier(kindRepeats, SPONTANEOUS_CONFIG.kindRepeatPenalty) *
+    repeatMultiplier(providerRepeats, SPONTANEOUS_CONFIG.providerRepeatPenalty) *
+    (isEventCandidate(candidate.place)
+      ? 1 + candidate.place.opportunityScarcity * SPONTANEOUS_CONFIG.eventScarcityBoost
+      : 1);
 };
 
-const familyWeight = (family: ExperienceFamily, recentFamilies: readonly ExperienceFamily[]): number => {
-  const recentIndex = [...recentFamilies].reverse().indexOf(family);
-  const recencyMultiplier = recentIndex < 0 ? 1 : recentIndex === 0 ? 0 : 0.45 + Math.min(recentIndex, 2) * 0.2;
-  return (family === 'EVENT' ? 1.2 : 1) * recencyMultiplier;
+const buildDiversePool = (
+  candidates: readonly ScoredCandidate[],
+): ScoredCandidate[] => {
+  const grouped = new Map<ExperienceFamily, ScoredCandidate[]>();
+  candidates.forEach((candidate) => {
+    const family = classifyExperienceFamily(candidate.place);
+    grouped.set(family, [...(grouped.get(family) ?? []), candidate]);
+  });
+  grouped.forEach((values, family) => {
+    grouped.set(family, values.sort((left, right) => right.score - left.score));
+  });
+
+  const pool: ScoredCandidate[] = [];
+  let familyIndex = 0;
+  while (pool.length < SPONTANEOUS_CONFIG.emptySurprisePoolSize) {
+    let added = false;
+    for (const values of grouped.values()) {
+      const candidate = values[familyIndex];
+      if (candidate) {
+        pool.push(candidate);
+        added = true;
+        if (pool.length >= SPONTANEOUS_CONFIG.emptySurprisePoolSize) break;
+      }
+    }
+    if (!added) break;
+    familyIndex += 1;
+  }
+  return pool;
+};
+
+const familyWeight = (
+  family: ExperienceFamily,
+  candidates: readonly ScoredCandidate[],
+  history: readonly RecommendationHistoryEntry[],
+): number => {
+  const familyRepeats = recentCount(history.map((entry) => entry.family), family);
+  const familyPenalty = repeatMultiplier(familyRepeats, SPONTANEOUS_CONFIG.familyRepeatPenalty);
+  const strongestCandidate = Math.max(...candidates.map((candidate) =>
+    Math.pow(Math.max(candidate.score, 0.01), SPONTANEOUS_CONFIG.emptySurpriseScorePower) *
+    candidateHistoryMultiplier(candidate, history)));
+  return familyPenalty * strongestCandidate;
 };
 
 export const diverseEmptySurpriseSample = (
   scoredCandidates: ScoredCandidate[],
-  recentFamilies: readonly ExperienceFamily[] = [],
+  recentRecommendations: readonly RecommendationHistoryEntry[] = [],
   random: () => number = Math.random,
 ): ScoredCandidate | undefined => {
+  const diversePool = buildDiversePool(scoredCandidates);
   const grouped = new Map<ExperienceFamily, ScoredCandidate[]>();
-  scoredCandidates.forEach((candidate) => {
+  diversePool.forEach((candidate) => {
     const family = classifyExperienceFamily(candidate.place);
     grouped.set(family, [...(grouped.get(family) ?? []), candidate]);
   });
-  if (grouped.size === 0) return undefined;
-
-  const families = [...grouped.keys()];
-  const weightedFamilies = families.map((family) => ({ family, weight: familyWeight(family, recentFamilies) }));
-  const usableFamilies = weightedFamilies.some(({ weight }) => weight > 0)
-    ? weightedFamilies.filter(({ weight }) => weight > 0)
-    : weightedFamilies.map(({ family }) => ({ family, weight: family === 'EVENT' ? 1.2 : 1 }));
-  const totalWeight = usableFamilies.reduce((sum, entry) => sum + entry.weight, 0);
-  let cursor = random() * totalWeight;
-  let selectedFamily = usableFamilies[usableFamilies.length - 1]!.family;
-  for (const entry of usableFamilies) {
-    cursor -= entry.weight;
-    if (cursor <= 0) {
-      selectedFamily = entry.family;
-      break;
-    }
-  }
-  return weightedSample(grouped.get(selectedFamily) ?? [], random);
+  const selectedFamily = sampleWeighted(
+    [...grouped].map(([family, candidates]) => ({
+      value: family,
+      weight: familyWeight(family, candidates, recentRecommendations),
+    })),
+    random,
+  );
+  if (!selectedFamily) return undefined;
+  return sampleCandidates(
+    grouped.get(selectedFamily) ?? [],
+    SPONTANEOUS_CONFIG.emptySurprisePoolSize,
+    SPONTANEOUS_CONFIG.emptySurpriseScorePower,
+    random,
+    (candidate) => candidateHistoryMultiplier(candidate, recentRecommendations),
+  );
 };
