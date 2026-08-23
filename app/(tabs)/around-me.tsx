@@ -6,6 +6,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'rea
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
+import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
@@ -19,7 +20,6 @@ import {
   findReusableViewport,
   getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
-  getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
   mergeAroundMeCandidates,
@@ -31,14 +31,30 @@ import { getCandidateMapPresentation } from '@/src/features/discovery/candidateM
 import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
-import { getDeviceTimeZone } from '@/src/features/discovery/zonedWhen';
+import {
+  createZonedDateOptions,
+  getDeviceTimeZone,
+  getNearestFutureSelection,
+  isZonedSelectionBeforeNextSlot,
+} from '@/src/features/discovery/zonedWhen';
+import { createTimeOptions } from '@/src/features/discovery/when';
+import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
+import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZoneResolution';
 import {
   createWhatsOnNowTrace,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
 } from '@/src/features/discovery/whatsOnNow';
-import { buildCandidatePlannedExperience } from '@/src/features/planned/plannedLifecycle';
+import {
+  buildAroundMePlannedExperience,
+  createPlanningWheelSelection,
+  selectPlanningDate,
+  selectPlanningTime,
+  type PlanningWheelSelection,
+} from '@/src/features/planned/aroundMePlanning';
 import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
+import type { PlannedExperience } from '@/src/features/planned/types';
+import { createPlannedExperienceId } from '@/src/features/planned/plannedLifecycle';
 import { openDirections } from '@/src/features/places/placeLinks';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
@@ -73,6 +89,8 @@ export default function AroundMeScreen() {
   const authIdentity = user?.id ?? null;
   const map = useRef<MapView>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveInFlight = useRef(false);
+  const planningPlanId = useRef<string | undefined>(undefined);
   const generation = useRef(0);
   const cache = useRef<ViewportCacheEntry[]>([]);
   const candidatesRef = useRef<DiscoveryCandidate[]>([]);
@@ -84,6 +102,12 @@ export default function AroundMeScreen() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string>();
   const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
+  const [planningSelection, setPlanningSelection] = useState<PlanningWheelSelection>(() => createPlanningWheelSelection(getDeviceTimeZone()));
+  const [locationTimeZone, setLocationTimeZone] = useState(() => getDeviceTimeZone());
+  const [planningTimeZone, setPlanningTimeZone] = useState(() => getDeviceTimeZone());
+  const [planningAnchor, setPlanningAnchor] = useState(() => new Date());
+  const [planningMessage, setPlanningMessage] = useState<string>();
+  const [plannedConfirmation, setPlannedConfirmation] = useState<{ id: string; name: string }>();
   const [savingPlan, setSavingPlan] = useState(false);
 
   const selectMarker = (nextIdentity?: string) => setSelectedIdentity(nextIdentity);
@@ -210,6 +234,21 @@ export default function AroundMeScreen() {
   }, []);
 
   useEffect(() => {
+    if (!location) return;
+    if (!authIdentity) {
+      setLocationTimeZone(getDeviceTimeZone());
+      return;
+    }
+    let active = true;
+    void resolveCurrentLocationTimeZone(location.latitude, location.longitude, {
+      resolveServerTimeZone: resolveLocationTimeZone,
+    }).then((resolution) => {
+      if (active && resolution) setLocationTimeZone(resolution.timeZone);
+    });
+    return () => { active = false; };
+  }, [authIdentity, location]);
+
+  useEffect(() => {
     const temporalFilter = setInterval(() => {
       updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, new Date()));
     }, 60_000);
@@ -225,38 +264,79 @@ export default function AroundMeScreen() {
     refreshTimer.current = setTimeout(() => void loadViewport(next), AROUND_ME_DEBOUNCE_MS);
   };
 
-  const savePlan = async (candidate: DiscoveryCandidate, plannedFor: string) => {
+  const planningDateOptions = useMemo(
+    () => createZonedDateOptions(planningTimeZone, planningAnchor),
+    [planningAnchor, planningTimeZone],
+  );
+  const planningTimeOptions = useMemo(() => createTimeOptions(), []);
+  const earliestPlanningDate = getNearestFutureSelection(planningTimeZone, planningAnchor).dateKey;
+  const disabledPlanningDateKeys = useMemo(() => new Set(
+    planningDateOptions.filter((option) => option.dateKey < earliestPlanningDate).map((option) => option.dateKey),
+  ), [earliestPlanningDate, planningDateOptions]);
+  const disabledPlanningTimeKeys = useMemo(() => new Set(
+    planningTimeOptions
+      .filter((option) => isZonedSelectionBeforeNextSlot(planningSelection.dateKey, option.timeKey, planningTimeZone, planningAnchor))
+      .map((option) => option.timeKey),
+  ), [planningAnchor, planningSelection.dateKey, planningTimeOptions, planningTimeZone]);
+
+  const closePlanning = () => {
+    if (savingPlan) return;
+    setPlanningCandidate(undefined);
+    setPlanningMessage(undefined);
+    planningPlanId.current = undefined;
+  };
+
+  const savePlan = async (candidate: DiscoveryCandidate) => {
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
     setSavingPlan(true);
-    const plan = buildCandidatePlannedExperience(candidate, plannedFor, undefined, getDeviceTimeZone());
+    setPlanningMessage(undefined);
+    const planId = planningPlanId.current ?? createPlannedExperienceId();
+    planningPlanId.current = planId;
+    const plan = buildAroundMePlannedExperience(candidate, planningSelection, planningTimeZone, planId);
     try {
+      let savedPlan: PlannedExperience;
       if (user) {
         const result = await createMyPlannedExperience(plan);
         if (!result.data) {
-          setMessage("Couldn't save this plan right now.");
+          setPlanningMessage("We couldn't save this plan. Try again.");
           return;
         }
-        cachePlannedExperience(result.data);
+        savedPlan = result.data;
       } else {
-        await saveDemoPlannedExperience(plan);
+        savedPlan = await saveDemoPlannedExperience(plan);
       }
+      cachePlannedExperience(savedPlan);
       setPlanningCandidate(undefined);
-      router.push({ pathname: '/planned/[id]', params: { id: plan.id } });
+      setPlannedConfirmation({ id: savedPlan.id, name: savedPlan.placeName });
+      planningPlanId.current = undefined;
     } catch {
-      setMessage("Couldn't save this plan right now.");
+      setPlanningMessage("We couldn't save this plan. Try again.");
     } finally {
+      saveInFlight.current = false;
       setSavingPlan(false);
     }
   };
 
   const planSelected = () => {
     if (!selected) return;
-    if (isEventCandidate(selected)) void savePlan(selected, selected.startsAt);
-    else setPlanningCandidate(selected);
+    const nextTimeZone = isEventCandidate(selected) && selected.timeZone
+      ? selected.timeZone
+      : locationTimeZone;
+    const now = new Date();
+    setPlanningAnchor(now);
+    setPlanningTimeZone(nextTimeZone);
+    setPlanningSelection(createPlanningWheelSelection(nextTimeZone, now));
+    setPlanningMessage(undefined);
+    setPlannedConfirmation(undefined);
+    planningPlanId.current = createPlannedExperienceId();
+    setPlanningCandidate(selected);
   };
 
   const locationLabel = !authIdentity
     ? 'ADELAIDE DEMO'
     : location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE FALLBACK';
+  const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
 
   return (
     <ScreenContainer scroll={false} contentStyle={styles.page}>
@@ -322,7 +402,17 @@ export default function AroundMeScreen() {
           </View>
         ) : null}
 
-        {message ? (
+        {plannedConfirmation ? (
+          <View style={styles.confirmationBar}>
+            <View style={styles.confirmationCopy}>
+              <Text accessibilityLiveRegion="polite" style={styles.confirmationTitle}>You’re going.</Text>
+              <Text numberOfLines={1} style={styles.confirmationName}>{plannedConfirmation.name}</Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/planned')} style={styles.viewPlannedButton}>
+              <Text style={styles.viewPlannedText}>View Planned</Text>
+            </Pressable>
+          </View>
+        ) : message ? (
           <View style={styles.messageBar}>
             <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
             {authIdentity ? (
@@ -374,18 +464,39 @@ export default function AroundMeScreen() {
         )}
       </View>
 
-      <Modal visible={Boolean(planningCandidate)} transparent animationType="fade" onRequestClose={() => setPlanningCandidate(undefined)}>
+      <Modal visible={Boolean(planningCandidate)} transparent animationType="fade" onRequestClose={closePlanning}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalEyebrow}>PLAN A TIME</Text>
-            <Text style={styles.modalTitle}>When should this happen?</Text>
-            <Text style={styles.modalCopy}>Choose a time for {planningCandidate?.name}. Nothing is scheduled until you choose.</Text>
-            {getMapPlanTimeOptions().map((option) => (
-              <Pressable key={option.value} accessibilityRole="button" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate, option.value)} style={[styles.timeOption, savingPlan && styles.disabled]}>
-                <Text style={styles.timeOptionText}>{option.label}</Text>
-              </Pressable>
-            ))}
-            <Pressable accessibilityRole="button" disabled={savingPlan} onPress={() => setPlanningCandidate(undefined)} style={styles.cancelButton}>
+            <Text style={styles.modalTitle}>{planningIsEvent ? 'Confirm this event' : 'When should this happen?'}</Text>
+            <Text style={styles.modalCopy}>
+              {planningIsEvent
+                ? `${planningCandidate?.name} uses its verified event time.`
+                : `Choose a date and time for ${planningCandidate?.name}. Current opening status does not confirm future hours.`}
+            </Text>
+            {planningCandidate && isEventCandidate(planningCandidate) ? (
+              <View style={styles.eventSchedule}>
+                <Ionicons name="calendar-outline" size={20} color={colors.coral} />
+                <Text style={styles.eventScheduleText}>{eventDateLabel(planningCandidate)}</Text>
+              </View>
+            ) : (
+              <DateTimeWheelPicker
+                dateOptions={planningDateOptions}
+                disabledDateKeys={disabledPlanningDateKeys}
+                disabledTimeKeys={disabledPlanningTimeKeys}
+                onDateChange={(dateKey) => setPlanningSelection((current) => selectPlanningDate(current, dateKey, planningTimeZone))}
+                onTimeChange={(timeKey) => setPlanningSelection((current) => selectPlanningTime(current, timeKey, planningTimeZone))}
+                selectedDateKey={planningSelection.dateKey}
+                selectedTimeKey={planningSelection.timeKey}
+                timeOptions={planningTimeOptions}
+              />
+            )}
+            {planningMessage ? <Text accessibilityLiveRegion="polite" style={styles.planningMessage}>{planningMessage}</Text> : null}
+            <Text style={styles.persistenceNote}>{user ? 'This will save to your private Planned list.' : 'Demo plans stay on this device.'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Plan this experience" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate)} style={[styles.confirmPlanButton, savingPlan && styles.disabled]}>
+              {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={savingPlan} onPress={closePlanning} style={styles.cancelButton}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </View>
@@ -407,6 +518,12 @@ const styles = StyleSheet.create({
   loadingText: { ...typography.caption, color: colors.charcoal },
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
+  confirmationBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  confirmationCopy: { flex: 1 },
+  confirmationTitle: { ...typography.bodyStrong, color: colors.charcoal },
+  confirmationName: { ...typography.caption, color: colors.charcoalSoft },
+  viewPlannedButton: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.blue },
+  viewPlannedText: { ...typography.caption, color: colors.surface },
   retry: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
   markerWrapper: { width: AROUND_ME_MARKER_WRAPPER_SIZE, height: AROUND_ME_MARKER_WRAPPER_SIZE, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: AROUND_ME_MARKER_BOTTOM_INSET, overflow: 'visible' },
   marker: { width: AROUND_ME_MARKER_SIZE, height: AROUND_ME_MARKER_SIZE, alignItems: 'center', justifyContent: 'center', borderRadius: AROUND_ME_MARKER_SIZE / 2, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
@@ -435,8 +552,12 @@ const styles = StyleSheet.create({
   modalEyebrow: { ...typography.caption, color: colors.coral, letterSpacing: 1 },
   modalTitle: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xs },
   modalCopy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs, marginBottom: spacing.md },
-  timeOption: { minHeight: controlHeights.input, justifyContent: 'center', paddingHorizontal: spacing.md, marginTop: spacing.xs, borderRadius: radius.md, backgroundColor: colors.creamDeep, borderWidth: 1, borderColor: colors.border },
-  timeOptionText: { ...typography.bodyStrong, color: colors.charcoal },
+  eventSchedule: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.creamDeep, borderWidth: 1, borderColor: colors.coral },
+  eventScheduleText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
+  planningMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
+  persistenceNote: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.sm, textAlign: 'center' },
+  confirmPlanButton: { minHeight: controlHeights.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
+  confirmPlanText: { ...typography.button, color: colors.surface },
   disabled: { opacity: 0.6 },
   cancelButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
   cancelText: { ...typography.bodyStrong, color: colors.charcoalSoft },

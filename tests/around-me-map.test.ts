@@ -14,7 +14,6 @@ import {
   getAroundMeMarkerAnchor,
   getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
-  getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
   mergeAroundMeCandidates,
@@ -149,13 +148,12 @@ test('Around Me map style hides Google POI clutter while preserving navigation c
   assert.match(screen, /showsUserLocation=\{location\?\.source === 'device'\}/);
 });
 
-test('place planning requires an explicit time choice while events retain verified time', async () => {
-  const options = getMapPlanTimeOptions(new Date('2026-08-23T12:00:00.000Z'));
-  assert.equal(options.length, 3);
-  assert.equal(options.every((option) => Date.parse(option.value) > Date.parse('2026-08-23T12:00:00.000Z')), true);
+test('place planning requires the shared wheel while events retain verified time', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /isEventCandidate\(selected\)[\s\S]*savePlan\(selected, selected\.startsAt\)/);
-  assert.match(screen, /Nothing is scheduled until you choose/);
+  assert.match(screen, /<DateTimeWheelPicker/);
+  assert.match(screen, /planningIsEvent[\s\S]*verified event time/);
+  assert.match(screen, />PLAN THIS</);
+  assert.doesNotMatch(screen, /In about an hour|Tomorrow · 10:00 am|getMapPlanTimeOptions/);
 });
 
 test('provider credentials remain server-only and both affected functions require authentication', async () => {

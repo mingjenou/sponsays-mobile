@@ -94,22 +94,3 @@ export const mergeAroundMeCandidates = (
 
 export const mapMarkerClass = (candidate: DiscoveryCandidate): 'place' | 'event' | 'activity' =>
   isEventCandidate(candidate) ? 'event' : candidate.kind === 'ACTIVITY' ? 'activity' : 'place';
-
-export const getMapPlanTimeOptions = (now = new Date()): { label: string; value: string }[] => {
-  const inOneHour = new Date(now.getTime() + 60 * 60_000);
-  inOneHour.setMinutes(inOneHour.getMinutes() < 30 ? 30 : 60, 0, 0);
-
-  const tonight = new Date(now);
-  tonight.setHours(18, 30, 0, 0);
-  if (tonight.getTime() <= now.getTime()) tonight.setDate(tonight.getDate() + 1);
-
-  const tomorrowMorning = new Date(now);
-  tomorrowMorning.setDate(tomorrowMorning.getDate() + 1);
-  tomorrowMorning.setHours(10, 0, 0, 0);
-
-  return [
-    { label: 'In about an hour', value: inOneHour.toISOString() },
-    { label: 'Tonight · 6:30 pm', value: tonight.toISOString() },
-    { label: 'Tomorrow · 10:00 am', value: tomorrowMorning.toISOString() },
-  ];
-};

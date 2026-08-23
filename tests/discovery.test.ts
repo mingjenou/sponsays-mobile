@@ -296,10 +296,11 @@ test('Do, onboarding, Me and Settings expose no spontaneity selector', async () 
 
 test('the visible discovery CTA is exactly SponSays and filter editing remains staged', async () => {
   const testDirectory = dirname(fileURLToPath(import.meta.url));
-  const [doScreen, aroundMe, modal] = await Promise.all([
+  const [doScreen, aroundMe, modal, wheel] = await Promise.all([
     readFile(resolve(testDirectory, '../app/(tabs)/do.tsx'), 'utf8'),
     readFile(resolve(testDirectory, '../app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(testDirectory, '../src/features/discovery/DiscoveryFilterModal.tsx'), 'utf8'),
+    readFile(resolve(testDirectory, '../src/components/pickers/DateTimeWheelPicker.tsx'), 'utf8'),
   ]);
   assert.match(doScreen, /label="SponSays"/);
   assert.doesNotMatch(aroundMe, /label="SponSays"/);
@@ -311,10 +312,10 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.match(modal, /label="Now"/);
   assert.doesNotMatch(modal, /WHEN_OPTIONS|Tonight/);
   assert.doesNotMatch(modal, /DateSlider|TimeSlider|horizontal/);
-  assert.match(modal, /PairedWhenWheel/);
-  assert.match(modal, /snapToInterval=\{WHEEL_ROW_HEIGHT\}/);
-  assert.match(modal, /onMomentumScrollEnd=\{settleSelection\}/);
-  assert.match(modal, /accessibilityRole="adjustable"/);
+  assert.match(modal, /DateTimeWheelPicker/);
+  assert.match(wheel, /snapToInterval=\{DATE_TIME_WHEEL_ROW_HEIGHT\}/);
+  assert.match(wheel, /onMomentumScrollEnd=\{settleSelection\}/);
+  assert.match(wheel, /accessibilityRole="adjustable"/);
   assert.match(doScreen, /onChangeText=\{\(nextQuery\) => \{[\s\S]*invalidateDiscoverySession\(\)/);
   assert.match(doScreen, /onApply=\{\(nextFilters\) => \{[\s\S]*invalidateDiscoverySession\(\)/);
 });

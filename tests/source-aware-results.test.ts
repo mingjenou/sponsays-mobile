@@ -127,12 +127,12 @@ test('official website destination persists through existing Planned source fiel
 });
 
 test('database mapping keeps source name and type fields ready for authenticated plans', async () => {
-  const [service, migration] = await Promise.all([
-    readFile(resolve(directory, '../src/features/planned/plannedService.ts'), 'utf8'),
+  const [core, migration] = await Promise.all([
+    readFile(resolve(directory, '../src/features/planned/plannedPersistenceCore.ts'), 'utf8'),
     readFile(resolve(directory, '../supabase/migrations/20260823_source_aware_results.sql'), 'utf8'),
   ]);
-  assert.match(service, /source_name: input\.sourceName/);
-  assert.match(service, /source_type: input\.sourceType/);
+  assert.match(core, /source_name: input\.sourceName/);
+  assert.match(core, /source_type: input\.sourceType/);
   assert.match(migration, /planned_experiences[\s\S]*source_name[\s\S]*source_type/);
 });
 

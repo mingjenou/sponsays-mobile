@@ -9,19 +9,27 @@ import { getCandidateActionFromDetails } from '@/src/features/recommendations/ca
 import type { NewPlannedExperience, PlannedExperience } from './types';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
+export const createPlannedExperienceId = (): string => {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = character === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+};
+
 export const buildCandidatePlannedExperience = (
   candidate: DiscoveryCandidate,
   plannedFor: string,
   recommendationId?: string,
   plannedTimeZone?: string,
+  planId?: string,
 ): NewPlannedExperience => {
   const sourceUrl = getCandidateSourceUrl(candidate);
   const sourceName = getCandidateSourceName(candidate);
   const sourceType = getCandidateReadMoreSourceType(candidate) ?? candidate.sourceType;
   return {
-    id: typeof globalThis.crypto?.randomUUID === 'function'
-      ? globalThis.crypto.randomUUID()
-      : `plan-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    id: planId ?? createPlannedExperienceId(),
     ...(recommendationId ? { recommendationId } : {}),
     externalPlaceId: candidate.providerId,
     provider: candidate.provider,
@@ -63,5 +71,12 @@ export const buildPlannedExperience = (
 
 export const isUpcomingPlan = (plan: PlannedExperience, now = new Date()): boolean =>
   plan.status === 'planned' && Date.parse(plan.plannedFor) >= now.getTime();
+
+export const getUpcomingPlannedExperiences = (
+  plans: readonly PlannedExperience[],
+  now = new Date(),
+): PlannedExperience[] => [...plans]
+  .filter((plan) => isUpcomingPlan(plan, now))
+  .sort((left, right) => Date.parse(left.plannedFor) - Date.parse(right.plannedFor));
 
 export const isMemoryEligible = (plan: Pick<PlannedExperience, 'status'>): boolean => plan.status === 'completed';

@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Modal,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,15 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
+import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
 import type { DiscoveryFilters } from './types';
-import {
-  createTimeOptions,
-  type DiscoveryDateOption,
-  type DiscoveryTimeOption,
-} from './when';
+import { createTimeOptions } from './when';
 import {
   createZonedDateOptions,
   ensureZonedSelectionIsFuture,
@@ -33,11 +28,6 @@ import {
   isZonedSelectionBeforeNextSlot,
   resolveZonedDateTime,
 } from './zonedWhen';
-
-const WHEEL_ROW_HEIGHT = 44;
-const WHEEL_VISIBLE_ROWS = 5;
-const WHEEL_HEIGHT = WHEEL_ROW_HEIGHT * WHEEL_VISIBLE_ROWS;
-const WHEEL_VERTICAL_PADDING = WHEEL_ROW_HEIGHT * 2;
 
 interface DiscoveryFilterModalProps {
   filters: DiscoveryFilters;
@@ -196,7 +186,7 @@ export function DiscoveryFilterModal({
                 }));
               }}
             />
-            <PairedWhenWheel
+            <DateTimeWheelPicker
               dateOptions={dateOptions}
               disabledDateKeys={disabledDateKeys}
               disabledTimeKeys={disabledTimeKeys}
@@ -294,173 +284,6 @@ function FilterGroup({
   );
 }
 
-interface WheelOption {
-  key: string;
-  label: string;
-  accessibilityLabel: string;
-}
-
-function PairedWhenWheel({
-  dateOptions,
-  disabledDateKeys,
-  disabledTimeKeys,
-  onDateChange,
-  onTimeChange,
-  selectedDateKey,
-  selectedTimeKey,
-  timeOptions,
-}: {
-  dateOptions: DiscoveryDateOption[];
-  disabledDateKeys: Set<string>;
-  disabledTimeKeys: Set<string>;
-  onDateChange: (dateKey: string) => void;
-  onTimeChange: (timeKey: string) => void;
-  selectedDateKey: string;
-  selectedTimeKey: string;
-  timeOptions: DiscoveryTimeOption[];
-}) {
-  const dates: WheelOption[] = dateOptions.map((option) => ({
-    key: option.dateKey,
-    label: option.label,
-    accessibilityLabel: option.accessibilityLabel,
-  }));
-  const times: WheelOption[] = timeOptions.map((option) => ({
-    key: option.timeKey,
-    label: option.label,
-    accessibilityLabel: option.label,
-  }));
-
-  return (
-    <View style={styles.whenPicker}>
-      <View style={styles.wheelHeaders}>
-        <Text style={styles.wheelHeader}>DATE</Text>
-        <Text style={styles.wheelHeader}>TIME</Text>
-      </View>
-      <View style={styles.wheelViewport}>
-        <View pointerEvents="none" style={styles.selectionRegion} />
-        <WheelColumn
-          accessibilityLabel="Date"
-          disabledKeys={disabledDateKeys}
-          onChange={onDateChange}
-          options={dates}
-          selectedKey={selectedDateKey}
-        />
-        <View pointerEvents="none" style={styles.wheelDivider} />
-        <WheelColumn
-          accessibilityLabel="Time"
-          disabledKeys={disabledTimeKeys}
-          onChange={onTimeChange}
-          options={times}
-          selectedKey={selectedTimeKey}
-        />
-      </View>
-    </View>
-  );
-}
-
-function WheelColumn({
-  accessibilityLabel,
-  disabledKeys,
-  onChange,
-  options,
-  selectedKey,
-}: {
-  accessibilityLabel: 'Date' | 'Time';
-  disabledKeys: Set<string>;
-  onChange: (key: string) => void;
-  options: WheelOption[];
-  selectedKey: string;
-}) {
-  const scrollRef = useRef<ScrollView>(null);
-  const selectedIndex = Math.max(0, options.findIndex((option) => option.key === selectedKey));
-  const selected = options[selectedIndex] ?? options[0]!;
-
-  const scrollToIndex = (index: number, animated: boolean) => {
-    scrollRef.current?.scrollTo({ y: index * WHEEL_ROW_HEIGHT, animated });
-  };
-
-  const selectIndex = (index: number) => {
-    const boundedIndex = Math.max(0, Math.min(options.length - 1, index));
-    const option = options[boundedIndex];
-    if (!option || disabledKeys.has(option.key)) {
-      scrollToIndex(selectedIndex, true);
-      return;
-    }
-    onChange(option.key);
-    scrollToIndex(boundedIndex, true);
-  };
-
-  const move = (direction: -1 | 1) => {
-    let nextIndex = selectedIndex + direction;
-    while (nextIndex >= 0 && nextIndex < options.length) {
-      const option = options[nextIndex];
-      if (option && !disabledKeys.has(option.key)) {
-        selectIndex(nextIndex);
-        return;
-      }
-      nextIndex += direction;
-    }
-  };
-
-  useEffect(() => {
-    scrollToIndex(selectedIndex, false);
-  }, [selectedIndex]);
-
-  const settleSelection = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    selectIndex(Math.round(event.nativeEvent.contentOffset.y / WHEEL_ROW_HEIGHT));
-  };
-
-  return (
-    <View
-      accessible
-      accessibilityActions={[{ name: 'decrement' }, { name: 'increment' }]}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="adjustable"
-      accessibilityValue={{ text: selected.accessibilityLabel }}
-      onAccessibilityAction={(event) =>
-        move(event.nativeEvent.actionName === 'decrement' ? -1 : 1)
-      }
-      style={styles.wheelColumn}
-    >
-      <ScrollView
-        ref={scrollRef}
-        accessibilityElementsHidden
-        contentContainerStyle={styles.wheelContent}
-        decelerationRate="fast"
-        importantForAccessibility="no-hide-descendants"
-        nestedScrollEnabled
-        onContentSizeChange={() => scrollToIndex(selectedIndex, false)}
-        onMomentumScrollEnd={settleSelection}
-        showsVerticalScrollIndicator={false}
-        snapToInterval={WHEEL_ROW_HEIGHT}
-      >
-        {options.map((option, index) => {
-          const distance = Math.abs(index - selectedIndex);
-          const disabled = disabledKeys.has(option.key);
-          const opacity = disabled ? 0.1 : distance === 0 ? 1 : distance === 1 ? 0.55 : distance === 2 ? 0.22 : 0.08;
-          return (
-            <Pressable
-              key={option.key}
-              accessible={false}
-              disabled={disabled}
-              onPress={() => selectIndex(index)}
-              style={({ pressed }) => [
-                styles.wheelRow,
-                { opacity },
-                pressed && styles.wheelRowPressed,
-              ]}
-            >
-              <Text style={[styles.wheelText, distance === 0 && styles.wheelTextSelected]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   header: {
@@ -485,64 +308,6 @@ const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   groupLabel: { ...typography.eyebrow, color: colors.charcoalMuted },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  whenPicker: {
-    width: '100%',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.cream,
-  },
-  wheelHeaders: {
-    flexDirection: 'row',
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  wheelHeader: {
-    ...typography.caption,
-    flex: 1,
-    color: colors.charcoalMuted,
-    fontSize: 11,
-    lineHeight: 14,
-    textAlign: 'center',
-  },
-  wheelViewport: {
-    height: WHEEL_HEIGHT,
-    flexDirection: 'row',
-    position: 'relative',
-  },
-  selectionRegion: {
-    position: 'absolute',
-    top: WHEEL_VERTICAL_PADDING,
-    left: spacing.xs,
-    right: spacing.xs,
-    height: WHEEL_ROW_HEIGHT,
-    borderWidth: 1,
-    borderColor: colors.blue,
-    borderRadius: radius.md,
-    backgroundColor: colors.blueSoft,
-  },
-  wheelColumn: { flex: 1, height: WHEEL_HEIGHT },
-  wheelContent: { paddingVertical: WHEEL_VERTICAL_PADDING },
-  wheelDivider: {
-    width: 1,
-    height: WHEEL_ROW_HEIGHT - spacing.xs,
-    position: 'absolute',
-    zIndex: 1,
-    top: WHEEL_VERTICAL_PADDING + spacing.xxs,
-    left: '50%',
-    backgroundColor: colors.blue,
-    opacity: 0.35,
-  },
-  wheelRow: {
-    height: WHEEL_ROW_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  wheelRowPressed: { opacity: 0.65 },
-  wheelText: { ...typography.caption, color: colors.charcoal, textAlign: 'center' },
-  wheelTextSelected: { color: colors.blueDark, fontFamily: typography.heading2.fontFamily, fontWeight: '700' },
   whereOption: { width: '100%', minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
   whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   whereCopy: { flex: 1 },
