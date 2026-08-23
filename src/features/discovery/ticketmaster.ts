@@ -1,7 +1,7 @@
-import type { EventCandidate } from '../../types/place';
-import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_RADIUS_METERS } from './googlePlaces';
-import type { DiscoveryTimeMode } from './types';
-import { DEFAULT_WHATS_ON_NOW_CONTROLS } from './whatsOnNow';
+import type { EventCandidate } from '../../types/place.ts';
+import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_RADIUS_METERS } from './googlePlaces.ts';
+import type { DiscoveryTimeMode } from './types.ts';
+import { DEFAULT_WHATS_ON_NOW_CONTROLS } from './whatsOnNow.ts';
 
 export const TICKETMASTER_DISCOVERY_URL = 'https://app.ticketmaster.com/discovery/v2/events.json';
 export const MIN_AVAILABILITY_MINUTES = 60;

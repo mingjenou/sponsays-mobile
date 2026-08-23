@@ -47,9 +47,9 @@ import {
   createWhatsOnNowTrace,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
   filterWhatsOnNowCandidates,
+  getDiscoveryAnalyticsDimensions,
   getEffectiveAvailabilityMinutes,
   materializeDiscoveryTime,
-  type WhatsOnNowTrace,
 } from '@/src/features/discovery/whatsOnNow';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
@@ -124,7 +124,7 @@ export default function DoScreen() {
   const [locationLabel, setLocationLabel] = useState('Adelaide · Demo');
   const [providerMessage, setProviderMessage] = useState<string>();
   const providerHealth = useRef<'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE'>('HEALTHY');
-  const lastWhatsOnNowTrace = useRef<WhatsOnNowTrace | undefined>(undefined);
+  const lastDiscoveryTrace = useRef<Record<string, unknown> | undefined>(undefined);
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
@@ -248,6 +248,30 @@ export default function DoScreen() {
     }
     if (activeFilters !== filters) setFilters(activeFilters);
     let recommendationContext = buildContext(effectiveRejections, activeFilters);
+    const recordDiscoveryTrace = (
+      rawCandidates: readonly DiscoveryCandidate[],
+      eligibleCount: number,
+      health: 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE',
+    ) => {
+      const analytics = getDiscoveryAnalyticsDimensions(activeFilters.timeMode, query);
+      const trace: Record<string, unknown> = activeFilters.timeMode === 'NOW'
+        ? {
+            ...createWhatsOnNowTrace(rawCandidates, query, discoveryNow),
+            resolvedTimeZone: activeFilters.location.timeZone,
+            providerHealth: health,
+          }
+        : {
+            timeMode: 'FUTURE',
+            intentMode: analytics.discovery_intent_mode,
+            ...analytics,
+            resolvedTimeZone: activeFilters.location.timeZone,
+            providerHealth: health,
+            rawCandidateCount: rawCandidates.length,
+            eligibleCount,
+          };
+      lastDiscoveryTrace.current = trace;
+      if (__DEV__) console.info(`[SponSays discovery] ${JSON.stringify(trace)}`);
+    };
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setStatus('deciding');
     setRecommendation(undefined);
@@ -255,7 +279,7 @@ export default function DoScreen() {
 
     let candidates = candidatePool.current;
     if (!candidates) {
-      lastWhatsOnNowTrace.current = undefined;
+      lastDiscoveryTrace.current = undefined;
       if (getDiscoveryProviderMode(decisionAuthIdentity) === 'live') {
         const currentLocation = activeFilters.location.mode === 'destination'
           ? { latitude: 0, longitude: 0, source: 'device' as const, label: 'Unused current location' }
@@ -348,9 +372,7 @@ export default function DoScreen() {
         const eligibleCandidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(rawCandidates, discoveryNow)
           : rawCandidates;
-        if (activeFilters.timeMode === 'NOW') {
-          lastWhatsOnNowTrace.current = createWhatsOnNowTrace(rawCandidates, query, discoveryNow);
-        }
+        recordDiscoveryTrace(rawCandidates, eligibleCandidates.length, providerHealth.current);
         if (rawCandidates.length > 0) {
           candidates = eligibleCandidates;
           setProviderMessage(eligibleCandidates.length > 0
@@ -363,9 +385,6 @@ export default function DoScreen() {
           candidates = activeFilters.timeMode === 'NOW'
             ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
             : ADELAIDE_PLACES;
-          if (activeFilters.timeMode === 'NOW') {
-            lastWhatsOnNowTrace.current = createWhatsOnNowTrace(ADELAIDE_PLACES, query, discoveryNow);
-          }
           setLocationLabel('Adelaide · Demo fallback');
           setProviderMessage(`${places.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
         } else {
@@ -376,9 +395,7 @@ export default function DoScreen() {
         candidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
           : ADELAIDE_PLACES;
-        if (activeFilters.timeMode === 'NOW') {
-          lastWhatsOnNowTrace.current = createWhatsOnNowTrace(ADELAIDE_PLACES, query, discoveryNow);
-        }
+        recordDiscoveryTrace(ADELAIDE_PLACES, candidates.length, 'HEALTHY');
         setLocationLabel('Adelaide · Demo');
         providerHealth.current = 'HEALTHY';
         setProviderMessage(undefined);
@@ -425,9 +442,9 @@ export default function DoScreen() {
           : 'empty');
       if (next) {
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
-        if (__DEV__ && lastWhatsOnNowTrace.current) {
+        if (__DEV__ && lastDiscoveryTrace.current) {
           console.info(`[SponSays discovery] ${JSON.stringify({
-            ...lastWhatsOnNowTrace.current,
+            ...lastDiscoveryTrace.current,
             selectedCandidateId: next.place.providerId ?? next.place.id,
           })}`);
         }
@@ -562,7 +579,9 @@ export default function DoScreen() {
                 ? 'Let’s change the vibe.'
                 : status === 'provider-error'
                   ? 'Live discovery needs another go.'
-                  : 'Nothing fits all of that.'}
+                  : filters.timeMode === 'NOW'
+                    ? 'Nothing suitable is available right now.'
+                    : 'Nothing fits all of that.'}
             </Text>
             <Text style={styles.messageCopy}>
               {status === 'limit'

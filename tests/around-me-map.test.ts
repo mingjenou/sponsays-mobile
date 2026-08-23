@@ -129,6 +129,7 @@ test('iOS custom markers briefly track only the old and new selection', async ()
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /tracksViewChanges=\{trackedMarkerIdentities\.has\(identity\)\}/);
+  assert.match(screen, /name=\{markerPresentation\.icon\}[\s\S]*size=\{selectedMarker \? 18 : 14\}/);
   assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) =>/);
   assert.match(screen, /setTimeout\(\(\) => \{[\s\S]*setTrackedMarkerIdentities\(new Set\(\)\)[\s\S]*AROUND_ME_MARKER_TRACKING_MS/);
   assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);

@@ -1,10 +1,10 @@
-import type { DiscoveryDateOption } from './when';
+import type { DiscoveryDateOption } from './when.ts';
 import {
   DATE_OPTION_COUNT,
   FIRST_TIME_MINUTES,
   LAST_TIME_MINUTES,
   TIME_INTERVAL_MINUTES,
-} from './when';
+} from './when.ts';
 
 interface ZonedParts {
   year: number;

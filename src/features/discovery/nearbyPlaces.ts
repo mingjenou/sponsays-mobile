@@ -1,11 +1,11 @@
-import type { DiscoveryCandidateKind, PlaceCandidate } from '@/src/types/place';
+import type { DiscoveryCandidateKind, PlaceCandidate } from '../../types/place.ts';
 import {
   GOOGLE_PLACES_FIELD_MASK,
   normalizeGoogleTextSearchResponse,
   type GoogleTextSearchPayload,
-} from './googlePlaces';
+} from './googlePlaces.ts';
 
-export type { GoogleTextSearchPayload } from './googlePlaces';
+export type { GoogleTextSearchPayload } from './googlePlaces.ts';
 
 export const GOOGLE_NEARBY_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchNearby';
 export const GOOGLE_NEARBY_FIELD_MASK = GOOGLE_PLACES_FIELD_MASK;

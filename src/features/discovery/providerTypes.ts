@@ -1,9 +1,9 @@
-import type { PlaceCandidate } from '../../types/place';
+import type { PlaceCandidate } from '../../types/place.ts';
 import type {
   DiscoveryBudget,
   DiscoveryPartySize,
   DiscoveryTimeMode,
-} from './types';
+} from './types.ts';
 
 export type ProviderHealth = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE';
 

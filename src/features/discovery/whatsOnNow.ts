@@ -1,6 +1,6 @@
-import { isEventCandidate, type DiscoveryCandidate } from '../../types/place';
-import type { DiscoveryFilters, DiscoveryTimeMode } from './types';
-import { getNearestFutureSelection } from './zonedWhen';
+import { isEventCandidate, type DiscoveryCandidate } from '../../types/place.ts';
+import type { DiscoveryFilters, DiscoveryTimeMode } from './types.ts';
+import { getNearestFutureSelection } from './zonedWhen.ts';
 
 export interface WhatsOnNowControls {
   nowWindowMinutes: number;

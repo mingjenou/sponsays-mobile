@@ -57,7 +57,7 @@ export const discoverRealPlaces = async (
     if (!response) return { candidates: [], health: 'DEGRADED', message: 'Live discovery returned an unexpected response.' };
     return response.candidates.length > 0
       ? { candidates: response.candidates, health: response.health }
-      : { candidates: [], health: 'DEGRADED', message: 'No live places matched that search.' };
+      : { candidates: [], health: response.health, message: 'No live places matched that search.' };
   } catch (error) {
     if (__DEV__) console.warn(`[SponSays discovery] ${error instanceof Error ? error.message : 'Request failed'}`);
     return { candidates: [], health: 'UNAVAILABLE', message: 'Live discovery is unavailable right now.' };

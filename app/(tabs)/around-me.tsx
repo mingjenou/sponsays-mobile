@@ -134,6 +134,7 @@ export default function AroundMeScreen() {
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
     const requestedDateTime = requestedAt.toISOString();
+    const resolvedTimeZone = getDeviceTimeZone();
     const [places, events] = await Promise.all([
       discoverNearbyPlaces(nearbyRequest),
       discoverRealEvents({
@@ -143,7 +144,7 @@ export default function AroundMeScreen() {
         radiusMeters: nearbyRequest.radiusMeters!,
         requestedDateTime,
         availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
-        destinationTimeZone: getDeviceTimeZone(),
+        destinationTimeZone: resolvedTimeZone,
         timeMode: 'NOW',
         nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
         maxCandidates: 10,
@@ -154,8 +155,17 @@ export default function AroundMeScreen() {
     const rawCandidates = [...places.candidates, ...events.candidates];
     const refreshedAt = new Date();
     const incoming = mergeAroundMeCandidates([], rawCandidates, refreshedAt);
+    const providerHealth = places.health === 'HEALTHY' && events.health === 'HEALTHY'
+      ? 'HEALTHY'
+      : places.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE'
+        ? 'UNAVAILABLE'
+        : 'DEGRADED';
     if (__DEV__) {
-      console.info(`[SponSays discovery] ${JSON.stringify(createWhatsOnNowTrace(rawCandidates, '', refreshedAt))}`);
+      console.info(`[SponSays discovery] ${JSON.stringify({
+        ...createWhatsOnNowTrace(rawCandidates, '', refreshedAt),
+        resolvedTimeZone,
+        providerHealth,
+      })}`);
     }
     if (incoming.length) {
       const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
@@ -163,7 +173,12 @@ export default function AroundMeScreen() {
       cache.current = [{ viewport, candidates: incoming, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
       lastLoadedViewport.current = viewport;
       if (places.health !== 'HEALTHY' || events.health !== 'HEALTHY') setMessage('Some nearby discoveries could not be refreshed.');
+    } else if (providerHealth === 'HEALTHY') {
+      updateCandidates([]);
+      lastLoadedViewport.current = viewport;
+      setMessage('Nothing suitable is available right now.');
     } else {
+      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, refreshedAt));
       setMessage("Couldn't refresh nearby places.");
     }
     setLoading(false);

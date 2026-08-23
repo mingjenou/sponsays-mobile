@@ -1,6 +1,6 @@
-import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './providerTypes';
-import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
-import { isRequestedDateTimeNearNow } from './when';
+import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './providerTypes.ts';
+import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
+import { isRequestedDateTimeNearNow } from './when.ts';
 
 export const GOOGLE_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 export const GOOGLE_PLACES_FIELD_MASK = [

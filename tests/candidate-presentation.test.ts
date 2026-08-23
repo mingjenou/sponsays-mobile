@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { GOOGLE_PLACES_FIELD_MASK, normalizeGoogleTextSearchResponse } from '../src/features/discovery/googlePlaces';
+import { GOOGLE_NEARBY_FIELD_MASK, normalizeGoogleNearbyResponse } from '../src/features/discovery/nearbyPlaces';
 import { getCandidateMapIcon, getCandidateMapPresentation } from '../src/features/discovery/candidateMapPresentation';
 import { getCandidateAction } from '../src/features/recommendations/candidateAction';
 import { getCandidateReadMoreLabel, getCandidateSourceUrl } from '../src/features/recommendations/candidateDescription';
@@ -37,10 +38,16 @@ test('map icons deterministically represent provider types and retain a safe fal
   assert.equal(getCandidateMapIcon(place('restaurant')), 'restaurant');
   assert.equal(getCandidateMapIcon(place('bar')), 'wine');
   assert.equal(getCandidateMapIcon(place('cafe')), 'cafe');
+  assert.equal(getCandidateMapIcon(place('bakery')), 'cafe');
   assert.equal(getCandidateMapIcon(place('museum')), 'color-palette');
+  assert.equal(getCandidateMapIcon(place('art_gallery')), 'color-palette');
   assert.equal(getCandidateMapIcon(place('park')), 'leaf');
+  assert.equal(getCandidateMapIcon(place('hiking_area')), 'leaf');
   assert.equal(getCandidateMapIcon(place('movie_theater')), 'film');
+  assert.equal(getCandidateMapIcon(place('live_music_venue')), 'musical-notes');
   assert.equal(getCandidateMapIcon(place('amusement_center')), 'game-controller');
+  assert.equal(getCandidateMapIcon(place('shopping_mall')), 'bag-handle');
+  assert.equal(getCandidateMapIcon(place('tourist_attraction')), 'camera');
   assert.equal(getCandidateMapIcon(event), 'calendar');
   assert.equal(getCandidateMapIcon(place()), 'location');
   assert.equal(getCandidateMapPresentation(place('vegetarian_restaurant')).family, 'food_drink');
@@ -98,6 +105,20 @@ test('shared Google field mask adds only the intentional type label and website 
   assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.primaryTypeDisplayName/);
   assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.websiteUri/);
   assert.doesNotMatch(GOOGLE_PLACES_FIELD_MASK, /editorialSummary|generativeSummary/);
+  assert.equal(GOOGLE_NEARBY_FIELD_MASK, GOOGLE_PLACES_FIELD_MASK);
+});
+
+test('Nearby Search preserves the same type label and official website as Text Search', () => {
+  const response = normalizeGoogleNearbyResponse({ places: [{
+    id: 'nearby-venue', displayName: { text: 'Nearby Gallery' },
+    location: { latitude: -34.92, longitude: 138.6 }, primaryType: 'art_gallery',
+    primaryTypeDisplayName: { text: 'Art gallery' }, types: ['art_gallery'],
+    currentOpeningHours: { openNow: true }, websiteUri: 'https://gallery.example/',
+    googleMapsUri: 'https://maps.google.com/?cid=456',
+  }] }, { latitude: -34.93, longitude: 138.61, requireConfirmedOpenNow: true });
+  assert.equal(response.candidates[0]?.primaryTypeDisplayName, 'Art gallery');
+  assert.equal(response.candidates[0]?.officialWebsiteUrl, 'https://gallery.example/');
+  assert.equal(response.candidates[0]?.source, 'google_places_nearby_search');
 });
 
 test('discover-places and discover-nearby are the Edge Functions affected by the shared field mask', async () => {

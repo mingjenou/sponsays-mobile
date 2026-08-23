@@ -252,3 +252,20 @@ test('development trace exposes NOW window counts and analytics modes', () => {
     discovery_intent_mode: 'TYPED_INTENT',
   });
 });
+
+test('stabilization keeps zero-result, provider failure, and Deno-safe provider paths distinct', async () => {
+  const [doScreen, aroundMe, discoveryService, googlePlaces, nearbyPlaces] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/discoveryService.ts'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/googlePlaces.ts'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/nearbyPlaces.ts'), 'utf8'),
+  ]);
+  assert.match(doScreen, /filters\.timeMode === 'NOW'[\s\S]*Nothing suitable is available right now\./);
+  assert.match(doScreen, /status === 'provider-error'[\s\S]*Live discovery needs another go\./);
+  assert.match(doScreen, /resolvedTimeZone:[\s\S]*providerHealth:[\s\S]*rawCandidateCount/);
+  assert.match(aroundMe, /providerHealth === 'HEALTHY'[\s\S]*Nothing suitable is available right now\./);
+  assert.match(aroundMe, /else \{[\s\S]*Couldn't refresh nearby places\./);
+  assert.match(discoveryService, /candidates: \[\], health: response\.health, message: 'No live places matched that search\.'/);
+  assert.doesNotMatch(`${googlePlaces}\n${nearbyPlaces}`, /from ['"]@\//);
+});
