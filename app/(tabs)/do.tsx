@@ -300,7 +300,12 @@ export default function DoScreen() {
             await resolveCurrentLocationTimeZone(
               current.latitude,
               current.longitude,
-              { resolveServerTimeZone: resolveLocationTimeZone },
+              {
+                resolveServerTimeZone: async (latitude, longitude) => {
+                  const result = await resolveLocationTimeZone(latitude, longitude);
+                  return result.ok ? result.value : undefined;
+                },
+              },
             )
           )?.timeZone,
         });
@@ -773,6 +778,9 @@ export default function DoScreen() {
         filters={filters}
         visible={filtersVisible}
         onApply={(nextFilters) => {
+          if (__DEV__) {
+            console.info(`[destination] Do state received label=${nextFilters.location.label} timezone=${nextFilters.location.timeZone} mode=${nextFilters.location.mode}`);
+          }
           setFilters(nextFilters);
           invalidateDiscoverySession(nextFilters.location);
           setFiltersVisible(false);

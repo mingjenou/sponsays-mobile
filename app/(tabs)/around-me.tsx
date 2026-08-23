@@ -157,7 +157,8 @@ export default function AroundMeScreen() {
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
     const requestedDateTime = requestedAt.toISOString();
-    const serverTimeZone = await resolveLocationTimeZone(viewport.latitude, viewport.longitude);
+    const serverTimeZoneResult = await resolveLocationTimeZone(viewport.latitude, viewport.longitude);
+    const serverTimeZone = serverTimeZoneResult.ok ? serverTimeZoneResult.value : undefined;
     if (requestIsStale()) return;
     const matchesRequestedCenter = requestedLocation
       ? distanceInKm(
@@ -290,7 +291,10 @@ export default function AroundMeScreen() {
     }
     let active = true;
     void resolveCurrentLocationTimeZone(location.latitude, location.longitude, {
-      resolveServerTimeZone: resolveLocationTimeZone,
+      resolveServerTimeZone: async (latitude, longitude) => {
+        const result = await resolveLocationTimeZone(latitude, longitude);
+        return result.ok ? result.value : undefined;
+      },
     }).then((resolution) => {
       if (active && resolution) setLocationTimeZone(resolution.timeZone);
     });

@@ -1,72 +1,97 @@
 import { supabase } from '@/src/services/supabase/client';
 import { withRequestTimeout } from '@/src/services/supabase/service';
-import type { DestinationSuggestion, DiscoveryLocationSelection } from './types';
-import { isValidGlobalCoordinates } from './destination';
+import {
+  destinationFailure,
+  mapDestinationServerError,
+  parseDestinationSuggestions,
+  parseResolvedDestination,
+  type DestinationServiceResult,
+  type ResolvedDestination,
+} from './destinationContract';
+import type { DestinationSuggestion } from './types';
 import { isValidIanaTimeZone } from './zonedWhen';
 
 export const MAX_DESTINATION_QUERY_LENGTH = 80;
 export const MAX_DESTINATION_SUGGESTIONS = 5;
 
-type DestinationResult =
-  | { suggestions: DestinationSuggestion[] }
-  | { destination: Extract<DiscoveryLocationSelection, { mode: 'destination' }> };
+type DestinationOperation = 'SUGGEST_FAILED' | 'RESOLVE_FAILED';
 
-const validSuggestion = (value: unknown): value is DestinationSuggestion => {
-  if (!value || typeof value !== 'object') return false;
-  const item = value as Partial<DestinationSuggestion>;
-  return typeof item.placeId === 'string' && typeof item.label === 'string' &&
-    typeof item.mainText === 'string';
+const readFunctionFailure = async (
+  error: unknown,
+  fallback: DestinationOperation,
+): Promise<DestinationServiceResult<never>> => {
+  let serverCode: unknown;
+  if (error && typeof error === 'object' && 'context' in error) {
+    const context = (error as { context?: unknown }).context;
+    try {
+      if (context instanceof Response) {
+        const body = await context.json() as { error?: { code?: unknown } };
+        serverCode = body.error?.code;
+      }
+    } catch {
+      // A malformed upstream error body is intentionally mapped to the safe operation fallback.
+    }
+  }
+  return destinationFailure(mapDestinationServerError(serverCode, fallback));
 };
 
-export const searchDestinations = async (query: string): Promise<DestinationSuggestion[]> => {
+const timedOut = (error: unknown): boolean =>
+  error instanceof Error && /timed out/i.test(error.message);
+
+export const searchDestinations = async (
+  query: string,
+): Promise<DestinationServiceResult<DestinationSuggestion[]>> => {
   const clean = query.trim().slice(0, MAX_DESTINATION_QUERY_LENGTH);
-  if (clean.length < 2 || !supabase) return [];
+  if (clean.length < 2) return { ok: true, value: [] };
+  if (!supabase) return destinationFailure('PROVIDER_NOT_CONFIGURED');
   try {
     const { data, error } = await withRequestTimeout(
       supabase.functions.invoke('lookup-destination', { body: { mode: 'suggest', query: clean } }),
       'destination-suggest',
     );
-    if (error || !data || typeof data !== 'object') return [];
-    const suggestions = (data as Partial<DestinationResult> & { suggestions?: unknown }).suggestions;
-    return Array.isArray(suggestions)
-      ? suggestions.filter(validSuggestion).slice(0, MAX_DESTINATION_SUGGESTIONS)
-      : [];
-  } catch { return []; }
+    if (error) return readFunctionFailure(error, 'SUGGEST_FAILED');
+    return parseDestinationSuggestions(data, MAX_DESTINATION_SUGGESTIONS);
+  } catch (error) {
+    return destinationFailure(timedOut(error) ? 'NETWORK_TIMEOUT' : 'SUGGEST_FAILED');
+  }
 };
 
 export const resolveDestination = async (
   placeId: string,
-): Promise<Extract<DiscoveryLocationSelection, { mode: 'destination' }> | undefined> => {
-  if (!supabase || !placeId || placeId.length > 256) return undefined;
+): Promise<DestinationServiceResult<ResolvedDestination>> => {
+  if (!placeId || placeId.length > 256) return destinationFailure('INVALID_DESTINATION');
+  if (!supabase) return destinationFailure('PROVIDER_NOT_CONFIGURED');
   try {
     const { data, error } = await withRequestTimeout(
       supabase.functions.invoke('lookup-destination', { body: { mode: 'resolve', placeId } }),
       'destination-resolve',
     );
-    if (error || !data || typeof data !== 'object') return undefined;
-    const destination = (data as { destination?: unknown }).destination;
-    if (!destination || typeof destination !== 'object') return undefined;
-    const value = destination as Partial<Extract<DiscoveryLocationSelection, { mode: 'destination' }>>;
-    if (value.mode !== 'destination' || typeof value.label !== 'string' || !value.label.trim() ||
-      typeof value.placeId !== 'string' || !value.placeId.trim() || !isValidIanaTimeZone(value.timeZone) ||
-      typeof value.latitude !== 'number' || typeof value.longitude !== 'number' ||
-      !isValidGlobalCoordinates(value.latitude, value.longitude)) return undefined;
-    return value as Extract<DiscoveryLocationSelection, { mode: 'destination' }>;
-  } catch { return undefined; }
+    if (error) return readFunctionFailure(error, 'RESOLVE_FAILED');
+    return parseResolvedDestination(data);
+  } catch (error) {
+    return destinationFailure(timedOut(error) ? 'NETWORK_TIMEOUT' : 'RESOLVE_FAILED');
+  }
 };
 
 export const resolveLocationTimeZone = async (
   latitude: number,
   longitude: number,
-): Promise<string | undefined> => {
-  if (!supabase || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+): Promise<DestinationServiceResult<string>> => {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return destinationFailure('INVALID_DESTINATION');
+  }
+  if (!supabase) return destinationFailure('PROVIDER_NOT_CONFIGURED');
   try {
     const { data, error } = await withRequestTimeout(
       supabase.functions.invoke('lookup-destination', { body: { mode: 'timezone', latitude, longitude } }),
       'location-timezone',
     );
-    if (error || !data || typeof data !== 'object') return undefined;
+    if (error) return readFunctionFailure(error, 'RESOLVE_FAILED');
     const timeZone = (data as { timeZone?: unknown }).timeZone;
-    return isValidIanaTimeZone(timeZone) ? timeZone : undefined;
-  } catch { return undefined; }
+    return isValidIanaTimeZone(timeZone)
+      ? { ok: true, value: timeZone }
+      : destinationFailure('TIMEZONE_UNAVAILABLE');
+  } catch (error) {
+    return destinationFailure(timedOut(error) ? 'NETWORK_TIMEOUT' : 'TIMEZONE_PROVIDER_ERROR');
+  }
 };

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
@@ -18,7 +18,14 @@ import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicke
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
-import { validateDestinationApply } from './destinationSelection';
+import {
+  createDestinationUiState,
+  destinationResolutionMessage,
+  destinationUiReducer,
+  getDestinationApplyError,
+  getLocationForDestinationApply,
+  isDestinationApplyBlocked,
+} from './destinationSelection';
 import type { DiscoveryFilters } from './types';
 import { createTimeOptions } from './when';
 import {
@@ -45,13 +52,14 @@ export function DiscoveryFilterModal({
 }: DiscoveryFilterModalProps) {
   const [draft, setDraft] = useState(filters);
   const [optionAnchor, setOptionAnchor] = useState(() => new Date());
-  const [destinationQuery, setDestinationQuery] = useState('');
-  const [destinationOpen, setDestinationOpen] = useState(false);
-  const [destinationBusy, setDestinationBusy] = useState(false);
-  const [destinationRequiresSelection, setDestinationRequiresSelection] = useState(false);
-  const [destinationMessage, setDestinationMessage] = useState<string>();
+  const [destinationEditorOpen, setDestinationEditorOpen] = useState(false);
+  const [destinationState, dispatchDestination] = useReducer(
+    destinationUiReducer,
+    filters.location,
+    createDestinationUiState,
+  );
+  const [filterMessage, setFilterMessage] = useState<string>();
   const destinationResolutionId = useRef(0);
-  const [suggestions, setSuggestions] = useState<Awaited<ReturnType<typeof searchDestinations>>>([]);
   const dateOptions = useMemo(
     () => createZonedDateOptions(draft.location.timeZone, optionAnchor),
     [draft.location.timeZone, optionAnchor],
@@ -65,28 +73,32 @@ export function DiscoveryFilterModal({
       setDraft({ ...filters, requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
       setOptionAnchor(now);
       destinationResolutionId.current += 1;
-      setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
-      setDestinationBusy(false); setDestinationRequiresSelection(false);
+      setDestinationEditorOpen(false);
+      dispatchDestination({ type: 'RESET', location: filters.location });
+      setFilterMessage(undefined);
     }
   }, [filters, visible]);
 
   useEffect(() => {
-    if (!destinationOpen || destinationQuery.trim().length < 2) {
-      setSuggestions([]);
-      setDestinationBusy(false);
-      return;
-    }
+    if (!destinationEditorOpen || destinationState.inputText.trim().length < 2) return;
     let active = true;
     const timer = setTimeout(() => {
-      setDestinationBusy(true); setDestinationMessage(undefined);
-      void searchDestinations(destinationQuery).then((values) => {
+      dispatchDestination({ type: 'SEARCH_STARTED' });
+      void searchDestinations(destinationState.inputText).then((result) => {
         if (!active) return;
-        setSuggestions(values); setDestinationBusy(false);
-        if (!values.length) setDestinationMessage('No city suggestions yet. Sign in and try a broader city name.');
+        if (result.ok) {
+          if (__DEV__) {
+            const firstLabel = result.value[0]?.label ?? 'none';
+            console.info(`[destination] suggestions returned count=${result.value.length} first=${firstLabel}`);
+          }
+          dispatchDestination({ type: 'SEARCH_SUCCEEDED', suggestions: result.value });
+        } else {
+          dispatchDestination({ type: 'FAILED', code: result.code, message: result.message });
+        }
       });
     }, 300);
     return () => { active = false; clearTimeout(timer); };
-  }, [destinationOpen, destinationQuery]);
+  }, [destinationEditorOpen, destinationState.inputText]);
 
   const selectedDateKey = draft.requestedLocalDate;
   const selectedTimeKey = draft.requestedLocalTime;
@@ -113,19 +125,19 @@ export function DiscoveryFilterModal({
     try {
       const next = ensureZonedSelectionIsFuture(dateKey, draft.requestedLocalTime, draft.location.timeZone);
       setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
-      setDestinationMessage(undefined);
-    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another date.'); }
+      setFilterMessage(undefined);
+    } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose another date.'); }
   };
 
   const selectTime = (timeKey: string) => {
     try {
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, timeKey, draft.location.timeZone);
       setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
-      setDestinationMessage(undefined);
-    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another time.'); }
+      setFilterMessage(undefined);
+    } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose another time.'); }
   };
 
-  const setLocation = (location: DiscoveryFilters['location']) => {
+  const setLocation = (location: DiscoveryFilters['location']): boolean => {
     try {
       const next = draft.timeMode === 'NOW'
         ? getNearestFutureSelection(location.timeZone)
@@ -136,51 +148,77 @@ export function DiscoveryFilterModal({
               : { dateKey: draft.requestedLocalDate, timeKey: draft.requestedLocalTime, requestedDateTime };
           })();
       setDraft((current) => ({ ...current, location, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
-      setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
-      setDestinationBusy(false); setDestinationRequiresSelection(false);
-    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another destination time.'); }
+      setFilterMessage(undefined);
+      return true;
+    } catch (error) {
+      setFilterMessage(error instanceof Error ? error.message : 'Choose another destination time.');
+      return false;
+    }
   };
 
-  const chooseDestination = async (placeId: string) => {
+  const chooseDestination = async (suggestion: (typeof destinationState.suggestions)[number]) => {
     const resolutionId = destinationResolutionId.current + 1;
     destinationResolutionId.current = resolutionId;
-    setDestinationBusy(true); setDestinationMessage(undefined);
-    const destination = await resolveDestination(placeId);
+    dispatchDestination({ type: 'RESOLVE_STARTED', suggestion });
+    if (__DEV__) console.info(`[destination] suggestion selected label=${suggestion.label} placeId=${suggestion.placeId.slice(0, 8)}…`);
+    if (__DEV__) console.info(`[destination] resolving place placeId=${suggestion.placeId.slice(0, 8)}…`);
+    const result = await resolveDestination(suggestion.placeId);
     if (destinationResolutionId.current !== resolutionId) return;
-    setDestinationBusy(false);
-    if (!destination) { setDestinationMessage("We couldn't confirm that destination. Choose another result."); return; }
-    setLocation(destination);
+    if (!result.ok) {
+      dispatchDestination({
+        type: 'FAILED',
+        code: result.code,
+        message: destinationResolutionMessage(result.code, suggestion.label, result.message),
+      });
+      return;
+    }
+    if (__DEV__) console.info(`[destination] client validation passed label=${result.value.label} mode=${result.value.mode}`);
+    if (__DEV__) console.info(`[destination] place resolved label=${result.value.label} placeId=${result.value.placeId.slice(0, 8)}…`);
+    if (__DEV__) console.info(`[destination] timezone resolved label=${result.value.label} timezone=${result.value.timeZone}`);
+    if (!setLocation(result.value)) {
+      dispatchDestination({
+        type: 'FAILED',
+        code: 'INVALID_DESTINATION',
+        message: 'That destination time could not be prepared safely. Choose another time.',
+      });
+      return;
+    }
+    dispatchDestination({ type: 'RESOLVE_SUCCEEDED', destination: result.value });
+    setDestinationEditorOpen(false);
+    if (__DEV__) console.info(`[destination] draft updated label=${result.value.label} timezone=${result.value.timeZone} mode=destination`);
   };
 
   const changeDestinationQuery = (value: string) => {
     destinationResolutionId.current += 1;
-    setDestinationQuery(value);
-    setDestinationBusy(false);
-    setDestinationRequiresSelection(Boolean(value.trim()));
-    setDestinationMessage(undefined);
-    setSuggestions([]);
+    dispatchDestination({ type: 'INPUT_CHANGED', value });
+  };
+
+  const cancelDestinationChange = () => {
+    destinationResolutionId.current += 1;
+    dispatchDestination({ type: 'CANCEL_CHANGE' });
+    setDestinationEditorOpen(false);
   };
 
   const chooseCurrentLocation = () => {
     destinationResolutionId.current += 1;
-    setDestinationRequiresSelection(false);
-    setLocation({ mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() });
+    const current = { mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() } as const;
+    if (!setLocation(current)) return;
+    dispatchDestination({ type: 'CURRENT_SELECTED' });
+    setDestinationEditorOpen(false);
   };
 
   const applyDraft = () => {
-    const destinationError = validateDestinationApply({
-      destinationBusy,
-      destinationQuery,
-      destinationRequiresSelection,
-    });
+    const destinationError = getDestinationApplyError(destinationState, draft.location);
     if (destinationError) {
-      setDestinationMessage(destinationError);
+      setFilterMessage(destinationError);
       return;
     }
     try {
-      const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, draft.location.timeZone);
-      onApply({ ...draft, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime });
-    } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose a valid date and time.'); }
+      const appliedLocation = getLocationForDestinationApply(destinationState, draft.location);
+      const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, appliedLocation.timeZone);
+      if (__DEV__) console.info(`[destination] applied label=${appliedLocation.label} timezone=${appliedLocation.timeZone} mode=${appliedLocation.mode}`);
+      onApply({ ...draft, location: appliedLocation, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime });
+    } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose a valid date and time.'); }
   };
 
   return (
@@ -236,35 +274,47 @@ export function DiscoveryFilterModal({
           </FilterGroup>
 
           <FilterGroup label="WHERE">
-            <Pressable accessibilityRole="button" onPress={chooseCurrentLocation} style={[styles.whereOption, draft.location.mode === 'current' && !destinationRequiresSelection && styles.whereOptionSelected]}>
+            <Pressable accessibilityRole="button" onPress={chooseCurrentLocation} style={[styles.whereOption, draft.location.mode === 'current' && !destinationState.resolvedDestination && styles.whereOptionSelected]}>
               <Ionicons name="navigate-outline" size={18} color={colors.blueDark} />
               <Text style={styles.whereText}>Current location</Text>
-              {draft.location.mode === 'current' && !destinationRequiresSelection ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
+              {draft.location.mode === 'current' && !destinationState.resolvedDestination ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
             </Pressable>
-            {draft.location.mode === 'destination' && !destinationRequiresSelection ? (
-              <Pressable accessibilityRole="button" onPress={() => setDestinationOpen(true)} style={[styles.whereOption, styles.whereOptionSelected]}>
+            {destinationState.resolvedDestination ? (
+              <Pressable accessibilityRole="button" onPress={() => setDestinationEditorOpen(true)} style={[styles.whereOption, styles.whereOptionSelected]}>
                 <Ionicons name="airplane-outline" size={18} color={colors.blueDark} />
-                <View style={styles.whereCopy}><Text style={styles.whereText}>{draft.location.label}</Text><Text style={styles.whereMeta}>{draft.location.timeZone}</Text></View>
+                <View style={styles.whereCopy}>
+                  <Text style={styles.selectedLabel}>✓ {destinationState.resolvedDestination.label}</Text>
+                  <Text style={styles.whereMeta}>{destinationState.resolvedDestination.timeZone}</Text>
+                </View>
                 <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} />
               </Pressable>
             ) : null}
-            <Pressable accessibilityRole="button" onPress={() => setDestinationOpen((current) => !current)} style={styles.destinationToggle}>
-              <Text style={styles.destinationToggleText}>{draft.location.mode === 'destination' ? 'Change destination' : 'Choose another city'}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => destinationEditorOpen ? cancelDestinationChange() : setDestinationEditorOpen(true)}
+              style={styles.destinationToggle}
+            >
+              <Text style={styles.destinationToggleText}>
+                {destinationEditorOpen ? 'Cancel change' : destinationState.resolvedDestination ? 'Change destination' : 'Choose another city'}
+              </Text>
             </Pressable>
-            {destinationOpen ? (
+            {destinationEditorOpen ? (
               <View style={styles.destinationSearch}>
-                <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={changeDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationQuery} />
-                {destinationBusy ? <ActivityIndicator color={colors.blueDark} /> : null}
-                {suggestions.map((item) => (
-                  <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void chooseDestination(item.placeId)} style={styles.suggestion}>
+                <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={changeDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationState.inputText} />
+                {destinationState.status === 'SEARCHING' || destinationState.status === 'RESOLVING'
+                  ? <ActivityIndicator color={colors.blueDark} />
+                  : null}
+                {destinationState.suggestions.map((item) => (
+                  <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void chooseDestination(item)} style={styles.suggestion}>
                     <View style={styles.whereCopy}><Text style={styles.suggestionTitle}>{item.mainText}</Text>{item.secondaryText ? <Text style={styles.whereMeta}>{item.secondaryText}</Text> : null}</View>
                     <Ionicons name="chevron-forward" size={18} color={colors.charcoalMuted} />
                   </Pressable>
                 ))}
-                {suggestions.length ? <Text style={styles.attribution}>Suggestions · Google Maps</Text> : null}
+                {destinationState.suggestions.length ? <Text style={styles.attribution}>Suggestions · Google Maps</Text> : null}
               </View>
             ) : null}
-            {destinationMessage ? <Text accessibilityLiveRegion="polite" style={styles.destinationMessage}>{destinationMessage}</Text> : null}
+            {destinationState.message ? <Text accessibilityLiveRegion="polite" style={styles.destinationMessage}>{destinationState.message}</Text> : null}
+            {filterMessage ? <Text accessibilityLiveRegion="polite" style={styles.destinationMessage}>{filterMessage}</Text> : null}
           </FilterGroup>
 
           <FilterGroup label="AVAILABLE FOR">
@@ -298,7 +348,12 @@ export function DiscoveryFilterModal({
         </ScrollView>
 
         <View style={styles.actions}>
-          <PrimaryButton label="APPLY" loading={destinationBusy} onPress={applyDraft} />
+          <PrimaryButton
+            disabled={isDestinationApplyBlocked(destinationState, draft.location)}
+            label="APPLY"
+            loading={destinationState.status === 'RESOLVING'}
+            onPress={applyDraft}
+          />
           <TextButton label="Cancel" onPress={onClose} />
         </View>
       </SafeAreaView>
@@ -349,6 +404,7 @@ const styles = StyleSheet.create({
   whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   whereCopy: { flex: 1 },
   whereText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
+  selectedLabel: { ...typography.bodyStrong, color: colors.charcoal },
   whereMeta: { ...typography.caption, color: colors.charcoalMuted },
   destinationToggle: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.xs },
   destinationToggleText: { ...typography.bodyStrong, color: colors.blueDark },

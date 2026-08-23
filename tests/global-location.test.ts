@@ -222,8 +222,8 @@ test('Do integrates resolved destination validation, next-location reset, and lo
   assert.match(doScreen, /resolveDiscoverySearchContext\(activeFilters\.location/);
   assert.match(doScreen, /invalidateDiscoverySession\(nextFilters\.location\)/);
   assert.match(doScreen, /locationMode[\s\S]*searchLocationLabel[\s\S]*searchTimeZone[\s\S]*searchCenterSource/);
-  assert.match(modal, /validateDestinationApply/);
-  assert.match(modal, /destinationRequiresSelection/);
+  assert.match(modal, /getDestinationApplyError/);
+  assert.match(modal, /destinationState\.resolvedDestination/);
   const destinationValidation = await readFile(resolve(directory, '../src/features/discovery/destinationSelection.ts'), 'utf8');
   assert.match(destinationValidation, /Choose a destination from the suggestions\./);
 });

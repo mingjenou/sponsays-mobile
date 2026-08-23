@@ -130,7 +130,7 @@ test('Me exposes Planned and the signed-in service enforces active ascending que
   assert.match(me, /accessibilityLabel="View Planned experiences"[\s\S]*router\.push\('\/planned'\)/);
   assert.match(service, /\.eq\('status', 'planned'\)[\s\S]*\.gte\('planned_for', nowIso\)[\s\S]*\.order\('planned_for', \{ ascending: true \}\)/);
   assert.match(service, /\.upsert\(values, \{ onConflict: 'id' \}\)/);
-  assert.match(around, /resolveCurrentLocationTimeZone[\s\S]*resolveServerTimeZone: resolveLocationTimeZone/);
+  assert.match(around, /resolveCurrentLocationTimeZone[\s\S]*resolveServerTimeZone: async[\s\S]*resolveLocationTimeZone/);
   assert.match(around, /saveInFlight\.current/);
   assert.match(around, /Demo plans stay on this device/);
   assert.match(planned, /getPlannedExperienceAction/);

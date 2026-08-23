@@ -47,6 +47,24 @@ Put only the mobile-safe Supabase project URL and publishable key into a local, 
 
 If destination timezone resolution is unavailable, the app stops safely instead of silently interpreting the selected time in the wrong timezone. Current-location place-discovery failures may still use the clearly labelled Adelaide demo fallback.
 
+## Destination troubleshooting
+
+Destination selection requires both APIs on the same server credential:
+
+- **Places API (New)** for autocomplete and Place Details
+- **Time Zone API** for the selected coordinates
+
+If suggestions appear but selecting a city reports that its local time cannot be confirmed, inspect the `lookup-destination` Edge Function logs. Safe diagnostics identify `place-details` versus `timezone` and include only the upstream HTTP status and Google status name.
+
+For a timezone status of `REQUEST_DENIED`, verify all of the following in the Google Cloud project that owns `GOOGLE_PLACES_API_KEY`:
+
+1. Time Zone API is enabled, not merely Places API (New).
+2. The key's API restrictions explicitly permit both Places API (New) and Time Zone API.
+3. The key does not use an iOS or Android application restriction; it is called by a server-side Supabase function.
+4. Billing is active and the project/quota has not blocked Time Zone requests.
+
+An API-not-enabled or restriction-mismatch response is a configuration issue, not a valid zero-result destination. Correct the Google Cloud configuration, then redeploy `lookup-destination` only when its checked-in code has also changed. Never log or paste the server key while troubleshooting.
+
 ## Request and cost boundaries
 
 SponSays uses one [Text Search (New)](https://developers.google.com/maps/documentation/places/web-service/text-search) request per new recommendation session and reuses that bounded candidate pool for replacements. It does not mechanically call Nearby Search as well.
