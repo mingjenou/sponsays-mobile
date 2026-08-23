@@ -35,6 +35,7 @@ Replace the placeholders locally. Do not paste the real command or its shell his
 
 ```bash
 npx supabase functions deploy discover-places
+npx supabase functions deploy discover-nearby
 npx supabase functions deploy lookup-destination
 ```
 
@@ -58,6 +59,7 @@ places.displayName
 places.formattedAddress
 places.location
 places.primaryType
+places.primaryTypeDisplayName
 places.types
 places.businessStatus
 places.currentOpeningHours.openNow
@@ -65,6 +67,7 @@ places.priceLevel
 places.rating
 places.userRatingCount
 places.googleMapsUri
+places.websiteUri
 ```
 
-Photos, reviews, editorial summaries, full weekly hours and unrelated atmosphere fields are deliberately not requested. Review Google’s current Places pricing before enabling production traffic.
+`primaryTypeDisplayName` provides Google’s localized category label in the existing Text Search Pro / Nearby Search Pro field tier. `websiteUri` allows the official business website to outrank the Google Maps fallback and is billed in the Text Search Enterprise / Nearby Search Enterprise tier. These searches already request Enterprise fields for open-now, price and rating behavior; the website field is nevertheless intentional and must be included in cost review. Photos, reviews, editorial summaries, full weekly hours and unrelated atmosphere fields are deliberately not requested. Review Google’s current Places pricing before enabling production traffic.

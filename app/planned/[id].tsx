@@ -17,6 +17,7 @@ import { getMyPlannedExperiences, updateMyPlannedExperience } from '@/src/featur
 import type { PlannedExperience, ReminderOffsetMinutes } from '@/src/features/planned/types';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 import { getSourceNameForProvider } from '@/src/features/recommendations/candidateDescription';
+import { getPlannedExperienceAction } from '@/src/features/planned/plannedLifecycle';
 
 const reminderOptions: { label: string; value: ReminderOffsetMinutes }[] = [
   { label: '30 min', value: 30 }, { label: '1 hour', value: 60 }, { label: '2 hours', value: 120 }, { label: '1 day', value: 1440 }, { label: 'Off', value: null },
@@ -92,7 +93,7 @@ export default function PlannedDetailScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={24} color={colors.charcoal} /></Pressable>
       <Text style={styles.commitment}>{plan.status === 'completed' ? 'YOU DID IT.' : plan.status === 'cancelled' ? 'PLAN CANCELLED' : 'YOU’RE GOING.'}</Text>
       <Text style={styles.title}>{plan.placeName}</Text>
-      <ResultSourceSummary description={plan.description ?? `${plan.category ?? 'Experience'} near the selected location.`} sourceName={plan.sourceName ?? getSourceNameForProvider(plan.provider)} sourceUrl={plan.sourceUrl} />
+      <ResultSourceSummary action={getPlannedExperienceAction(plan)} description={plan.description ?? `${plan.category ?? 'Experience'} near the selected location.`} readMoreLabel={plan.sourceType === 'official_site' ? 'Website' : 'Read more'} sourceName={plan.sourceName ?? getSourceNameForProvider(plan.provider)} sourceUrl={plan.sourceUrl} />
       <View style={styles.details}>
         <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />

@@ -7,6 +7,8 @@ export interface CandidateBase {
   name: string;
   category?: string;
   subCategory?: string;
+  primaryType?: string;
+  primaryTypeDisplayName?: string;
   types?: string[];
   description?: string;
   sourceUrl?: string;
@@ -27,6 +29,7 @@ export interface CandidateBase {
   servesVegetarianFood?: boolean;
   liveMusic?: boolean;
   googleMapsUri?: string;
+  officialWebsiteUrl?: string;
   tags: string[];
 }
 

@@ -1,4 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
+import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
+
+export { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
 export const MAX_CARD_DESCRIPTION_LENGTH = 220;
 
@@ -60,20 +63,34 @@ export const getCandidateDescription = (candidate: DiscoveryCandidate): string =
   return `${kind} near the selected location.`;
 };
 
-export const isSafeSourceUrl = (value: string | undefined): value is string => {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && Boolean(url.hostname);
-  } catch { return false; }
+export interface CandidateReadMoreLink {
+  url: string;
+  label: 'Website' | 'Read more';
+  sourceType?: string;
+}
+
+export const getCandidateReadMoreLink = (candidate: DiscoveryCandidate): CandidateReadMoreLink | undefined => {
+  if (isEventCandidate(candidate)) {
+    const url = [candidate.ticketUrl, candidate.sourceUrl].find(isSafeSourceUrl);
+    return url ? { url, label: 'Read more', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
+  }
+
+  if (isSafeSourceUrl(candidate.officialWebsiteUrl)) {
+    return { url: candidate.officialWebsiteUrl, label: 'Website', sourceType: 'official_site' };
+  }
+  const url = [candidate.sourceUrl, candidate.googleMapsUri].find(isSafeSourceUrl);
+  return url ? { url, label: 'Read more', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
 };
 
 export const getCandidateSourceUrl = (candidate: DiscoveryCandidate): string | undefined => {
-  const candidates = isEventCandidate(candidate)
-    ? [candidate.sourceUrl, candidate.ticketUrl]
-    : [candidate.sourceUrl, candidate.googleMapsUri];
-  return candidates.find(isSafeSourceUrl);
+  return getCandidateReadMoreLink(candidate)?.url;
 };
+
+export const getCandidateReadMoreLabel = (candidate: DiscoveryCandidate): CandidateReadMoreLink['label'] =>
+  getCandidateReadMoreLink(candidate)?.label ?? 'Read more';
+
+export const getCandidateReadMoreSourceType = (candidate: DiscoveryCandidate): string | undefined =>
+  getCandidateReadMoreLink(candidate)?.sourceType;
 
 export const getSourceNameForProvider = (provider: string): string | undefined => {
   if (provider === 'ticketmaster') return 'Ticketmaster';

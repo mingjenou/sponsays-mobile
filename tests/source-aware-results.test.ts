@@ -5,12 +5,15 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   getCandidateDescription,
+  getCandidateReadMoreLabel,
+  getCandidateReadMoreSourceType,
   getCandidateSourceName,
   getCandidateSourceUrl,
   isSafeSourceUrl,
   MAX_CARD_DESCRIPTION_LENGTH,
 } from '../src/features/recommendations/candidateDescription';
-import { buildPlannedExperience } from '../src/features/planned/plannedLifecycle';
+import { getCandidateAction } from '../src/features/recommendations/candidateAction';
+import { buildPlannedExperience, getPlannedExperienceAction } from '../src/features/planned/plannedLifecycle';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -66,11 +69,14 @@ test('an event without a trusted timezone does not invent a local event time', (
   assert.doesNotMatch(description, /Saturday|evening|tonight/);
 });
 
-test('source priority uses official source then provider fallback and rejects unsafe URLs', () => {
+test('source priority uses official website then provider fallback and rejects unsafe URLs', () => {
   const official = 'https://greentable.example/about';
-  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: official }), official);
-  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: 'javascript:alert(1)' }), place.googleMapsUri);
-  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'data:text/html,bad', ticketUrl: 'https://tickets.example/safe' }), 'https://tickets.example/safe');
+  assert.equal(getCandidateSourceUrl({ ...place, officialWebsiteUrl: official }), official);
+  assert.equal(getCandidateReadMoreLabel({ ...place, officialWebsiteUrl: official }), 'Website');
+  assert.equal(getCandidateReadMoreSourceType({ ...place, officialWebsiteUrl: official }), 'official_site');
+  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: 'https://trusted.example/venue' }), 'https://trusted.example/venue');
+  assert.equal(getCandidateSourceUrl({ ...place, officialWebsiteUrl: 'javascript:alert(1)', sourceUrl: 'javascript:alert(1)' }), place.googleMapsUri);
+  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'https://events.example/listing', ticketUrl: 'https://tickets.example/safe' }), 'https://tickets.example/safe');
   assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'http://tickets.example/insecure', ticketUrl: undefined }), undefined);
   assert.equal(isSafeSourceUrl('https://example.com/path'), true);
   assert.equal(isSafeSourceUrl('javascript:alert(1)'), false);
@@ -96,7 +102,8 @@ test('missing source hides Read more through the shared safe-source contract', a
   assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: undefined, googleMapsUri: undefined }), undefined);
   const component = await readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8');
   assert.match(component, /safeSourceUrl \? \(/);
-  assert.match(component, />Read more</);
+  assert.match(component, /readMoreLabel = 'Read more'/);
+  assert.match(component, /\{readMoreLabel\}<\/Text>/);
 });
 
 test('description and source metadata persist into Planned', () => {
@@ -106,6 +113,17 @@ test('description and source metadata persist into Planned', () => {
   assert.equal(plan.sourceUrl, event.sourceUrl);
   assert.equal(plan.sourceName, 'Ticketmaster');
   assert.equal(plan.sourceType, 'ticketing');
+  assert.equal(getPlannedExperienceAction(plan), getCandidateAction(event));
+});
+
+test('official website destination persists through existing Planned source fields', () => {
+  const officialWebsiteUrl = 'https://greentable.example/';
+  const recommendation = { place: { ...place, officialWebsiteUrl }, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const };
+  const plan = buildPlannedExperience(recommendation, '2030-08-31T10:00:00Z');
+  assert.equal(plan.sourceUrl, officialWebsiteUrl);
+  assert.equal(plan.sourceName, 'Google Maps');
+  assert.equal(plan.sourceType, 'official_site');
+  assert.equal(getPlannedExperienceAction(plan), 'Try a vegetarian meal here.');
 });
 
 test('database mapping keeps source name and type fields ready for authenticated plans', async () => {
@@ -131,4 +149,5 @@ test('primary result omits Why we picked this and all result surfaces share sour
   assert.match(aroundMe, /CandidateSourceSummary/);
   assert.match(recommendationDetail, /CandidateSourceSummary/);
   assert.match(planned, /ResultSourceSummary/);
+  assert.match(planned, /getPlannedExperienceAction/);
 });

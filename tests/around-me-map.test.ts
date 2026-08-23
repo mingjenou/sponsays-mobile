@@ -5,11 +5,16 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   AROUND_ME_DEBOUNCE_MS,
+  AROUND_ME_MARKER_ANCHOR,
+  AROUND_ME_MARKER_BOTTOM_INSET,
   AROUND_ME_MARKER_SIZE,
+  AROUND_ME_MARKER_TRACKING_MS,
   AROUND_ME_MARKER_WRAPPER_SIZE,
   AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
   getAroundMeMarkerAnchor,
+  getAroundMeMarkerZIndex,
+  getMarkerIdentitiesToTrack,
   getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -84,29 +89,49 @@ test('provider IDs deduplicate while an event and its venue can coexist', () => 
 
 test('marker selection opens a sourced preview without immediate navigation', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /onPress=\{\(\) => setSelectedIdentity\(identityFor\(candidate\)\)\}/);
+  assert.match(screen, /onPress=\{\(\) => selectMarker\(identity\)\}/);
   assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact \/>/);
   assert.match(screen, />Get Directions</);
   assert.match(screen, />I’M IN</);
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
 });
 
-test('selected marker has a centered unclipped wrapper without transform overflow', async () => {
+test('selected marker keeps stable bottom-aligned native geometry and remains visible', async () => {
   assert.ok(AROUND_ME_MARKER_WRAPPER_SIZE > AROUND_ME_SELECTED_MARKER_SIZE);
   assert.ok(AROUND_ME_SELECTED_MARKER_SIZE > AROUND_ME_MARKER_SIZE);
-  assert.deepEqual(getAroundMeMarkerAnchor(false), { x: 0.5, y: 0.75 });
-  assert.deepEqual(getAroundMeMarkerAnchor(true), { x: 0.5, y: 0.8125 });
+  assert.equal(AROUND_ME_MARKER_WRAPPER_SIZE, 64);
+  assert.equal(AROUND_ME_MARKER_BOTTOM_INSET, 10);
+  assert.deepEqual(AROUND_ME_MARKER_ANCHOR, { x: 0.5, y: 0.84375 });
+  assert.deepEqual(getAroundMeMarkerAnchor(), AROUND_ME_MARKER_ANCHOR);
+  assert.equal(getAroundMeMarkerZIndex(false), 1);
+  assert.equal(getAroundMeMarkerZIndex(true), 3);
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const wrapperStyle = screen.match(/markerWrapper: \{[^}]+\}/)?.[0] ?? '';
   const selectedStyle = screen.match(/selectedMarker: \{[^}]+\}/)?.[0] ?? '';
-  assert.match(screen, /anchor=\{getAroundMeMarkerAnchor\(selectedMarker\)\}/);
+  assert.match(screen, /anchor=\{AROUND_ME_MARKER_ANCHOR\}/);
   assert.match(screen, /collapsable=\{false\} style=\{styles\.markerWrapper\}/);
   assert.match(wrapperStyle, /alignItems: 'center'/);
-  assert.match(wrapperStyle, /justifyContent: 'center'/);
+  assert.match(wrapperStyle, /justifyContent: 'flex-end'/);
+  assert.match(wrapperStyle, /paddingBottom: AROUND_ME_MARKER_BOTTOM_INSET/);
   assert.match(wrapperStyle, /overflow: 'visible'/);
   assert.match(selectedStyle, /AROUND_ME_SELECTED_MARKER_SIZE/);
+  assert.match(selectedStyle, /borderColor: colors\.charcoal/);
   assert.doesNotMatch(selectedStyle, /transform|overflow: 'hidden'/);
+});
+
+test('iOS custom markers briefly track only the old and new selection', async () => {
+  assert.equal(AROUND_ME_MARKER_TRACKING_MS, 250);
+  assert.deepEqual(getMarkerIdentitiesToTrack(undefined, 'google:new'), ['google:new']);
+  assert.deepEqual(getMarkerIdentitiesToTrack('google:old', 'google:new'), ['google:old', 'google:new']);
+  assert.deepEqual(getMarkerIdentitiesToTrack('google:same', 'google:same'), ['google:same']);
+  assert.deepEqual(getMarkerIdentitiesToTrack('google:old', undefined), ['google:old']);
+
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /tracksViewChanges=\{trackedMarkerIdentities\.has\(identity\)\}/);
+  assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) =>/);
+  assert.match(screen, /setTimeout\(\(\) => \{[\s\S]*setTrackedMarkerIdentities\(new Set\(\)\)[\s\S]*AROUND_ME_MARKER_TRACKING_MS/);
+  assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);
 });
 
 test('place planning requires an explicit time choice while events retain verified time', async () => {

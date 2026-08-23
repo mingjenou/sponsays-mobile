@@ -41,7 +41,9 @@ The primary result explains what the recommendation is. It shows a concise factu
 
 Description priority is trusted provider prose, an official event or venue description, an approved feed description, then a deterministic metadata fallback. Provider prose is whitespace-normalized, stripped of markup and limited to roughly 220 characters on cards. Fallbacks use only verified category, address, distance, venue and scheduled-event time. They never invent popularity, quality, atmosphere, performers, menus, opening hours, awards, amenities or ticket availability.
 
-Source URL priority is the normalized official/provider source first, then the provider detail fallback. Ticketmaster events open the original event/ticket page; they never route to Google Maps. Google places currently fall back to their Google Maps URI because the configured field mask does not request an official website. Future approved website/feed adapters must keep their original URL and source name. Only valid HTTPS URLs are rendered; missing or unsafe sources hide “Read more”.
+Source URL priority is the verified official business website, then the normalized provider source, then the Google Maps detail fallback. Ticketmaster events keep the ticket/event URL ahead of every other destination and never route to Google Maps. Only valid HTTPS URLs are rendered; missing or unsafe sources hide the link. Google Maps remains visibly attributed as the place-data provider even when the separate action link is labelled “Website” and opens the business’s own site.
+
+Candidate actions are short deterministic phrases derived from exact provider types, classifications and persisted categories. They explain what the user can do without guessing cuisine, current performances, quality or marketing claims. The same helper drives Do, Around Me and the action reconstructed from verified category data in Planned.
 
 The shared source summary is reused by Do, Around Me, recommendation details and Planned. Accepted plans persist the concise description, safe source URL, source name and source type.
 

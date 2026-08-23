@@ -1,4 +1,5 @@
 import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './providerTypes';
+import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 import { isRequestedDateTimeNearNow } from './when';
 
 export const GOOGLE_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -8,6 +9,7 @@ export const GOOGLE_PLACES_FIELD_MASK = [
   'places.formattedAddress',
   'places.location',
   'places.primaryType',
+  'places.primaryTypeDisplayName',
   'places.types',
   'places.businessStatus',
   'places.currentOpeningHours.openNow',
@@ -15,6 +17,7 @@ export const GOOGLE_PLACES_FIELD_MASK = [
   'places.rating',
   'places.userRatingCount',
   'places.googleMapsUri',
+  'places.websiteUri',
 ].join(',');
 
 export const MAX_QUERY_LENGTH = 120;
@@ -32,6 +35,7 @@ export interface GooglePlacePayload {
   formattedAddress?: unknown;
   location?: GoogleLocation;
   primaryType?: unknown;
+  primaryTypeDisplayName?: GoogleDisplayName;
   types?: unknown;
   businessStatus?: unknown;
   currentOpeningHours?: GoogleOpeningHours;
@@ -39,6 +43,7 @@ export interface GooglePlacePayload {
   rating?: unknown;
   userRatingCount?: unknown;
   googleMapsUri?: unknown;
+  websiteUri?: unknown;
   liveMusic?: unknown;
   servesVegetarianFood?: unknown;
 }
@@ -214,11 +219,15 @@ export const normalizeGoogleTextSearchResponse = (
     if (!providerId || !name || latitude === undefined || longitude === undefined) { dropped += 1; return []; }
     const types = Array.isArray(place.types) ? place.types.filter((type): type is string => typeof type === 'string') : [];
     const primaryType = optionalString(place.primaryType);
+    const primaryTypeDisplayName = optionalString(place.primaryTypeDisplayName?.text);
     const normalizedTypes = primaryType ? [...new Set([primaryType, ...types])] : types;
     const priceLevelName = optionalString(place.priceLevel);
     const rating = finiteNumber(place.rating);
     const userRatingCount = finiteNumber(place.userRatingCount);
     const isOpen = typeof place.currentOpeningHours?.openNow === 'boolean' ? place.currentOpeningHours.openNow : undefined;
+    const googleMapsUri = optionalString(place.googleMapsUri);
+    const websiteUri = optionalString(place.websiteUri);
+    const officialWebsiteUrl = isSafeSourceUrl(websiteUri) ? websiteUri : undefined;
     return [{
       id: providerId,
       kind: 'PLACE' as const,
@@ -228,7 +237,11 @@ export const normalizeGoogleTextSearchResponse = (
       sourceName: 'Google Maps',
       sourceType: 'place' as const,
       name,
-      ...(primaryType ? { category: categoryLabel(primaryType), types: normalizedTypes } : types.length ? { types } : {}),
+      ...(primaryType ? { primaryType } : {}),
+      ...(primaryTypeDisplayName ? { primaryTypeDisplayName } : {}),
+      ...(primaryType
+        ? { category: primaryTypeDisplayName ?? categoryLabel(primaryType), types: normalizedTypes }
+        : types.length ? { types } : {}),
       latitude,
       longitude,
       ...(businessStatus ? { businessStatus } : {}),
@@ -239,7 +252,8 @@ export const normalizeGoogleTextSearchResponse = (
       ...(isOpen === undefined ? {} : { isOpen }),
       ...(typeof place.servesVegetarianFood === 'boolean' ? { servesVegetarianFood: place.servesVegetarianFood } : {}),
       ...(typeof place.liveMusic === 'boolean' ? { liveMusic: place.liveMusic } : {}),
-      ...(optionalString(place.googleMapsUri) ? { googleMapsUri: optionalString(place.googleMapsUri), sourceUrl: optionalString(place.googleMapsUri) } : {}),
+      ...(googleMapsUri ? { googleMapsUri, sourceUrl: googleMapsUri } : {}),
+      ...(officialWebsiteUrl ? { officialWebsiteUrl } : {}),
       ...(optionalString(place.formattedAddress) ? { address: optionalString(place.formattedAddress) } : {}),
       tags: tagsFor(normalizedTypes, place),
       verificationConfidence: { placeExistence: 'high' as const, scheduledTime: 'none' as const },
