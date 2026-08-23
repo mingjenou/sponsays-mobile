@@ -132,7 +132,7 @@ The Google server key must never reach Expo clients. Google establishes which pl
 
 **Failure behavior**
 
-Permission denial uses a visibly labelled central-Adelaide location fallback. A complete current-location provider failure may use clearly labelled mock suggestions; destination discovery never substitutes Adelaide mocks. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
+Permission denial uses a visibly labelled central-Adelaide location fallback. Current-location time interpretation prefers the server-resolved geographic timezone and falls back to a validated device IANA timezone when that lookup is unavailable. Destination mode never substitutes the device timezone for its verified destination timezone. If neither current-location timezone source is valid, discovery stops with provider-specific recovery copy rather than a no-match message. A complete current-location provider failure may use clearly labelled mock suggestions; destination discovery never substitutes Adelaide mocks. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
 
 **Navigation state**
 

@@ -16,8 +16,26 @@ interface ZonedParts {
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
-export const getDeviceTimeZone = (): string =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export const isValidIanaTimeZone = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value }).format();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const getValidatedDeviceTimeZone = (): string | undefined => {
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidIanaTimeZone(timeZone) ? timeZone : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const getDeviceTimeZone = (): string => getValidatedDeviceTimeZone() ?? 'UTC';
 
 const partsInZone = (date: Date, timeZone: string): ZonedParts => {
   const parts = new Intl.DateTimeFormat('en-CA', {

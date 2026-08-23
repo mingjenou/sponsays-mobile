@@ -1,6 +1,7 @@
 import { supabase } from '@/src/services/supabase/client';
 import { withRequestTimeout } from '@/src/services/supabase/service';
 import type { DestinationSuggestion, DiscoveryLocationSelection } from './types';
+import { isValidIanaTimeZone } from './zonedWhen';
 
 export const MAX_DESTINATION_QUERY_LENGTH = 80;
 export const MAX_DESTINATION_SUGGESTIONS = 5;
@@ -46,7 +47,7 @@ export const resolveDestination = async (
     if (!destination || typeof destination !== 'object') return undefined;
     const value = destination as Partial<Extract<DiscoveryLocationSelection, { mode: 'destination' }>>;
     if (value.mode !== 'destination' || typeof value.label !== 'string' ||
-      typeof value.placeId !== 'string' || typeof value.timeZone !== 'string' ||
+      typeof value.placeId !== 'string' || !isValidIanaTimeZone(value.timeZone) ||
       !Number.isFinite(value.latitude) || !Number.isFinite(value.longitude)) return undefined;
     return value as Extract<DiscoveryLocationSelection, { mode: 'destination' }>;
   } catch { return undefined; }
@@ -64,6 +65,6 @@ export const resolveLocationTimeZone = async (
     );
     if (error || !data || typeof data !== 'object') return undefined;
     const timeZone = (data as { timeZone?: unknown }).timeZone;
-    return typeof timeZone === 'string' ? timeZone : undefined;
+    return isValidIanaTimeZone(timeZone) ? timeZone : undefined;
   } catch { return undefined; }
 };

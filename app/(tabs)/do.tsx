@@ -37,6 +37,7 @@ import {
   getPlaceDiscoveryStrategy,
 } from '@/src/features/discovery/sourceStrategy';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
+import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZoneResolution';
 import { getDiscoverySearchCenter } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
@@ -244,13 +245,18 @@ export default function DoScreen() {
         discoveryLocation.current = location;
         setLocationLabel(activeFilters.location.mode === 'destination' ? activeFilters.location.label.split(',')[0]! : location.label);
         if (activeFilters.location.mode === 'current') {
-          const timeZone = await resolveLocationTimeZone(location.latitude, location.longitude);
+          const timeZoneResolution = await resolveCurrentLocationTimeZone(
+            location.latitude,
+            location.longitude,
+            { resolveServerTimeZone: resolveLocationTimeZone },
+          );
           if (authChanged()) return;
-          if (!timeZone) {
-            setProviderMessage('I could not safely resolve the timezone for this location. Try again shortly or choose a destination.');
-            setStatus('empty');
+          if (!timeZoneResolution) {
+            setProviderMessage("We couldn't confirm your local time. Try again.");
+            setStatus('provider-error');
             return;
           }
+          const { timeZone } = timeZoneResolution;
           try {
             const requestedDateTime = resolveZonedDateTime(activeFilters.requestedLocalDate, activeFilters.requestedLocalTime, timeZone);
             activeFilters = { ...activeFilters, location: { mode: 'current', label: 'Current location', timeZone }, requestedDateTime };
@@ -258,7 +264,7 @@ export default function DoScreen() {
             setFilters(activeFilters);
           } catch {
             setProviderMessage('That time cannot be interpreted safely in your current timezone. Adjust When and try again.');
-            setStatus('empty');
+            setStatus('provider-error');
             return;
           }
         }
