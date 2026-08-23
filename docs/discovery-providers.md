@@ -2,6 +2,8 @@
 
 SponSays combines provider records behind one candidate model and still chooses one result. Provider data establishes facts; the recommendation engine owns eligibility, ranking, controlled variation and the final choice.
 
+Every live request first resolves the authoritative `DiscoveryContext` described in `docs/discovery-intelligence.md`. CURRENT, DESTINATION and MAP_VIEWPORT location/time state is therefore shared by Google, Ticketmaster, cache identity, recommendation, replacement and planning rather than reconstructed by each provider.
+
 ## Current coverage
 
 - **Google Places (New):** real places, venues, destination city suggestions and selected-destination coordinates. A live-music venue is evidence that the venue exists, not evidence of a concert at the requested time.
@@ -27,7 +29,7 @@ Around Me is a map-first exploration surface, not a second intent search. It has
 
 Map movement settles for 800 ms before discovery is considered. Tiny center or zoom changes do not refetch. Meaningful viewport changes use at most three bounded Google Nearby Search groups covering food, culture/entertainment and outdoor/activity types, plus one bounded near-future Ticketmaster query. Results are normalized into the shared `PLACE` / `ACTIVITY` / `EVENT` candidate model, deduplicated and capped before rendering. A ten-minute in-memory viewport cache reuses recently loaded areas; precise browsing history is not persisted.
 
-Existing pins remain visible during refreshes and after provider failures. Google venues and actual Ticketmaster events remain semantically distinct even when they share coordinates. Expired events are excluded, while verified events in the next three days may appear with their real date and time.
+Existing pins remain visible during refreshes and after provider failures. Google venues and actual Ticketmaster events remain semantically distinct even when they share coordinates. Place/activity pins require confirmed-open truth. Event pins must be in progress or begin within the configured NOW horizon; expired, cancelled, tomorrow and outside-window events are excluded.
 
 ## Provenance and lifecycle
 

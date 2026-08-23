@@ -51,7 +51,7 @@ test('Around Me is map-first with no search, category controls, or Search this a
 
 test('authenticated map load combines places and events while demo mode stays local', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /placesPromise = discoverNearbyPlaces[\s\S]*eventsPromise = searchContext[\s\S]*discoverRealEvents[\s\S]*Promise\.all\(\[placesPromise, eventsPromise\]\)/);
+  assert.match(screen, /createMapViewportDiscoveryContext[\s\S]*googleMapsIntelligenceProvider\.discoverStructured[\s\S]*ticketmasterEventIntelligenceProvider\.discover[\s\S]*Promise\.all\(\[placesPromise, eventsPromise\]\)/);
   assert.match(screen, /if \(!authIdentity\)[\s\S]*updateCandidates\(demoCandidates\)/);
   assert.equal(getAroundMeProviderMode('user-1'), 'live');
   assert.equal(getAroundMeProviderMode(null), 'demo');

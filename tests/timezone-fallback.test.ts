@@ -38,7 +38,7 @@ test('valid device timezone recovers a failed current-location server lookup and
   assert.deepEqual(resolution, { timeZone: 'Australia/Adelaide', source: 'device' });
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
-  assert.match(doScreen, /resolveDiscoverySearchContext[\s\S]*resolveCurrentLocationTimeZone[\s\S]*if \(!location\)[\s\S]*return;[\s\S]*discoverNearbyPlaces/);
+  assert.match(doScreen, /resolveDiscoverySearchContext[\s\S]*resolveCurrentLocationTimeZone[\s\S]*if \(!location\)[\s\S]*return;[\s\S]*googleMapsIntelligenceProvider\.discoverStructured/);
 });
 
 test('missing or invalid server and device timezones produce provider-error copy, never no-match copy', async () => {
@@ -50,7 +50,7 @@ test('missing or invalid server and device timezones produce provider-error copy
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
   const failureStart = doScreen.indexOf('if (!location)');
-  const failureEnd = doScreen.indexOf('activeSearchContext = location', failureStart);
+  const failureEnd = doScreen.indexOf('setLocationLabel(', failureStart);
   const failureBranch = doScreen.slice(failureStart, failureEnd);
   assert.match(failureBranch, /We couldn't confirm your local time\. Try again\./);
   assert.match(failureBranch, /setStatus\('provider-error'\)/);

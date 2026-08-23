@@ -1,4 +1,5 @@
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import type { DiscoveryContext } from './context';
 import type { DiscoverySearchContext } from './destination';
 import { formatZonedRequestedDateTime } from './zonedWhen';
 import type {
@@ -77,3 +78,23 @@ export const mapDiscoveryFiltersToSessionFields = (
     radiusKm,
   };
 };
+
+export const mapDiscoveryContextToSessionFields = (
+  context: DiscoveryContext,
+  radiusKm: number,
+): DiscoverySessionFields | undefined => context.filters
+  ? mapDiscoveryFiltersToSessionFields(
+      context.filters,
+      radiusKm,
+      {
+        mode: context.locationMode === 'DESTINATION' ? 'destination' :
+          context.locationMode === 'MAP_VIEWPORT' ? 'map_viewport' : 'current',
+        latitude: context.searchCenter.latitude,
+        longitude: context.searchCenter.longitude,
+        label: context.locationLabel,
+        timeZone: context.timeZone,
+        source: context.searchCenter.source,
+        ...(context.placeId ? { placeId: context.placeId } : {}),
+      },
+    )
+  : undefined;

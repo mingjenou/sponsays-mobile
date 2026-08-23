@@ -1,13 +1,10 @@
-import type { DiscoverySearchContext } from './destination';
+import type { DiscoveryContext } from './context';
 import type { NearbyRequest } from './nearbyPlaces';
 import type { DiscoveryProviderRequest } from './providerTypes';
 import type { EventProviderRequest } from './ticketmaster';
-import type { DiscoveryFilters } from './types';
 
 interface ProviderRequestInput {
-  searchContext: DiscoverySearchContext;
-  query: string;
-  filters: DiscoveryFilters;
+  context: DiscoveryContext;
   radiusMeters: number;
   maxCandidates: number;
   availabilityMinutes: number;
@@ -15,9 +12,7 @@ interface ProviderRequestInput {
 }
 
 export const buildDiscoveryProviderRequests = ({
-  searchContext,
-  query,
-  filters,
+  context,
   radiusMeters,
   maxCandidates,
   availabilityMinutes,
@@ -26,35 +21,39 @@ export const buildDiscoveryProviderRequests = ({
   nearby: NearbyRequest;
   places: DiscoveryProviderRequest;
   events: EventProviderRequest;
-} => ({
-  nearby: {
-    latitude: searchContext.latitude,
-    longitude: searchContext.longitude,
-    radiusMeters,
-    maxCandidates,
-    requireConfirmedOpenNow: filters.timeMode === 'NOW',
-  },
-  places: {
-    query,
-    latitude: searchContext.latitude,
-    longitude: searchContext.longitude,
-    radiusMeters,
-    requestedDateTime: filters.requestedDateTime,
-    timeMode: filters.timeMode,
-    budget: filters.budget,
-    partySize: filters.partySize,
-    maxCandidates,
-  },
-  events: {
-    query,
-    latitude: searchContext.latitude,
-    longitude: searchContext.longitude,
-    radiusMeters,
-    requestedDateTime: filters.requestedDateTime,
-    availabilityMinutes,
-    destinationTimeZone: searchContext.timeZone,
-    timeMode: filters.timeMode,
-    nowWindowMinutes,
-    maxCandidates,
-  },
-});
+} => {
+  const budget = context.filters?.budget ?? 'flexible';
+  const partySize = context.filters?.partySize ?? 'two';
+  return {
+    nearby: {
+      latitude: context.searchCenter.latitude,
+      longitude: context.searchCenter.longitude,
+      radiusMeters,
+      maxCandidates,
+      requireConfirmedOpenNow: context.temporalMode === 'NOW',
+    },
+    places: {
+      query: context.query,
+      latitude: context.searchCenter.latitude,
+      longitude: context.searchCenter.longitude,
+      radiusMeters,
+      requestedDateTime: context.requestedDateTime,
+      timeMode: context.temporalMode,
+      budget,
+      partySize,
+      maxCandidates,
+    },
+    events: {
+      query: context.query,
+      latitude: context.searchCenter.latitude,
+      longitude: context.searchCenter.longitude,
+      radiusMeters,
+      requestedDateTime: context.requestedDateTime,
+      availabilityMinutes,
+      destinationTimeZone: context.timeZone,
+      timeMode: context.temporalMode,
+      nowWindowMinutes,
+      maxCandidates,
+    },
+  };
+};

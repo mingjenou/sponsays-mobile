@@ -1,4 +1,5 @@
 import type { DiscoveryFilters } from './types';
+import type { DiscoveryContext } from './context';
 
 interface DiscoveryCacheKeyInput {
   authIdentity: string | null;
@@ -43,3 +44,41 @@ export const buildDiscoveryCacheKey = ({
   searchCenterSource: location?.source ?? null,
   searchCenterTimeZone: location?.timeZone ?? null,
 });
+
+export const buildDiscoveryContextCacheKey = ({
+  authIdentity,
+  context,
+  radiusKm,
+}: {
+  authIdentity: string | null;
+  context: DiscoveryContext;
+  radiusKm: number;
+}): string => {
+  if (!context.filters) {
+    return JSON.stringify({
+      authIdentity,
+      locationMode: context.locationMode,
+      latitude: Number(context.searchCenter.latitude.toFixed(5)),
+      longitude: Number(context.searchCenter.longitude.toFixed(5)),
+      locationLabel: context.locationLabel,
+      timeZone: context.timeZone,
+      temporalMode: context.temporalMode,
+      requestedDateTime: context.requestedDateTime,
+      normalizedQuery: context.query.trim().toLowerCase().replace(/\s+/g, ' '),
+      radiusKm,
+    });
+  }
+  return buildDiscoveryCacheKey({
+    authIdentity,
+    query: context.query,
+    filters: context.filters,
+    radiusKm,
+    location: {
+      latitude: context.searchCenter.latitude,
+      longitude: context.searchCenter.longitude,
+      label: context.locationLabel,
+      source: context.searchCenter.source,
+      timeZone: context.timeZone,
+    },
+  });
+};

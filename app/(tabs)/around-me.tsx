@@ -9,7 +9,6 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
-import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
 import {
   AROUND_ME_DEBOUNCE_MS,
   AROUND_ME_EVENT_HORIZON_MINUTES,
@@ -28,7 +27,9 @@ import {
 } from '@/src/features/discovery/aroundMeViewport';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
 import { getCandidateMapPresentation } from '@/src/features/discovery/candidateMapPresentation';
-import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
+import { createMapViewportDiscoveryContext } from '@/src/features/discovery/context';
+import { googleMapsIntelligenceProvider } from '@/src/features/discovery/mapIntelligence';
+import { ticketmasterEventIntelligenceProvider } from '@/src/features/discovery/eventIntelligence';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
 import {
@@ -156,7 +157,6 @@ export default function AroundMeScreen() {
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
     const requestedDateTime = requestedAt.toISOString();
-    const placesPromise = discoverNearbyPlaces(nearbyRequest);
     const serverTimeZone = await resolveLocationTimeZone(viewport.latitude, viewport.longitude);
     if (requestIsStale()) return;
     const matchesRequestedCenter = requestedLocation
@@ -179,20 +179,28 @@ export default function AroundMeScreen() {
     const searchContext = resolvedTimeZone
       ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
       : undefined;
-    setLocationTimeZone(searchContext?.timeZone);
-    const eventsPromise = searchContext
-      ? discoverRealEvents({
-          query: '',
-          latitude: searchContext.latitude,
-          longitude: searchContext.longitude,
-          radiusMeters: nearbyRequest.radiusMeters!,
-          requestedDateTime,
-          availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
-          destinationTimeZone: searchContext.timeZone,
-          timeMode: 'NOW',
-          nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-          maxCandidates: 10,
-        })
+    const activeDiscoveryContext = searchContext
+      ? createMapViewportDiscoveryContext(searchContext, requestedDateTime)
+      : undefined;
+    setLocationTimeZone(activeDiscoveryContext?.timeZone);
+    const intelligenceOptions = {
+      radiusMeters: nearbyRequest.radiusMeters!,
+      availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+      nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+    };
+    const placesPromise = activeDiscoveryContext
+      ? googleMapsIntelligenceProvider.discoverStructured(
+          activeDiscoveryContext,
+          { ...intelligenceOptions, maxCandidates: nearbyRequest.maxCandidates!, strategy: 'broad_nearby' },
+        )
+      : Promise.resolve({
+          candidates: [],
+          health: 'UNAVAILABLE' as const,
+          semanticGrounding: 'disabled' as const,
+          message: "Couldn't confirm the map's local time.",
+        });
+    const eventsPromise = activeDiscoveryContext
+      ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, { ...intelligenceOptions, maxCandidates: 10 })
       : Promise.resolve({ candidates: [], health: 'UNAVAILABLE' as const, message: "Couldn't confirm the map's local time." });
     const [places, events] = await Promise.all([placesPromise, eventsPromise]);
     if (requestIsStale()) return;
@@ -213,13 +221,14 @@ export default function AroundMeScreen() {
         searchLocationLabel: 'Map viewport',
         searchTimeZone: resolvedTimeZone,
         searchCenterSource: 'map_viewport',
+        semanticGrounding: places.semanticGrounding,
         providerHealth,
       })}`);
     }
     if (incoming.length) {
       const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
       updateCandidates(merged);
-      cache.current = [{ viewport, candidates: incoming, timeZone: searchContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
+      cache.current = [{ viewport, candidates: incoming, timeZone: activeDiscoveryContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
       lastLoadedViewport.current = viewport;
       if (places.health !== 'HEALTHY' || events.health !== 'HEALTHY') setMessage('Some nearby discoveries could not be refreshed.');
     } else if (providerHealth === 'HEALTHY') {

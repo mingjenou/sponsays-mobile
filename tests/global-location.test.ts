@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildDiscoveryCacheKey } from '../src/features/discovery/cacheKey';
+import { createDoDiscoveryContext } from '../src/features/discovery/context';
 import {
   createMapViewportSearchContext,
   getIdleDiscoveryLocationLabel,
@@ -46,9 +47,7 @@ const filtersAt = (location: DiscoveryLocationSelection): DiscoveryFilters => ({
 
 const providerRequestsAt = (searchContext: DiscoverySearchContext, filters = filtersAt(destination('melbourne'))) =>
   buildDiscoveryProviderRequests({
-    searchContext,
-    query: '',
-    filters,
+    context: createDoDiscoveryContext(searchContext, '', filters)!,
     radiusMeters: 20_000,
     maxCandidates: 20,
     availabilityMinutes: 180,

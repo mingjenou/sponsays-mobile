@@ -70,8 +70,8 @@ test('empty intent stays raw-empty and routes to bounded nearby plus events', as
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
   assert.match(doScreen, /getPlaceDiscoveryStrategy\(query\)/);
-  assert.match(doScreen, /placeDiscoveryStrategy === 'broad_nearby'[\s\S]*discoverNearbyPlaces/);
-  assert.match(doScreen, /getDiscoverySourceStrategy\(query\)[\s\S]*discoverRealEvents/);
+  assert.match(doScreen, /googleMapsIntelligenceProvider\.discoverStructured[\s\S]*strategy: placeDiscoveryStrategy === 'broad_nearby'/);
+  assert.match(doScreen, /getDiscoverySourceStrategy\(query\)[\s\S]*ticketmasterEventIntelligenceProvider\.discover/);
   assert.match(doScreen, /placeholder="Surprise me\.\.\."/);
   assert.doesNotMatch(doScreen, /setQuery\(['"]Surprise me/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);

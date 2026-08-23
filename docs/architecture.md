@@ -209,3 +209,19 @@ The founder-approved Option 1 direction depends on consistent proportions more t
 **Future implication**
 
 New screens should extend the shared tokens rather than introduce one-off type or control sizes. Product behavior, provider architecture and the one-result recommendation flow remain independent of this visual layer.
+
+## ADR-014 — Global discovery context and optional Maps intelligence
+
+**Decision**
+
+Resolve one immutable `DiscoveryContext` per candidate-pool session. It owns the explicit CURRENT, DESTINATION or MAP_VIEWPORT mode; search center; label; place ID; timezone; NOW/FUTURE mode; requested instant; query; and committed filters. Google structured discovery and Ticketmaster consume that context through provider interfaces before every source converges on `DiscoveryCandidate`.
+
+Maps semantic grounding, route intelligence and environmental context are disabled interfaces, not claimed capabilities. They may enrich the same candidate pipeline later without entering screens or replacing deterministic hard filters. Straight-line distance remains the MVP ranking input; Task 4C may add bounded travel-time feasibility.
+
+**Reason**
+
+Keeping location and time together prevents a selected destination from being replaced by device coordinates or timezone during Apply, cache invalidation, replacement, persistence or planning. Provider adapters also prevent the recommendation engine from coupling to Google endpoints.
+
+**Cost and eligibility**
+
+Task 4B.10 adds no provider calls. Semantic, Routes and weather adapters remain disabled. The exact current/future call budgets and hard-versus-soft signal contract are documented in `docs/discovery-intelligence.md`.

@@ -22,16 +22,19 @@ import {
   getDiscoveryProviderMode,
 } from '@/src/features/discovery/authDiscoveryState';
 import {
-  createDiscoveryIntent,
   formatDiscoveryFilterSummary,
   mapDiscoveryFiltersToConstraints,
-  mapDiscoveryFiltersToSessionFields,
+  mapDiscoveryContextToSessionFields,
 } from '@/src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
-import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
-import { discoverRealPlaces } from '@/src/features/discovery/discoveryService';
-import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
+import {
+  createDoDiscoveryContext,
+  rebaseDoDiscoveryContext,
+  type DiscoveryContext,
+} from '@/src/features/discovery/context';
+import { googleMapsIntelligenceProvider } from '@/src/features/discovery/mapIntelligence';
+import { ticketmasterEventIntelligenceProvider } from '@/src/features/discovery/eventIntelligence';
 import {
   getDiscoverySourceStrategy,
   getPlaceDiscoveryStrategy,
@@ -41,12 +44,10 @@ import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZon
 import {
   getIdleDiscoveryLocationLabel,
   resolveDiscoverySearchContext,
-  type DiscoverySearchContext,
 } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation } from '@/src/features/discovery/locationService';
-import { buildDiscoveryCacheKey } from '@/src/features/discovery/cacheKey';
-import { buildDiscoveryProviderRequests } from '@/src/features/discovery/providerRequests';
+import { buildDiscoveryContextCacheKey } from '@/src/features/discovery/cacheKey';
 import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
 import {
   createWhatsOnNowTrace,
@@ -61,9 +62,9 @@ import {
   CURRENT_RECOMMENDATION_BEHAVIOUR,
   getEmptySurpriseDiagnostics,
   makeRecommendation,
-  type RecommendationContext,
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
+import { createRecommendationContext } from '@/src/features/recommendations/recommendationContext';
 import { getDoSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
 import {
   createRecommendationHistoryEntry,
@@ -140,7 +141,7 @@ export default function DoScreen() {
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
-  const discoverySearchContext = useRef<DiscoverySearchContext | null>(null);
+  const discoveryContext = useRef<DiscoveryContext | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
@@ -156,7 +157,7 @@ export default function DoScreen() {
     decisionTimer.current = null;
     candidatePool.current = reset.candidatePool;
     candidatePoolKey.current = reset.candidatePoolKey;
-    discoverySearchContext.current = reset.discoveryLocation;
+    discoveryContext.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
     recommendationHistory.current = [];
@@ -177,41 +178,12 @@ export default function DoScreen() {
     [],
   );
 
-  const buildContext = (
-    rejections: string[],
-    activeFilters = filters,
-    searchRadiusKm = getDoSearchRadiusMeters(query) / 1_000,
-  ): RecommendationContext => {
-    const discoveryIntent = createDiscoveryIntent(query, activeFilters);
-    const constraints = mapDiscoveryFiltersToConstraints(activeFilters);
-    const availableMinutes = getEffectiveAvailabilityMinutes(
-      activeFilters.timeMode,
-      constraints.availableMinutes,
-    );
-    return {
-      discoveryIntent,
-      interests: [],
-      ...(constraints.maximumPriceLevel === undefined
-        ? {}
-        : { maximumPriceLevel: constraints.maximumPriceLevel }),
-      maximumDistanceKm: searchRadiusKm,
-      ...(availableMinutes ? { availableMinutes } : {}),
-      requestedDateTime: constraints.requestedDateTime,
-      partySize: constraints.partySize,
-      timeMode: activeFilters.timeMode,
-      nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-      requireOpenNow: activeFilters.timeMode === 'NOW',
-      rejectedPlaceIds: rejections,
-      recentRecommendations: [...recommendationHistory.current],
-    };
-  };
-
   const invalidateDiscoverySession = (locationSelection = filters.location) => {
     if (decisionTimer.current) clearTimeout(decisionTimer.current);
     decisionTimer.current = null;
     candidatePool.current = null;
     candidatePoolKey.current = null;
-    discoverySearchContext.current = null;
+    discoveryContext.current = null;
     persistenceSession.current = null;
     currentRecommendationId.current = null;
     recommendationHistory.current = [];
@@ -246,19 +218,22 @@ export default function DoScreen() {
     let activeFilters = candidatePool.current
       ? filters
       : materializeDiscoveryTime(filters, discoveryNow);
-    const expectedCacheKey = buildDiscoveryCacheKey({
-      authIdentity: decisionAuthIdentity,
-      query,
-      filters: activeFilters,
-      radiusKm: searchRadiusKm,
-      location: discoverySearchContext.current,
-    });
+    const expectedContext = discoveryContext.current
+      ? rebaseDoDiscoveryContext(discoveryContext.current, query, activeFilters)
+      : undefined;
+    const expectedCacheKey = expectedContext
+      ? buildDiscoveryContextCacheKey({
+          authIdentity: decisionAuthIdentity,
+          context: expectedContext,
+          radiusKm: searchRadiusKm,
+        })
+      : null;
     let effectiveRejections = rejections;
     let effectiveRankPosition = rankPosition;
     if (candidatePool.current && candidatePoolKey.current !== expectedCacheKey) {
       candidatePool.current = null;
       candidatePoolKey.current = null;
-      discoverySearchContext.current = null;
+      discoveryContext.current = null;
       persistenceSession.current = null;
       currentRecommendationId.current = null;
       recommendationHistory.current = [];
@@ -269,8 +244,8 @@ export default function DoScreen() {
       activeFilters = materializeDiscoveryTime(filters, discoveryNow);
     }
     if (activeFilters !== filters) setFilters(activeFilters);
-    let recommendationContext = buildContext(effectiveRejections, activeFilters, searchRadiusKm);
-    let activeSearchContext = discoverySearchContext.current;
+    let activeDiscoveryContext = discoveryContext.current;
+    let semanticGrounding = googleMapsIntelligenceProvider.semantic.status;
     const recordDiscoveryTrace = (
       rawCandidates: readonly DiscoveryCandidate[],
       eligibleCount: number,
@@ -278,16 +253,17 @@ export default function DoScreen() {
     ) => {
       const analytics = getDiscoveryAnalyticsDimensions(activeFilters.timeMode, query);
       const locationTrace = {
-        locationMode: activeSearchContext?.mode ?? activeFilters.location.mode,
-        searchLocationLabel: activeSearchContext?.label ?? activeFilters.location.label,
-        searchTimeZone: activeSearchContext?.timeZone ?? activeFilters.location.timeZone,
-        searchCenterSource: activeSearchContext?.source ?? activeFilters.location.mode,
+        locationMode: activeDiscoveryContext?.locationMode ?? activeFilters.location.mode,
+        searchLocationLabel: activeDiscoveryContext?.locationLabel ?? activeFilters.location.label,
+        searchTimeZone: activeDiscoveryContext?.timeZone ?? activeFilters.location.timeZone,
+        searchCenterSource: activeDiscoveryContext?.searchCenter.source ?? activeFilters.location.mode,
+        semanticGrounding,
       };
       const trace: Record<string, unknown> = activeFilters.timeMode === 'NOW'
         ? {
             ...createWhatsOnNowTrace(rawCandidates, query, discoveryNow),
             ...locationTrace,
-            resolvedTimeZone: activeFilters.location.timeZone,
+            resolvedTimeZone: activeDiscoveryContext?.timeZone ?? activeFilters.location.timeZone,
             providerHealth: health,
           }
         : {
@@ -295,7 +271,7 @@ export default function DoScreen() {
             intentMode: analytics.discovery_intent_mode,
             ...analytics,
             ...locationTrace,
-            resolvedTimeZone: activeFilters.location.timeZone,
+            resolvedTimeZone: activeDiscoveryContext?.timeZone ?? activeFilters.location.timeZone,
             providerHealth: health,
             rawCandidateCount: rawCandidates.length,
             eligibleCount,
@@ -336,8 +312,6 @@ export default function DoScreen() {
           setStatus('provider-error');
           return;
         }
-        activeSearchContext = location;
-        discoverySearchContext.current = location;
         setLocationLabel(location.source === 'labelled_demo_fallback'
           ? 'Adelaide · Demo fallback'
           : getIdleDiscoveryLocationLabel(activeFilters.location, true));
@@ -358,7 +332,6 @@ export default function DoScreen() {
                     timeZone,
                   ),
                 };
-            recommendationContext = buildContext(effectiveRejections, activeFilters, searchRadiusKm);
             setFilters(activeFilters);
           } catch {
             setProviderMessage('That time cannot be interpreted safely in your current timezone. Adjust When and try again.');
@@ -366,26 +339,40 @@ export default function DoScreen() {
             return;
           }
         }
-        const providerRequests = buildDiscoveryProviderRequests({
-          searchContext: location,
-          query,
-          filters: activeFilters,
-          radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+        const resolvedDiscoveryContext = createDoDiscoveryContext(location, query, activeFilters);
+        if (!resolvedDiscoveryContext) {
+          setProviderMessage(activeFilters.location.mode === 'destination'
+            ? "We couldn't search that destination right now. Try again."
+            : "We couldn't confirm your discovery context. Try again.");
+          setStatus('provider-error');
+          return;
+        }
+        activeDiscoveryContext = resolvedDiscoveryContext;
+        discoveryContext.current = activeDiscoveryContext;
+        const constraints = mapDiscoveryFiltersToConstraints(activeFilters);
+        const availabilityMinutes = getEffectiveAvailabilityMinutes(
+          activeFilters.timeMode,
+          constraints.availableMinutes,
+        ) ?? 360;
+        const intelligenceOptions = {
+          radiusMeters: searchRadiusKm * 1_000,
           maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-          availabilityMinutes: recommendationContext.availableMinutes ?? 360,
+          availabilityMinutes,
           nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-        });
+        };
         const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
-        const placePromise = placeDiscoveryStrategy === 'broad_nearby'
-          ? discoverNearbyPlaces(providerRequests.nearby)
-          : discoverRealPlaces(providerRequests.places);
+        const placePromise = googleMapsIntelligenceProvider.discoverStructured(
+          activeDiscoveryContext,
+          { ...intelligenceOptions, strategy: placeDiscoveryStrategy === 'broad_nearby' ? 'broad_nearby' : 'text_search' },
+        );
         const sourceStrategy = getDiscoverySourceStrategy(query);
         const includesEvents = sourceStrategy === 'events_and_places';
         const eventPromise = includesEvents
-          ? discoverRealEvents(providerRequests.events)
+          ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, intelligenceOptions)
           : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
         const [places, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
+        semanticGrounding = places.semanticGrounding;
         const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
         providerHealth.current = requestedProviderResults.every((result) => result.health === 'HEALTHY')
           ? 'HEALTHY'
@@ -410,14 +397,30 @@ export default function DoScreen() {
           candidates = activeFilters.timeMode === 'NOW'
             ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
             : ADELAIDE_PLACES;
-          activeSearchContext = {
+          const fallbackSearchContext = {
             mode: 'current',
             ...ADELAIDE_FALLBACK_LOCATION,
             label: 'Adelaide · Demo fallback',
             timeZone: 'Australia/Adelaide',
             source: 'labelled_demo_fallback',
+          } as const;
+          const fallbackFilters: DiscoveryFilters = {
+            ...activeFilters,
+            location: { mode: 'current', label: 'Current location', timeZone: 'Australia/Adelaide' },
+            ...(activeFilters.timeMode === 'FUTURE'
+              ? {
+                  requestedDateTime: resolveZonedDateTime(
+                    activeFilters.requestedLocalDate,
+                    activeFilters.requestedLocalTime,
+                    'Australia/Adelaide',
+                  ),
+                }
+              : {}),
           };
-          discoverySearchContext.current = activeSearchContext;
+          activeFilters = fallbackFilters;
+          activeDiscoveryContext = createDoDiscoveryContext(fallbackSearchContext, query, fallbackFilters) ?? null;
+          discoveryContext.current = activeDiscoveryContext ?? null;
+          setFilters(fallbackFilters);
           setLocationLabel('Adelaide · Demo fallback');
           setProviderMessage(`${places.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
         } else {
@@ -425,14 +428,30 @@ export default function DoScreen() {
           setProviderMessage(places.message ?? ('message' in events ? events.message : undefined));
         }
       } else {
-        activeSearchContext = {
+        const demoSearchContext = {
           mode: 'current',
           ...ADELAIDE_FALLBACK_LOCATION,
           label: 'Adelaide · Demo',
           timeZone: 'Australia/Adelaide',
           source: 'labelled_demo_fallback',
+        } as const;
+        const demoFilters: DiscoveryFilters = {
+          ...activeFilters,
+          location: { mode: 'current', label: 'Current location', timeZone: 'Australia/Adelaide' },
+          ...(activeFilters.timeMode === 'FUTURE'
+            ? {
+                requestedDateTime: resolveZonedDateTime(
+                  activeFilters.requestedLocalDate,
+                  activeFilters.requestedLocalTime,
+                  'Australia/Adelaide',
+                ),
+              }
+            : {}),
         };
-        discoverySearchContext.current = activeSearchContext;
+        activeFilters = demoFilters;
+        activeDiscoveryContext = createDoDiscoveryContext(demoSearchContext, query, demoFilters) ?? null;
+        discoveryContext.current = activeDiscoveryContext ?? null;
+        setFilters(demoFilters);
         candidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
           : ADELAIDE_PLACES;
@@ -441,32 +460,47 @@ export default function DoScreen() {
         providerHealth.current = 'HEALTHY';
         setProviderMessage(undefined);
       }
+      if (!activeDiscoveryContext) {
+        setProviderMessage("We couldn't confirm this discovery context. Try again.");
+        setStatus('provider-error');
+        return;
+      }
       candidatePool.current = candidates;
-      candidatePoolKey.current = buildDiscoveryCacheKey({
+      candidatePoolKey.current = buildDiscoveryContextCacheKey({
         authIdentity: decisionAuthIdentity,
-        query,
-        filters: activeFilters,
-        radiusKm: recommendationContext.maximumDistanceKm,
-        location: discoverySearchContext.current,
+        context: activeDiscoveryContext,
+        radiusKm: searchRadiusKm,
       });
     }
 
-    const sessionFields = mapDiscoveryFiltersToSessionFields(
-      activeFilters,
-      recommendationContext.maximumDistanceKm,
-      discoverySearchContext.current,
-    );
+    if (!activeDiscoveryContext) {
+      setProviderMessage("We couldn't confirm this discovery context. Try again.");
+      setStatus('provider-error');
+      return;
+    }
+    const recommendationContext = createRecommendationContext({
+      discoveryContext: activeDiscoveryContext,
+      maximumDistanceKm: searchRadiusKm,
+      rejectedPlaceIds: effectiveRejections,
+      recentRecommendations: [...recommendationHistory.current],
+    });
+    const sessionFields = mapDiscoveryContextToSessionFields(activeDiscoveryContext, searchRadiusKm);
+    if (!recommendationContext || !sessionFields) {
+      setProviderMessage("We couldn't safely prepare this recommendation. Try again.");
+      setStatus('provider-error');
+      return;
+    }
     let session = persistenceSession.current;
     if (user && !session) {
       session = { id: createPersistenceId(), writable: true };
       persistenceSession.current = session;
       const capturedSession = session;
-      const location = discoverySearchContext.current;
+      const capturedDiscoveryContext = activeDiscoveryContext;
       enqueuePersistence(async () => {
         const result = await createRecommendationSession({
           id: capturedSession.id,
-          latitude: location?.latitude ?? null,
-          longitude: location?.longitude ?? null,
+          latitude: capturedDiscoveryContext.searchCenter.latitude,
+          longitude: capturedDiscoveryContext.searchCenter.longitude,
           ...sessionFields,
           spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
         });
@@ -551,7 +585,13 @@ export default function DoScreen() {
   const acceptRecommendation = () => {
     if (!recommendation) return;
     const recommendationId = currentRecommendationId.current;
-    const planned = buildPlannedExperience(recommendation, filters.requestedDateTime, recommendationId ?? undefined, filters.location.timeZone);
+    const activeContext = discoveryContext.current;
+    const planned = buildPlannedExperience(
+      recommendation,
+      activeContext?.requestedDateTime ?? filters.requestedDateTime,
+      recommendationId ?? undefined,
+      activeContext?.timeZone ?? filters.location.timeZone,
+    );
     const now = new Date().toISOString();
     cachePlannedExperience({ ...planned, ...(user ? { userId: user.id } : {}), createdAt: now, updatedAt: now });
     if (user) {
@@ -588,7 +628,7 @@ export default function DoScreen() {
     recommendationHistory.current = [];
     candidatePool.current = null;
     candidatePoolKey.current = null;
-    discoverySearchContext.current = null;
+    discoveryContext.current = null;
     setProviderMessage(undefined);
     providerHealth.current = 'HEALTHY';
     setLocationLabel(getIdleDiscoveryLocationLabel(filters.location, Boolean(user)));
