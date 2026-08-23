@@ -54,10 +54,12 @@ import {
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
   CURRENT_RECOMMENDATION_BEHAVIOUR,
+  getEmptySurpriseDiagnostics,
   makeRecommendation,
   type RecommendationContext,
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
+import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
 import {
   createRecommendationSession,
   markRecommendationAccepted,
@@ -132,6 +134,7 @@ export default function DoScreen() {
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
+  const recommendationFamilyHistory = useRef<ExperienceFamily[]>([]);
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
 
@@ -146,6 +149,7 @@ export default function DoScreen() {
     discoveryLocation.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
+    recommendationFamilyHistory.current = [];
     persistenceQueue.current = Promise.resolve();
     setRejectedIds(reset.rejectedIds);
     setReplacementCount(reset.replacementCount);
@@ -184,6 +188,7 @@ export default function DoScreen() {
       nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
       requireOpenNow: activeFilters.timeMode === 'NOW',
       rejectedPlaceIds: rejections,
+      recentRecommendationFamilies: [...recommendationFamilyHistory.current],
     };
   };
 
@@ -195,6 +200,7 @@ export default function DoScreen() {
     discoveryLocation.current = null;
     persistenceSession.current = null;
     currentRecommendationId.current = null;
+    recommendationFamilyHistory.current = [];
     setRejectedIds([]);
     setReplacementCount(0);
     setProviderMessage(undefined);
@@ -240,6 +246,7 @@ export default function DoScreen() {
       discoveryLocation.current = null;
       persistenceSession.current = null;
       currentRecommendationId.current = null;
+      recommendationFamilyHistory.current = [];
       effectiveRejections = [];
       effectiveRankPosition = 1;
       setRejectedIds([]);
@@ -441,6 +448,12 @@ export default function DoScreen() {
           ? 'provider-error'
           : 'empty');
       if (next) {
+        const diversityTrace = getEmptySurpriseDiagnostics(candidates ?? ADELAIDE_PLACES, recommendationContext, next);
+        if (__DEV__ && diversityTrace) console.info(`[SponSays empty surprise] ${JSON.stringify(diversityTrace)}`);
+        recommendationFamilyHistory.current = [
+          ...recommendationFamilyHistory.current,
+          next.recommendationFamily,
+        ].slice(-3);
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
         if (__DEV__ && lastDiscoveryTrace.current) {
           console.info(`[SponSays discovery] ${JSON.stringify({
@@ -525,6 +538,7 @@ export default function DoScreen() {
     setReplacementCount(0);
     persistenceSession.current = null;
     currentRecommendationId.current = null;
+    recommendationFamilyHistory.current = [];
     candidatePool.current = null;
     candidatePoolKey.current = null;
     discoveryLocation.current = null;

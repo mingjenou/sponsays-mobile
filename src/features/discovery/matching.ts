@@ -25,7 +25,15 @@ const KEYWORD_RULES: KeywordRule[] = [
   },
   {
     patterns: ['coffee', 'cafe', 'café'],
-    candidateTerms: ['coffee'],
+    candidateTerms: ['coffee', 'cafe', 'bakery'],
+  },
+  {
+    patterns: ['bar', 'bars', 'drink', 'drinks', 'pub'],
+    candidateTerms: ['bar', 'pub', 'nightlife', 'drink'],
+  },
+  {
+    patterns: ['museum', 'museums'],
+    candidateTerms: ['museum', 'gallery', 'culture'],
   },
   {
     patterns: ['art', 'exhibition', 'gallery'],

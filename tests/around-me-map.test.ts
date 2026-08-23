@@ -8,13 +8,12 @@ import {
   AROUND_ME_MARKER_ANCHOR,
   AROUND_ME_MARKER_BOTTOM_INSET,
   AROUND_ME_MARKER_SIZE,
-  AROUND_ME_MARKER_TRACKING_MS,
   AROUND_ME_MARKER_WRAPPER_SIZE,
   AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
   getAroundMeMarkerAnchor,
+  getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
-  getMarkerIdentitiesToTrack,
   getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -22,6 +21,7 @@ import {
   toNearbyViewportRequest,
   type MapViewport,
 } from '../src/features/discovery/aroundMeViewport';
+import { SPONSAYS_AROUND_ME_MAP_STYLE } from '../src/features/discovery/aroundMeMapStyle';
 import { dedupeDiscoveryCandidates } from '../src/features/discovery/deduplication';
 import { getAroundMeProviderMode } from '../src/features/discovery/nearbyPlaces';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
@@ -98,7 +98,7 @@ test('marker selection opens a sourced preview without immediate navigation', as
 
 test('selected marker keeps stable bottom-aligned native geometry and remains visible', async () => {
   assert.ok(AROUND_ME_MARKER_WRAPPER_SIZE > AROUND_ME_SELECTED_MARKER_SIZE);
-  assert.ok(AROUND_ME_SELECTED_MARKER_SIZE > AROUND_ME_MARKER_SIZE);
+  assert.equal(AROUND_ME_SELECTED_MARKER_SIZE, AROUND_ME_MARKER_SIZE);
   assert.equal(AROUND_ME_MARKER_WRAPPER_SIZE, 64);
   assert.equal(AROUND_ME_MARKER_BOTTOM_INSET, 10);
   assert.deepEqual(AROUND_ME_MARKER_ANCHOR, { x: 0.5, y: 0.84375 });
@@ -108,6 +108,7 @@ test('selected marker keeps stable bottom-aligned native geometry and remains vi
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const wrapperStyle = screen.match(/markerWrapper: \{[^}]+\}/)?.[0] ?? '';
+  const markerStyle = screen.match(/marker: \{[^}]+\}/)?.[0] ?? '';
   const selectedStyle = screen.match(/selectedMarker: \{[^}]+\}/)?.[0] ?? '';
   assert.match(screen, /anchor=\{AROUND_ME_MARKER_ANCHOR\}/);
   assert.match(screen, /collapsable=\{false\} style=\{styles\.markerWrapper\}/);
@@ -115,24 +116,37 @@ test('selected marker keeps stable bottom-aligned native geometry and remains vi
   assert.match(wrapperStyle, /justifyContent: 'flex-end'/);
   assert.match(wrapperStyle, /paddingBottom: AROUND_ME_MARKER_BOTTOM_INSET/);
   assert.match(wrapperStyle, /overflow: 'visible'/);
-  assert.match(selectedStyle, /AROUND_ME_SELECTED_MARKER_SIZE/);
+  assert.match(markerStyle, /width: AROUND_ME_MARKER_SIZE/);
+  assert.match(markerStyle, /height: AROUND_ME_MARKER_SIZE/);
   assert.match(selectedStyle, /borderColor: colors\.charcoal/);
-  assert.doesNotMatch(selectedStyle, /transform|overflow: 'hidden'/);
+  assert.doesNotMatch(selectedStyle, /width|height|borderRadius|transform|overflow/);
 });
 
-test('iOS custom markers briefly track only the old and new selection', async () => {
-  assert.equal(AROUND_ME_MARKER_TRACKING_MS, 250);
-  assert.deepEqual(getMarkerIdentitiesToTrack(undefined, 'google:new'), ['google:new']);
-  assert.deepEqual(getMarkerIdentitiesToTrack('google:old', 'google:new'), ['google:old', 'google:new']);
-  assert.deepEqual(getMarkerIdentitiesToTrack('google:same', 'google:same'), ['google:same']);
-  assert.deepEqual(getMarkerIdentitiesToTrack('google:old', undefined), ['google:old']);
+test('iOS custom markers use fixed geometry and one clean snapshot per visual state', async () => {
+  assert.equal(getAroundMeMarkerSnapshotKey('google:venue', false), 'google:venue:normal');
+  assert.equal(getAroundMeMarkerSnapshotKey('google:venue', true), 'google:venue:selected');
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /tracksViewChanges=\{trackedMarkerIdentities\.has\(identity\)\}/);
-  assert.match(screen, /name=\{markerPresentation\.icon\}[\s\S]*size=\{selectedMarker \? 18 : 14\}/);
-  assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) =>/);
-  assert.match(screen, /setTimeout\(\(\) => \{[\s\S]*setTrackedMarkerIdentities\(new Set\(\)\)[\s\S]*AROUND_ME_MARKER_TRACKING_MS/);
+  assert.match(screen, /key=\{getAroundMeMarkerSnapshotKey\(identity, selectedMarker\)\}/);
+  assert.match(screen, /tracksViewChanges=\{false\}/);
+  assert.match(screen, /name=\{markerPresentation\.icon\}[\s\S]*size=\{16\}/);
+  assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) => setSelectedIdentity\(nextIdentity\)/);
   assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);
+});
+
+test('Around Me map style hides Google POI clutter while preserving navigation context', async () => {
+  const hidden = SPONSAYS_AROUND_ME_MAP_STYLE.filter((rule) =>
+    rule.stylers.some((styler) => styler.visibility === 'off'));
+  assert.ok(hidden.some((rule) => rule.featureType === 'poi' && rule.elementType === 'labels'));
+  assert.ok(hidden.some((rule) => rule.featureType === 'poi.business'));
+  assert.ok(hidden.some((rule) => rule.featureType === 'transit.station' && rule.elementType === 'labels.icon'));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'road' && rule.elementType === 'geometry'));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'administrative.locality'));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'water'));
+
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /customMapStyle=\{SPONSAYS_AROUND_ME_MAP_STYLE\}/);
+  assert.match(screen, /showsUserLocation=\{location\?\.source === 'device'\}/);
 });
 
 test('place planning requires an explicit time choice while events retain verified time', async () => {

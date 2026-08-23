@@ -127,12 +127,26 @@ const normalizePayload = (payload: GoogleTextSearchPayload, request: NearbyReque
     ...(candidate.googleMapsUri ? { sourceUrl: candidate.googleMapsUri } : {}),
   }));
 
+export const interleaveNearbyCandidateGroups = (
+  groups: readonly PlaceCandidate[][],
+): PlaceCandidate[] => {
+  const longestGroup = Math.max(0, ...groups.map((group) => group.length));
+  const interleaved: PlaceCandidate[] = [];
+  for (let candidateIndex = 0; candidateIndex < longestGroup; candidateIndex += 1) {
+    groups.forEach((group) => {
+      const candidate = group[candidateIndex];
+      if (candidate) interleaved.push(candidate);
+    });
+  }
+  return interleaved;
+};
+
 export const normalizeGoogleNearbyResponses = (
   payloads: GoogleTextSearchPayload[],
   request: NearbyRequest,
 ) => ({
   candidates: dedupeNearbyCandidates(
-    payloads.flatMap((payload) => normalizePayload(payload, request)),
+    interleaveNearbyCandidateGroups(payloads.map((payload) => normalizePayload(payload, request))),
     boundedCandidateCount(request),
     request.requireConfirmedOpenNow === true,
   ),

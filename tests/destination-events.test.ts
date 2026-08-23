@@ -96,7 +96,7 @@ test('scarcity cannot override a hard event exclusion', () => {
 
 test('event planning and calendar preserve verified start and end', () => {
   const event = normalizeTicketmasterResponse(payload, request)[0]!;
-  const recommendation = { place: event, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Fits.', confidenceLabel: 'Strong match' as const };
+  const recommendation = { place: event, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Fits.', confidenceLabel: 'Strong match' as const, recommendationFamily: 'EVENT' as const };
   const plan = buildPlannedExperience(recommendation, '2030-08-29T17:00:00Z');
   assert.equal(plan.plannedFor, event.startsAt); assert.equal(plan.endsAt, event.endsAt); assert.equal(plan.candidateKind, 'EVENT'); assert.equal(plan.timeZone, 'Europe/London');
   const details = getCalendarEventDetails({ ...plan, createdAt: '2030-01-01T00:00:00Z', updatedAt: '2030-01-01T00:00:00Z' });

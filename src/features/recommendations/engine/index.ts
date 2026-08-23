@@ -1,8 +1,9 @@
 import type { DiscoveryCandidate } from '@/src/types/place';
 import { preferDiscoveryIntentMatches } from '@/src/features/discovery/matching';
+import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
 import { buildExplanation } from './explanations';
 import { applyHardFilters } from './filters';
-import { weightedSample } from './sampling';
+import { diverseEmptySurpriseSample, weightedSample } from './sampling';
 import { scoreCandidate } from './scoring';
 import type { RecommendationContext, RecommendationResult } from './types';
 
@@ -21,10 +22,10 @@ export const makeRecommendation = (
 ): RecommendationResult | undefined => {
   const eligible = applyHardFilters(candidates, context);
   const discoveryPool = preferDiscoveryIntentMatches(eligible, context.discoveryIntent);
-  const selected = weightedSample(
-    discoveryPool.map((place) => scoreCandidate(place, context, random)),
-    random,
-  );
+  const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));
+  const selected = context.discoveryIntent.normalizedQuery
+    ? weightedSample(scoredCandidates, random)
+    : diverseEmptySurpriseSample(scoredCandidates, context.recentRecommendationFamilies, random);
 
   if (!selected) return undefined;
 
@@ -32,5 +33,22 @@ export const makeRecommendation = (
     ...selected,
     reason: buildExplanation(selected),
     confidenceLabel: 'Good hunch',
+    recommendationFamily: classifyExperienceFamily(selected.place),
+  };
+};
+
+export const getEmptySurpriseDiagnostics = (
+  candidates: DiscoveryCandidate[],
+  context: RecommendationContext,
+  selected?: RecommendationResult,
+) => {
+  if (context.discoveryIntent.normalizedQuery) return undefined;
+  const eligible = applyHardFilters(candidates, context);
+  return {
+    eligibleCandidateCount: eligible.length,
+    familyCounts: countExperienceFamilies(eligible),
+    chosenFamily: selected?.recommendationFamily,
+    candidateChosen: selected?.place.providerId ?? selected?.place.id,
+    recentFamilyHistory: context.recentRecommendationFamilies ?? [],
   };
 };

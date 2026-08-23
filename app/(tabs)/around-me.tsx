@@ -15,12 +15,10 @@ import {
   AROUND_ME_MARKER_ANCHOR,
   AROUND_ME_MARKER_BOTTOM_INSET,
   AROUND_ME_MARKER_SIZE,
-  AROUND_ME_MARKER_TRACKING_MS,
   AROUND_ME_MARKER_WRAPPER_SIZE,
-  AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
+  getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
-  getMarkerIdentitiesToTrack,
   getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -28,6 +26,7 @@ import {
   toNearbyViewportRequest,
   type ViewportCacheEntry,
 } from '@/src/features/discovery/aroundMeViewport';
+import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
 import { getCandidateMapPresentation } from '@/src/features/discovery/candidateMapPresentation';
 import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryService';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
@@ -74,8 +73,6 @@ export default function AroundMeScreen() {
   const authIdentity = user?.id ?? null;
   const map = useRef<MapView>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const markerTrackingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const previousSelectedIdentity = useRef<string | undefined>(undefined);
   const generation = useRef(0);
   const cache = useRef<ViewportCacheEntry[]>([]);
   const candidatesRef = useRef<DiscoveryCandidate[]>([]);
@@ -84,23 +81,12 @@ export default function AroundMeScreen() {
   const [location, setLocation] = useState<DiscoveryLocation>();
   const [candidates, setCandidates] = useState<DiscoveryCandidate[]>([]);
   const [selectedIdentity, setSelectedIdentity] = useState<string>();
-  const [trackedMarkerIdentities, setTrackedMarkerIdentities] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string>();
   const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
   const [savingPlan, setSavingPlan] = useState(false);
 
-  const selectMarker = (nextIdentity?: string) => {
-    if (markerTrackingTimer.current) clearTimeout(markerTrackingTimer.current);
-    const identities = getMarkerIdentitiesToTrack(previousSelectedIdentity.current, nextIdentity);
-    previousSelectedIdentity.current = nextIdentity;
-    setTrackedMarkerIdentities(new Set(identities));
-    setSelectedIdentity(nextIdentity);
-    markerTrackingTimer.current = setTimeout(() => {
-      setTrackedMarkerIdentities(new Set());
-      markerTrackingTimer.current = null;
-    }, AROUND_ME_MARKER_TRACKING_MS);
-  };
+  const selectMarker = (nextIdentity?: string) => setSelectedIdentity(nextIdentity);
 
   const updateCandidates = (next: DiscoveryCandidate[]) => {
     candidatesRef.current = next;
@@ -221,7 +207,6 @@ export default function AroundMeScreen() {
 
   useEffect(() => () => {
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    if (markerTrackingTimer.current) clearTimeout(markerTrackingTimer.current);
   }, []);
 
   useEffect(() => {
@@ -280,6 +265,7 @@ export default function AroundMeScreen() {
           ref={map}
           provider={PROVIDER_GOOGLE}
           style={styles.map}
+          customMapStyle={SPONSAYS_AROUND_ME_MAP_STYLE}
           initialRegion={initialRegion}
           showsUserLocation={location?.source === 'device'}
           showsMyLocationButton={location?.source === 'device'}
@@ -292,11 +278,11 @@ export default function AroundMeScreen() {
             const selectedMarker = selectedIdentity === identity;
             return (
               <Marker
-                key={identity}
+                key={getAroundMeMarkerSnapshotKey(identity, selectedMarker)}
                 identifier={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 anchor={AROUND_ME_MARKER_ANCHOR}
-                tracksViewChanges={trackedMarkerIdentities.has(identity)}
+                tracksViewChanges={false}
                 zIndex={getAroundMeMarkerZIndex(selectedMarker)}
                 title={candidate.name}
                 description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
@@ -312,7 +298,7 @@ export default function AroundMeScreen() {
                   ]}>
                     <Ionicons
                       name={markerPresentation.icon}
-                      size={selectedMarker ? 18 : 14}
+                      size={16}
                       color={markerPresentation.family === 'activity' ? colors.coral : colors.surface}
                     />
                   </View>
@@ -426,7 +412,7 @@ const styles = StyleSheet.create({
   marker: { width: AROUND_ME_MARKER_SIZE, height: AROUND_ME_MARKER_SIZE, alignItems: 'center', justifyContent: 'center', borderRadius: AROUND_ME_MARKER_SIZE / 2, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
   coralMarker: { backgroundColor: colors.coral },
   activityMarker: { backgroundColor: colors.cream, borderColor: colors.blueDark },
-  selectedMarker: { width: AROUND_ME_SELECTED_MARKER_SIZE, height: AROUND_ME_SELECTED_MARKER_SIZE, borderRadius: AROUND_ME_SELECTED_MARKER_SIZE / 2, borderWidth: 4, borderColor: colors.charcoal, zIndex: 3, elevation: 5 },
+  selectedMarker: { borderWidth: 4, borderColor: colors.charcoal, zIndex: 3, elevation: 5 },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: 292, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },

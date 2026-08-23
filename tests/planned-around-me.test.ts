@@ -29,7 +29,7 @@ test('planned lifecycle keeps future accepted out of Memories until completion',
 });
 
 test("I'M IN mapping creates a Planned item at the selected requestedDateTime", () => {
-  const planned = buildPlannedExperience({ place: candidate, score: 1, intentMatchScore: 1, noveltyScore: 0, reason: 'Fits.', confidenceLabel: 'Strong match' }, plan.plannedFor, 'rec-1');
+  const planned = buildPlannedExperience({ place: candidate, score: 1, intentMatchScore: 1, noveltyScore: 0, reason: 'Fits.', confidenceLabel: 'Strong match', recommendationFamily: 'FOOD' }, plan.plannedFor, 'rec-1');
   assert.equal(planned.plannedFor, plan.plannedFor);
   assert.equal(planned.recommendationId, 'rec-1');
   assert.equal(planned.sourceUrl, candidate.sourceUrl);

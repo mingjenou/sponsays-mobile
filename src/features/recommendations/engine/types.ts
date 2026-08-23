@@ -4,6 +4,7 @@ import type {
   DiscoveryPartySize,
   DiscoveryTimeMode,
 } from '@/src/features/discovery/types';
+import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
 
 export interface RecommendationContext {
   discoveryIntent: DiscoveryIntent;
@@ -17,6 +18,7 @@ export interface RecommendationContext {
   partySize: DiscoveryPartySize;
   requireOpenNow?: boolean;
   rejectedPlaceIds: string[];
+  recentRecommendationFamilies?: ExperienceFamily[];
 }
 
 export interface ScoredCandidate {
@@ -29,4 +31,5 @@ export interface ScoredCandidate {
 export interface RecommendationResult extends ScoredCandidate {
   reason: string;
   confidenceLabel: 'Strong match' | 'Good hunch' | 'Wild card';
+  recommendationFamily: ExperienceFamily;
 }

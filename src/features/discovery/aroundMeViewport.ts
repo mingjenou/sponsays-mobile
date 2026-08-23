@@ -29,19 +29,18 @@ export const AROUND_ME_DEBOUNCE_MS = 800;
 export const AROUND_ME_CACHE_TTL_MS = 10 * 60_000;
 export const AROUND_ME_EVENT_HORIZON_MINUTES = DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes;
 export const MAX_AROUND_ME_VISIBLE_CANDIDATES = 40;
-export const AROUND_ME_MARKER_SIZE = 32;
-export const AROUND_ME_SELECTED_MARKER_SIZE = 40;
+export const AROUND_ME_MARKER_SIZE = 40;
+export const AROUND_ME_SELECTED_MARKER_SIZE = AROUND_ME_MARKER_SIZE;
 export const AROUND_ME_MARKER_WRAPPER_SIZE = 64;
 export const AROUND_ME_MARKER_BOTTOM_INSET = 10;
-export const AROUND_ME_MARKER_TRACKING_MS = 250;
 export const AROUND_ME_MARKER_ANCHOR = {
   x: 0.5,
   y: (AROUND_ME_MARKER_WRAPPER_SIZE - AROUND_ME_MARKER_BOTTOM_INSET) / AROUND_ME_MARKER_WRAPPER_SIZE,
 };
 export const getAroundMeMarkerAnchor = (): { x: number; y: number } => AROUND_ME_MARKER_ANCHOR;
 export const getAroundMeMarkerZIndex = (selected: boolean): number => selected ? 3 : 1;
-export const getMarkerIdentitiesToTrack = (previous?: string, next?: string): string[] =>
-  [...new Set([previous, next].filter((identity): identity is string => Boolean(identity)))];
+export const getAroundMeMarkerSnapshotKey = (identity: string, selected: boolean): string =>
+  `${identity}:${selected ? 'selected' : 'normal'}`;
 
 const viewportRadiusMeters = (viewport: MapViewport): number => {
   const latitudeRadius = Math.abs(viewport.latitudeDelta) * 111_320 / 2;

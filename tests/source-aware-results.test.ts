@@ -107,7 +107,7 @@ test('missing source hides Read more through the shared safe-source contract', a
 });
 
 test('description and source metadata persist into Planned', () => {
-  const recommendation = { place: event, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const };
+  const recommendation = { place: event, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const, recommendationFamily: 'EVENT' as const };
   const plan = buildPlannedExperience(recommendation, event.startsAt);
   assert.equal(plan.description, getCandidateDescription(event));
   assert.equal(plan.sourceUrl, event.sourceUrl);
@@ -118,7 +118,7 @@ test('description and source metadata persist into Planned', () => {
 
 test('official website destination persists through existing Planned source fields', () => {
   const officialWebsiteUrl = 'https://greentable.example/';
-  const recommendation = { place: { ...place, officialWebsiteUrl }, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const };
+  const recommendation = { place: { ...place, officialWebsiteUrl }, score: 1, intentMatchScore: 1, noveltyScore: 1, reason: 'Internal only.', confidenceLabel: 'Strong match' as const, recommendationFamily: 'CULTURE' as const };
   const plan = buildPlannedExperience(recommendation, '2030-08-31T10:00:00Z');
   assert.equal(plan.sourceUrl, officialWebsiteUrl);
   assert.equal(plan.sourceName, 'Google Maps');

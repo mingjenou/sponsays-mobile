@@ -181,7 +181,7 @@ test('a Hike request does not fall through to an unrelated high-rated restaurant
 test('persistence maps real and mock source provenance correctly', () => {
   const base = {
     id: 'recommendation-1', sessionId: 'session-1', rankPosition: 1,
-    recommendation: { place: realCandidates[0]!, score: 0.8, intentMatchScore: 1, noveltyScore: 0.5, reason: 'Fits.', confidenceLabel: 'Good hunch' as const },
+    recommendation: { place: realCandidates[0]!, score: 0.8, intentMatchScore: 1, noveltyScore: 0.5, reason: 'Fits.', confidenceLabel: 'Good hunch' as const, recommendationFamily: 'ACTIVE' as const },
   };
   const realValues = mapRecommendationPersistenceValues(base, 'user-1');
   assert.equal(realValues.source, 'google_places');
