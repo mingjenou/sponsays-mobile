@@ -5,7 +5,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   AROUND_ME_DEBOUNCE_MS,
+  AROUND_ME_MARKER_SIZE,
+  AROUND_ME_MARKER_WRAPPER_SIZE,
+  AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
+  getAroundMeMarkerAnchor,
   getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -85,6 +89,24 @@ test('marker selection opens a sourced preview without immediate navigation', as
   assert.match(screen, />Get Directions</);
   assert.match(screen, />I’M IN</);
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
+});
+
+test('selected marker has a centered unclipped wrapper without transform overflow', async () => {
+  assert.ok(AROUND_ME_MARKER_WRAPPER_SIZE > AROUND_ME_SELECTED_MARKER_SIZE);
+  assert.ok(AROUND_ME_SELECTED_MARKER_SIZE > AROUND_ME_MARKER_SIZE);
+  assert.deepEqual(getAroundMeMarkerAnchor(false), { x: 0.5, y: 0.75 });
+  assert.deepEqual(getAroundMeMarkerAnchor(true), { x: 0.5, y: 0.8125 });
+
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const wrapperStyle = screen.match(/markerWrapper: \{[^}]+\}/)?.[0] ?? '';
+  const selectedStyle = screen.match(/selectedMarker: \{[^}]+\}/)?.[0] ?? '';
+  assert.match(screen, /anchor=\{getAroundMeMarkerAnchor\(selectedMarker\)\}/);
+  assert.match(screen, /collapsable=\{false\} style=\{styles\.markerWrapper\}/);
+  assert.match(wrapperStyle, /alignItems: 'center'/);
+  assert.match(wrapperStyle, /justifyContent: 'center'/);
+  assert.match(wrapperStyle, /overflow: 'visible'/);
+  assert.match(selectedStyle, /AROUND_ME_SELECTED_MARKER_SIZE/);
+  assert.doesNotMatch(selectedStyle, /transform|overflow: 'hidden'/);
 });
 
 test('place planning requires an explicit time choice while events retain verified time', async () => {

@@ -12,7 +12,11 @@ import { discoverNearbyPlaces } from '@/src/features/discovery/aroundMeService';
 import {
   AROUND_ME_DEBOUNCE_MS,
   AROUND_ME_EVENT_HORIZON_MINUTES,
+  AROUND_ME_MARKER_SIZE,
+  AROUND_ME_MARKER_WRAPPER_SIZE,
+  AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
+  getAroundMeMarkerAnchor,
   getMapPlanTimeOptions,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -232,22 +236,26 @@ export default function AroundMeScreen() {
                 key={identityFor(candidate)}
                 identifier={identityFor(candidate)}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
+                anchor={getAroundMeMarkerAnchor(selectedMarker)}
+                zIndex={selectedMarker ? 2 : 1}
                 title={candidate.name}
                 description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 onPress={() => setSelectedIdentity(identityFor(candidate))}
               >
-                <View style={[
-                  styles.marker,
-                  markerClass === 'event' && styles.eventMarker,
-                  markerClass === 'activity' && styles.activityMarker,
-                  selectedMarker && styles.selectedMarker,
-                ]}>
-                  <Ionicons
-                    name={markerClass === 'event' ? 'calendar' : markerClass === 'activity' ? 'sparkles' : 'location'}
-                    size={14}
-                    color={markerClass === 'activity' ? colors.coral : colors.surface}
-                  />
+                <View collapsable={false} style={styles.markerWrapper}>
+                  <View style={[
+                    styles.marker,
+                    markerClass === 'event' && styles.eventMarker,
+                    markerClass === 'activity' && styles.activityMarker,
+                    selectedMarker && styles.selectedMarker,
+                  ]}>
+                    <Ionicons
+                      name={markerClass === 'event' ? 'calendar' : markerClass === 'activity' ? 'sparkles' : 'location'}
+                      size={14}
+                      color={markerClass === 'activity' ? colors.coral : colors.surface}
+                    />
+                  </View>
                 </View>
               </Marker>
             );
@@ -352,10 +360,11 @@ const styles = StyleSheet.create({
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
   retry: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
-  marker: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
+  markerWrapper: { width: AROUND_ME_MARKER_WRAPPER_SIZE, height: AROUND_ME_MARKER_WRAPPER_SIZE, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+  marker: { width: AROUND_ME_MARKER_SIZE, height: AROUND_ME_MARKER_SIZE, alignItems: 'center', justifyContent: 'center', borderRadius: AROUND_ME_MARKER_SIZE / 2, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
   eventMarker: { backgroundColor: colors.coral },
   activityMarker: { backgroundColor: colors.cream, borderColor: colors.blueDark },
-  selectedMarker: { transform: [{ scale: 1.18 }], borderColor: colors.charcoal },
+  selectedMarker: { width: AROUND_ME_SELECTED_MARKER_SIZE, height: AROUND_ME_SELECTED_MARKER_SIZE, borderRadius: AROUND_ME_SELECTED_MARKER_SIZE / 2, borderColor: colors.charcoal, zIndex: 2, elevation: 4 },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: 232, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 206, maxHeight: 240, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },

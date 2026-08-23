@@ -26,6 +26,15 @@ export const AROUND_ME_DEBOUNCE_MS = 800;
 export const AROUND_ME_CACHE_TTL_MS = 10 * 60_000;
 export const AROUND_ME_EVENT_HORIZON_MINUTES = 3 * 24 * 60;
 export const MAX_AROUND_ME_VISIBLE_CANDIDATES = 40;
+export const AROUND_ME_MARKER_SIZE = 32;
+export const AROUND_ME_SELECTED_MARKER_SIZE = 40;
+export const AROUND_ME_MARKER_WRAPPER_SIZE = 64;
+export const getAroundMeMarkerAnchor = (selected: boolean): { x: number; y: number } => ({
+  x: 0.5,
+  y: (AROUND_ME_MARKER_WRAPPER_SIZE +
+    (selected ? AROUND_ME_SELECTED_MARKER_SIZE : AROUND_ME_MARKER_SIZE)) /
+    2 / AROUND_ME_MARKER_WRAPPER_SIZE,
+});
 
 const viewportRadiusMeters = (viewport: MapViewport): number => {
   const latitudeRadius = Math.abs(viewport.latitudeDelta) * 111_320 / 2;
