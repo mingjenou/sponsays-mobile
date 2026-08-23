@@ -5,7 +5,13 @@ interface DiscoveryCacheKeyInput {
   query: string;
   filters: DiscoveryFilters;
   radiusKm: number;
-  location?: { latitude: number; longitude: number } | null;
+  location?: {
+    latitude: number;
+    longitude: number;
+    label?: string;
+    source?: string;
+    timeZone?: string;
+  } | null;
 }
 
 export const buildDiscoveryCacheKey = ({
@@ -33,4 +39,7 @@ export const buildDiscoveryCacheKey = ({
   radiusKm,
   latitude: location ? Number(location.latitude.toFixed(5)) : null,
   longitude: location ? Number(location.longitude.toFixed(5)) : null,
+  searchLocationLabel: location?.label ?? null,
+  searchCenterSource: location?.source ?? null,
+  searchCenterTimeZone: location?.timeZone ?? null,
 });

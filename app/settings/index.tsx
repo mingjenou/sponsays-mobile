@@ -170,7 +170,7 @@ export default function SettingsScreen() {
           <Field
             label="HOME CITY"
             onChangeText={(homeCity) => setSettings((current) => ({ ...current, homeCity }))}
-            placeholder="Adelaide"
+            placeholder="Your city"
             value={settings.homeCity}
           />
         </SettingsSection>

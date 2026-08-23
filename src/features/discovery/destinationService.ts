@@ -1,6 +1,7 @@
 import { supabase } from '@/src/services/supabase/client';
 import { withRequestTimeout } from '@/src/services/supabase/service';
 import type { DestinationSuggestion, DiscoveryLocationSelection } from './types';
+import { isValidGlobalCoordinates } from './destination';
 import { isValidIanaTimeZone } from './zonedWhen';
 
 export const MAX_DESTINATION_QUERY_LENGTH = 80;
@@ -46,9 +47,10 @@ export const resolveDestination = async (
     const destination = (data as { destination?: unknown }).destination;
     if (!destination || typeof destination !== 'object') return undefined;
     const value = destination as Partial<Extract<DiscoveryLocationSelection, { mode: 'destination' }>>;
-    if (value.mode !== 'destination' || typeof value.label !== 'string' ||
-      typeof value.placeId !== 'string' || !isValidIanaTimeZone(value.timeZone) ||
-      !Number.isFinite(value.latitude) || !Number.isFinite(value.longitude)) return undefined;
+    if (value.mode !== 'destination' || typeof value.label !== 'string' || !value.label.trim() ||
+      typeof value.placeId !== 'string' || !value.placeId.trim() || !isValidIanaTimeZone(value.timeZone) ||
+      typeof value.latitude !== 'number' || typeof value.longitude !== 'number' ||
+      !isValidGlobalCoordinates(value.latitude, value.longitude)) return undefined;
     return value as Extract<DiscoveryLocationSelection, { mode: 'destination' }>;
   } catch { return undefined; }
 };

@@ -38,10 +38,15 @@ import {
 } from '@/src/features/discovery/sourceStrategy';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
 import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZoneResolution';
-import { getDiscoverySearchCenter } from '@/src/features/discovery/destination';
+import {
+  getIdleDiscoveryLocationLabel,
+  resolveDiscoverySearchContext,
+  type DiscoverySearchContext,
+} from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
-import { getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
+import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryCacheKey } from '@/src/features/discovery/cacheKey';
+import { buildDiscoveryProviderRequests } from '@/src/features/discovery/providerRequests';
 import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
 import {
   createWhatsOnNowTrace,
@@ -121,6 +126,8 @@ export default function DoScreen() {
   const authIdentity = user?.id ?? null;
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<DiscoveryFilters>(() => createDefaultDiscoveryFilters());
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [status, setStatus] = useState<DecisionStatus>('idle');
   const [recommendation, setRecommendation] = useState<RecommendationResult>();
@@ -133,7 +140,7 @@ export default function DoScreen() {
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
-  const discoveryLocation = useRef<DiscoveryLocation | null>(null);
+  const discoverySearchContext = useRef<DiscoverySearchContext | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
@@ -149,7 +156,7 @@ export default function DoScreen() {
     decisionTimer.current = null;
     candidatePool.current = reset.candidatePool;
     candidatePoolKey.current = reset.candidatePoolKey;
-    discoveryLocation.current = reset.discoveryLocation;
+    discoverySearchContext.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
     recommendationHistory.current = [];
@@ -160,7 +167,7 @@ export default function DoScreen() {
     providerHealth.current = reset.providerHealth;
     setRecommendation(reset.recommendation);
     setStatus(reset.status);
-    setLocationLabel(reset.locationLabel);
+    setLocationLabel(getIdleDiscoveryLocationLabel(filtersRef.current.location, Boolean(authIdentity)));
   }, [authIdentity]);
 
   useEffect(
@@ -199,12 +206,12 @@ export default function DoScreen() {
     };
   };
 
-  const invalidateDiscoverySession = () => {
+  const invalidateDiscoverySession = (locationSelection = filters.location) => {
     if (decisionTimer.current) clearTimeout(decisionTimer.current);
     decisionTimer.current = null;
     candidatePool.current = null;
     candidatePoolKey.current = null;
-    discoveryLocation.current = null;
+    discoverySearchContext.current = null;
     persistenceSession.current = null;
     currentRecommendationId.current = null;
     recommendationHistory.current = [];
@@ -214,7 +221,7 @@ export default function DoScreen() {
     providerHealth.current = 'HEALTHY';
     setRecommendation(undefined);
     setStatus('idle');
-    setLocationLabel(filters.location.mode === 'destination' ? filters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
+    setLocationLabel(getIdleDiscoveryLocationLabel(locationSelection, Boolean(user)));
   };
 
   const enqueuePersistence = (operation: () => Promise<unknown>): Promise<void> => {
@@ -244,14 +251,14 @@ export default function DoScreen() {
       query,
       filters: activeFilters,
       radiusKm: searchRadiusKm,
-      location: discoveryLocation.current,
+      location: discoverySearchContext.current,
     });
     let effectiveRejections = rejections;
     let effectiveRankPosition = rankPosition;
     if (candidatePool.current && candidatePoolKey.current !== expectedCacheKey) {
       candidatePool.current = null;
       candidatePoolKey.current = null;
-      discoveryLocation.current = null;
+      discoverySearchContext.current = null;
       persistenceSession.current = null;
       currentRecommendationId.current = null;
       recommendationHistory.current = [];
@@ -263,15 +270,23 @@ export default function DoScreen() {
     }
     if (activeFilters !== filters) setFilters(activeFilters);
     let recommendationContext = buildContext(effectiveRejections, activeFilters, searchRadiusKm);
+    let activeSearchContext = discoverySearchContext.current;
     const recordDiscoveryTrace = (
       rawCandidates: readonly DiscoveryCandidate[],
       eligibleCount: number,
       health: 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE',
     ) => {
       const analytics = getDiscoveryAnalyticsDimensions(activeFilters.timeMode, query);
+      const locationTrace = {
+        locationMode: activeSearchContext?.mode ?? activeFilters.location.mode,
+        searchLocationLabel: activeSearchContext?.label ?? activeFilters.location.label,
+        searchTimeZone: activeSearchContext?.timeZone ?? activeFilters.location.timeZone,
+        searchCenterSource: activeSearchContext?.source ?? activeFilters.location.mode,
+      };
       const trace: Record<string, unknown> = activeFilters.timeMode === 'NOW'
         ? {
             ...createWhatsOnNowTrace(rawCandidates, query, discoveryNow),
+            ...locationTrace,
             resolvedTimeZone: activeFilters.location.timeZone,
             providerHealth: health,
           }
@@ -279,6 +294,7 @@ export default function DoScreen() {
             timeMode: 'FUTURE',
             intentMode: analytics.discovery_intent_mode,
             ...analytics,
+            ...locationTrace,
             resolvedTimeZone: activeFilters.location.timeZone,
             providerHealth: health,
             rawCandidateCount: rawCandidates.length,
@@ -295,27 +311,38 @@ export default function DoScreen() {
     let candidates = candidatePool.current;
     if (!candidates) {
       lastDiscoveryTrace.current = undefined;
-      if (getDiscoveryProviderMode(decisionAuthIdentity) === 'live') {
-        const currentLocation = activeFilters.location.mode === 'destination'
-          ? { latitude: 0, longitude: 0, source: 'device' as const, label: 'Unused current location' }
-          : await getDiscoveryLocation();
-        const location = getDiscoverySearchCenter(activeFilters.location, currentLocation);
+      const providerMode = getDiscoveryProviderMode(decisionAuthIdentity);
+      if (providerMode === 'demo' && activeFilters.location.mode === 'destination') {
+        setProviderMessage(`${activeFilters.location.label.split(',')[0]} discovery needs a signed-in live session. Adelaide Demo was not substituted.`);
+        setStatus('provider-error');
+        return;
+      }
+      if (providerMode === 'live') {
+        const location = await resolveDiscoverySearchContext(activeFilters.location, {
+          getCurrentLocation: getDiscoveryLocation,
+          resolveCurrentTimeZone: async (current) => (
+            await resolveCurrentLocationTimeZone(
+              current.latitude,
+              current.longitude,
+              { resolveServerTimeZone: resolveLocationTimeZone },
+            )
+          )?.timeZone,
+        });
         if (authChanged()) return;
-        discoveryLocation.current = location;
-        setLocationLabel(activeFilters.location.mode === 'destination' ? activeFilters.location.label.split(',')[0]! : location.label);
+        if (!location) {
+          setProviderMessage(activeFilters.location.mode === 'destination'
+            ? "We couldn't confirm that destination. Choose another result."
+            : "We couldn't confirm your local time. Try again.");
+          setStatus('provider-error');
+          return;
+        }
+        activeSearchContext = location;
+        discoverySearchContext.current = location;
+        setLocationLabel(location.source === 'labelled_demo_fallback'
+          ? 'Adelaide · Demo fallback'
+          : getIdleDiscoveryLocationLabel(activeFilters.location, true));
         if (activeFilters.location.mode === 'current') {
-          const timeZoneResolution = await resolveCurrentLocationTimeZone(
-            location.latitude,
-            location.longitude,
-            { resolveServerTimeZone: resolveLocationTimeZone },
-          );
-          if (authChanged()) return;
-          if (!timeZoneResolution) {
-            setProviderMessage("We couldn't confirm your local time. Try again.");
-            setStatus('provider-error');
-            return;
-          }
-          const { timeZone } = timeZoneResolution;
+          const { timeZone } = location;
           try {
             const localizedFilters: DiscoveryFilters = {
               ...activeFilters,
@@ -339,41 +366,23 @@ export default function DoScreen() {
             return;
           }
         }
+        const providerRequests = buildDiscoveryProviderRequests({
+          searchContext: location,
+          query,
+          filters: activeFilters,
+          radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+          maxCandidates: DISCOVERY_CANDIDATE_COUNT,
+          availabilityMinutes: recommendationContext.availableMinutes ?? 360,
+          nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+        });
         const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
         const placePromise = placeDiscoveryStrategy === 'broad_nearby'
-          ? discoverNearbyPlaces({
-              latitude: location.latitude,
-              longitude: location.longitude,
-              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
-              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-              requireConfirmedOpenNow: activeFilters.timeMode === 'NOW',
-            })
-          : discoverRealPlaces({
-              query,
-              latitude: location.latitude,
-              longitude: location.longitude,
-              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
-              requestedDateTime: activeFilters.requestedDateTime,
-              timeMode: activeFilters.timeMode,
-              budget: activeFilters.budget,
-              partySize: activeFilters.partySize,
-              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-            });
+          ? discoverNearbyPlaces(providerRequests.nearby)
+          : discoverRealPlaces(providerRequests.places);
         const sourceStrategy = getDiscoverySourceStrategy(query);
         const includesEvents = sourceStrategy === 'events_and_places';
         const eventPromise = includesEvents
-          ? discoverRealEvents({
-              query,
-              latitude: location.latitude,
-              longitude: location.longitude,
-              radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
-              requestedDateTime: activeFilters.requestedDateTime,
-              availabilityMinutes: recommendationContext.availableMinutes ?? 360,
-              destinationTimeZone: activeFilters.location.timeZone,
-              timeMode: activeFilters.timeMode,
-              nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-              maxCandidates: DISCOVERY_CANDIDATE_COUNT,
-            })
+          ? discoverRealEvents(providerRequests.events)
           : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
         const [places, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
@@ -395,11 +404,20 @@ export default function DoScreen() {
             : 'No open places or current events fit right now.');
         } else if (activeFilters.location.mode === 'destination') {
           candidates = [];
-          setProviderMessage(places.message ?? ('message' in events ? events.message : undefined) ?? 'No eligible places or events matched that destination and time.');
+          const destinationName = location.label.split(',')[0] ?? location.label;
+          setProviderMessage(`${destinationName}: ${places.message ?? ('message' in events ? events.message : undefined) ?? 'No eligible places or events matched that destination and time.'}`);
         } else if (providerHealth.current === 'UNAVAILABLE') {
           candidates = activeFilters.timeMode === 'NOW'
             ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
             : ADELAIDE_PLACES;
+          activeSearchContext = {
+            mode: 'current',
+            ...ADELAIDE_FALLBACK_LOCATION,
+            label: 'Adelaide · Demo fallback',
+            timeZone: 'Australia/Adelaide',
+            source: 'labelled_demo_fallback',
+          };
+          discoverySearchContext.current = activeSearchContext;
           setLocationLabel('Adelaide · Demo fallback');
           setProviderMessage(`${places.message ?? 'Live discovery is unavailable.'} Using Adelaide demo ideas instead.`);
         } else {
@@ -407,6 +425,14 @@ export default function DoScreen() {
           setProviderMessage(places.message ?? ('message' in events ? events.message : undefined));
         }
       } else {
+        activeSearchContext = {
+          mode: 'current',
+          ...ADELAIDE_FALLBACK_LOCATION,
+          label: 'Adelaide · Demo',
+          timeZone: 'Australia/Adelaide',
+          source: 'labelled_demo_fallback',
+        };
+        discoverySearchContext.current = activeSearchContext;
         candidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
           : ADELAIDE_PLACES;
@@ -421,25 +447,27 @@ export default function DoScreen() {
         query,
         filters: activeFilters,
         radiusKm: recommendationContext.maximumDistanceKm,
-        location: discoveryLocation.current,
+        location: discoverySearchContext.current,
       });
     }
 
-    const sessionFields = mapDiscoveryFiltersToSessionFields(activeFilters, recommendationContext.maximumDistanceKm);
+    const sessionFields = mapDiscoveryFiltersToSessionFields(
+      activeFilters,
+      recommendationContext.maximumDistanceKm,
+      discoverySearchContext.current,
+    );
     let session = persistenceSession.current;
     if (user && !session) {
       session = { id: createPersistenceId(), writable: true };
       persistenceSession.current = session;
       const capturedSession = session;
-      const location = discoveryLocation.current;
+      const location = discoverySearchContext.current;
       enqueuePersistence(async () => {
         const result = await createRecommendationSession({
           id: capturedSession.id,
           latitude: location?.latitude ?? null,
           longitude: location?.longitude ?? null,
           ...sessionFields,
-          searchLatitude: location?.latitude ?? null,
-          searchLongitude: location?.longitude ?? null,
           spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
         });
         if (result.error || !result.authenticated) capturedSession.writable = false;
@@ -448,7 +476,8 @@ export default function DoScreen() {
 
     decisionTimer.current = setTimeout(() => {
       if (authChanged()) return;
-      const next = makeRecommendation(candidates ?? ADELAIDE_PLACES, recommendationContext);
+      const activeCandidates = candidates ?? [];
+      const next = makeRecommendation(activeCandidates, recommendationContext);
       setRecommendation(next);
       setStatus(next
         ? 'result'
@@ -458,9 +487,9 @@ export default function DoScreen() {
       if (next) {
         const rawCandidateCount = typeof lastDiscoveryTrace.current?.rawCandidateCount === 'number'
           ? lastDiscoveryTrace.current.rawCandidateCount
-          : (candidates ?? ADELAIDE_PLACES).length;
+          : activeCandidates.length;
         const diversityTrace = getEmptySurpriseDiagnostics(
-          candidates ?? ADELAIDE_PLACES,
+          activeCandidates,
           recommendationContext,
           next,
           Math.max(0, effectiveRankPosition - 1),
@@ -559,10 +588,10 @@ export default function DoScreen() {
     recommendationHistory.current = [];
     candidatePool.current = null;
     candidatePoolKey.current = null;
-    discoveryLocation.current = null;
+    discoverySearchContext.current = null;
     setProviderMessage(undefined);
     providerHealth.current = 'HEALTHY';
-    setLocationLabel(filters.location.mode === 'destination' ? filters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
+    setLocationLabel(getIdleDiscoveryLocationLabel(filters.location, Boolean(user)));
   };
 
   if (status !== 'idle') {
@@ -705,8 +734,7 @@ export default function DoScreen() {
         visible={filtersVisible}
         onApply={(nextFilters) => {
           setFilters(nextFilters);
-          setLocationLabel(nextFilters.location.mode === 'destination' ? nextFilters.location.label.split(',')[0]! : user ? 'Location used when you SponSay' : 'Adelaide · Demo');
-          invalidateDiscoverySession();
+          invalidateDiscoverySession(nextFilters.location);
           setFiltersVisible(false);
         }}
         onClose={() => setFiltersVisible(false)}

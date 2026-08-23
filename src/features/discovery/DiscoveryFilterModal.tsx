@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
@@ -18,6 +18,7 @@ import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicke
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
+import { validateDestinationApply } from './destinationSelection';
 import type { DiscoveryFilters } from './types';
 import { createTimeOptions } from './when';
 import {
@@ -47,7 +48,9 @@ export function DiscoveryFilterModal({
   const [destinationQuery, setDestinationQuery] = useState('');
   const [destinationOpen, setDestinationOpen] = useState(false);
   const [destinationBusy, setDestinationBusy] = useState(false);
+  const [destinationRequiresSelection, setDestinationRequiresSelection] = useState(false);
   const [destinationMessage, setDestinationMessage] = useState<string>();
+  const destinationResolutionId = useRef(0);
   const [suggestions, setSuggestions] = useState<Awaited<ReturnType<typeof searchDestinations>>>([]);
   const dateOptions = useMemo(
     () => createZonedDateOptions(draft.location.timeZone, optionAnchor),
@@ -61,12 +64,18 @@ export function DiscoveryFilterModal({
       const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
       setDraft({ ...filters, requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
       setOptionAnchor(now);
+      destinationResolutionId.current += 1;
       setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
+      setDestinationBusy(false); setDestinationRequiresSelection(false);
     }
   }, [filters, visible]);
 
   useEffect(() => {
-    if (!destinationOpen || destinationQuery.trim().length < 2) { setSuggestions([]); return; }
+    if (!destinationOpen || destinationQuery.trim().length < 2) {
+      setSuggestions([]);
+      setDestinationBusy(false);
+      return;
+    }
     let active = true;
     const timer = setTimeout(() => {
       setDestinationBusy(true); setDestinationMessage(undefined);
@@ -128,18 +137,46 @@ export function DiscoveryFilterModal({
           })();
       setDraft((current) => ({ ...current, location, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
       setDestinationOpen(false); setDestinationQuery(''); setSuggestions([]); setDestinationMessage(undefined);
+      setDestinationBusy(false); setDestinationRequiresSelection(false);
     } catch (error) { setDestinationMessage(error instanceof Error ? error.message : 'Choose another destination time.'); }
   };
 
   const chooseDestination = async (placeId: string) => {
+    const resolutionId = destinationResolutionId.current + 1;
+    destinationResolutionId.current = resolutionId;
     setDestinationBusy(true); setDestinationMessage(undefined);
     const destination = await resolveDestination(placeId);
+    if (destinationResolutionId.current !== resolutionId) return;
     setDestinationBusy(false);
-    if (!destination) { setDestinationMessage('I could not safely resolve that city and timezone. Try another destination.'); return; }
+    if (!destination) { setDestinationMessage("We couldn't confirm that destination. Choose another result."); return; }
     setLocation(destination);
   };
 
+  const changeDestinationQuery = (value: string) => {
+    destinationResolutionId.current += 1;
+    setDestinationQuery(value);
+    setDestinationBusy(false);
+    setDestinationRequiresSelection(Boolean(value.trim()));
+    setDestinationMessage(undefined);
+    setSuggestions([]);
+  };
+
+  const chooseCurrentLocation = () => {
+    destinationResolutionId.current += 1;
+    setDestinationRequiresSelection(false);
+    setLocation({ mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() });
+  };
+
   const applyDraft = () => {
+    const destinationError = validateDestinationApply({
+      destinationBusy,
+      destinationQuery,
+      destinationRequiresSelection,
+    });
+    if (destinationError) {
+      setDestinationMessage(destinationError);
+      return;
+    }
     try {
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, draft.location.timeZone);
       onApply({ ...draft, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime });
@@ -199,12 +236,12 @@ export function DiscoveryFilterModal({
           </FilterGroup>
 
           <FilterGroup label="WHERE">
-            <Pressable accessibilityRole="button" onPress={() => setLocation({ mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() })} style={[styles.whereOption, draft.location.mode === 'current' && styles.whereOptionSelected]}>
+            <Pressable accessibilityRole="button" onPress={chooseCurrentLocation} style={[styles.whereOption, draft.location.mode === 'current' && !destinationRequiresSelection && styles.whereOptionSelected]}>
               <Ionicons name="navigate-outline" size={18} color={colors.blueDark} />
               <Text style={styles.whereText}>Current location</Text>
-              {draft.location.mode === 'current' ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
+              {draft.location.mode === 'current' && !destinationRequiresSelection ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
             </Pressable>
-            {draft.location.mode === 'destination' ? (
+            {draft.location.mode === 'destination' && !destinationRequiresSelection ? (
               <Pressable accessibilityRole="button" onPress={() => setDestinationOpen(true)} style={[styles.whereOption, styles.whereOptionSelected]}>
                 <Ionicons name="airplane-outline" size={18} color={colors.blueDark} />
                 <View style={styles.whereCopy}><Text style={styles.whereText}>{draft.location.label}</Text><Text style={styles.whereMeta}>{draft.location.timeZone}</Text></View>
@@ -216,7 +253,7 @@ export function DiscoveryFilterModal({
             </Pressable>
             {destinationOpen ? (
               <View style={styles.destinationSearch}>
-                <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={setDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationQuery} />
+                <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={changeDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationQuery} />
                 {destinationBusy ? <ActivityIndicator color={colors.blueDark} /> : null}
                 {suggestions.map((item) => (
                   <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void chooseDestination(item.placeId)} style={styles.suggestion}>
@@ -261,7 +298,7 @@ export function DiscoveryFilterModal({
         </ScrollView>
 
         <View style={styles.actions}>
-          <PrimaryButton label="APPLY" onPress={applyDraft} />
+          <PrimaryButton label="APPLY" loading={destinationBusy} onPress={applyDraft} />
           <TextButton label="Cancel" onPress={onClose} />
         </View>
       </SafeAreaView>

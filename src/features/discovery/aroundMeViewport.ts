@@ -22,6 +22,7 @@ export interface MapViewport {
 export interface ViewportCacheEntry {
   viewport: MapViewport;
   candidates: DiscoveryCandidate[];
+  timeZone?: string;
   loadedAt: number;
 }
 

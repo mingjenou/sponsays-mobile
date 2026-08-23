@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildDiscoveryCacheKey } from '../src/features/discovery/cacheKey';
-import { getDiscoverySearchCenter } from '../src/features/discovery/destination';
+import { resolveDiscoverySearchContext } from '../src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '../src/features/discovery/deduplication';
 import { createDiscoveryIntent } from '../src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
@@ -38,11 +38,18 @@ const payload = {
   }] },
 };
 
-test('current and destination modes choose the correct search center', () => {
+test('current and destination modes choose the correct search center', async () => {
   const current = { latitude: -34.9285, longitude: 138.6007, label: 'Current location', source: 'device' as const };
-  assert.equal(getDiscoverySearchCenter({ mode: 'current', label: 'Current location', timeZone: 'Australia/Adelaide' }, current), current);
-  const london = getDiscoverySearchCenter({ mode: 'destination', label: 'London, UK', latitude: 51.5074, longitude: -0.1278, placeId: 'london', timeZone: 'Europe/London' }, current);
-  assert.deepEqual([london.latitude, london.longitude, london.source], [51.5074, -0.1278, 'destination']);
+  const dependencies = {
+    getCurrentLocation: async () => current,
+    resolveCurrentTimeZone: async () => 'Australia/Adelaide',
+  };
+  assert.deepEqual(
+    await resolveDiscoverySearchContext({ mode: 'current', label: 'Current location', timeZone: 'Australia/Adelaide' }, dependencies),
+    { mode: 'current', ...current, timeZone: 'Australia/Adelaide' },
+  );
+  const london = await resolveDiscoverySearchContext({ mode: 'destination', label: 'London, UK', latitude: 51.5074, longitude: -0.1278, placeId: 'london', timeZone: 'Europe/London' }, dependencies);
+  assert.deepEqual([london?.latitude, london?.longitude, london?.source], [51.5074, -0.1278, 'destination']);
 });
 
 test('destination local time resolves in its timezone rather than the device timezone', () => {

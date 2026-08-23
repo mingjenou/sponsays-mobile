@@ -32,6 +32,11 @@ import { discoverRealEvents } from '@/src/features/discovery/eventDiscoveryServi
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
 import {
+  createMapViewportSearchContext,
+  selectMapViewportTimeZone,
+} from '@/src/features/discovery/destination';
+import { distanceInKm } from '@/src/features/discovery/googlePlaces';
+import {
   createZonedDateOptions,
   getDeviceTimeZone,
   getNearestFutureSelection,
@@ -92,6 +97,8 @@ export default function AroundMeScreen() {
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
   const generation = useRef(0);
+  const viewportRequestGeneration = useRef(0);
+  const deviceTimeZone = useRef(getDeviceTimeZone());
   const cache = useRef<ViewportCacheEntry[]>([]);
   const candidatesRef = useRef<DiscoveryCandidate[]>([]);
   const lastLoadedViewport = useRef<Region | undefined>(undefined);
@@ -103,7 +110,7 @@ export default function AroundMeScreen() {
   const [message, setMessage] = useState<string>();
   const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
   const [planningSelection, setPlanningSelection] = useState<PlanningWheelSelection>(() => createPlanningWheelSelection(getDeviceTimeZone()));
-  const [locationTimeZone, setLocationTimeZone] = useState(() => getDeviceTimeZone());
+  const [locationTimeZone, setLocationTimeZone] = useState<string | undefined>(() => getDeviceTimeZone());
   const [planningTimeZone, setPlanningTimeZone] = useState(() => getDeviceTimeZone());
   const [planningAnchor, setPlanningAnchor] = useState(() => new Date());
   const [planningMessage, setPlanningMessage] = useState<string>();
@@ -127,10 +134,15 @@ export default function AroundMeScreen() {
     token = generation.current,
   ) => {
     if (getAroundMeProviderMode(authIdentity) === 'demo') return;
+    const requestGeneration = viewportRequestGeneration.current + 1;
+    viewportRequestGeneration.current = requestGeneration;
+    const requestIsStale = () => token !== generation.current ||
+      requestGeneration !== viewportRequestGeneration.current;
     const cached = force ? undefined : findReusableViewport(cache.current, viewport);
     if (cached) {
-      if (token !== generation.current) return;
+      if (requestIsStale()) return;
       updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates));
+      setLocationTimeZone(cached.timeZone);
       lastLoadedViewport.current = cached.viewport;
       setLoading(false);
       return;
@@ -144,23 +156,46 @@ export default function AroundMeScreen() {
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
     const requestedDateTime = requestedAt.toISOString();
-    const resolvedTimeZone = getDeviceTimeZone();
-    const [places, events] = await Promise.all([
-      discoverNearbyPlaces(nearbyRequest),
-      discoverRealEvents({
-        query: '',
-        latitude: viewport.latitude,
-        longitude: viewport.longitude,
-        radiusMeters: nearbyRequest.radiusMeters!,
-        requestedDateTime,
-        availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
-        destinationTimeZone: resolvedTimeZone,
-        timeMode: 'NOW',
-        nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-        maxCandidates: 10,
-      }),
-    ]);
-    if (token !== generation.current) return;
+    const placesPromise = discoverNearbyPlaces(nearbyRequest);
+    const serverTimeZone = await resolveLocationTimeZone(viewport.latitude, viewport.longitude);
+    if (requestIsStale()) return;
+    const matchesRequestedCenter = requestedLocation
+      ? distanceInKm(
+          viewport.latitude,
+          viewport.longitude,
+          requestedLocation.latitude,
+          requestedLocation.longitude,
+        ) <= 1
+      : false;
+    const matchesPhysicalCenter = requestedLocation?.source === 'device' && matchesRequestedCenter;
+    const resolvedTimeZone = selectMapViewportTimeZone({
+      serverTimeZone,
+      matchesPhysicalCenter,
+      deviceTimeZone: deviceTimeZone.current,
+      labelledFallbackTimeZone: requestedLocation?.source === 'adelaide_fallback' && matchesRequestedCenter
+        ? 'Australia/Adelaide'
+        : undefined,
+    });
+    const searchContext = resolvedTimeZone
+      ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
+      : undefined;
+    setLocationTimeZone(searchContext?.timeZone);
+    const eventsPromise = searchContext
+      ? discoverRealEvents({
+          query: '',
+          latitude: searchContext.latitude,
+          longitude: searchContext.longitude,
+          radiusMeters: nearbyRequest.radiusMeters!,
+          requestedDateTime,
+          availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+          destinationTimeZone: searchContext.timeZone,
+          timeMode: 'NOW',
+          nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+          maxCandidates: 10,
+        })
+      : Promise.resolve({ candidates: [], health: 'UNAVAILABLE' as const, message: "Couldn't confirm the map's local time." });
+    const [places, events] = await Promise.all([placesPromise, eventsPromise]);
+    if (requestIsStale()) return;
 
     const rawCandidates = [...places.candidates, ...events.candidates];
     const refreshedAt = new Date();
@@ -174,13 +209,17 @@ export default function AroundMeScreen() {
       console.info(`[SponSays discovery] ${JSON.stringify({
         ...createWhatsOnNowTrace(rawCandidates, '', refreshedAt),
         resolvedTimeZone,
+        locationMode: 'map_viewport',
+        searchLocationLabel: 'Map viewport',
+        searchTimeZone: resolvedTimeZone,
+        searchCenterSource: 'map_viewport',
         providerHealth,
       })}`);
     }
     if (incoming.length) {
       const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
       updateCandidates(merged);
-      cache.current = [{ viewport, candidates: incoming, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
+      cache.current = [{ viewport, candidates: incoming, timeZone: searchContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
       lastLoadedViewport.current = viewport;
       if (places.health !== 'HEALTHY' || events.health !== 'HEALTHY') setMessage('Some nearby discoveries could not be refreshed.');
     } else if (providerHealth === 'HEALTHY') {
@@ -196,6 +235,7 @@ export default function AroundMeScreen() {
 
   useEffect(() => {
     generation.current += 1;
+    viewportRequestGeneration.current += 1;
     const token = generation.current;
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
     cache.current = [];
@@ -323,6 +363,10 @@ export default function AroundMeScreen() {
     const nextTimeZone = isEventCandidate(selected) && selected.timeZone
       ? selected.timeZone
       : locationTimeZone;
+    if (!nextTimeZone) {
+      setMessage("Couldn't confirm the map's local time. Try this area again.");
+      return;
+    }
     const now = new Date();
     setPlanningAnchor(now);
     setPlanningTimeZone(nextTimeZone);
@@ -333,9 +377,13 @@ export default function AroundMeScreen() {
     setPlanningCandidate(selected);
   };
 
+  const viewingPhysicalLocation = location
+    ? distanceInKm(region.latitude, region.longitude, location.latitude, location.longitude) <= 1
+    : false;
   const locationLabel = !authIdentity
     ? 'ADELAIDE DEMO'
-    : location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE FALLBACK';
+    : !viewingPhysicalLocation ? 'MAP AREA'
+      : location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE DEMO FALLBACK';
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
 
   return (

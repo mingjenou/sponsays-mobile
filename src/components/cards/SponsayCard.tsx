@@ -35,7 +35,7 @@ export function SponsayCard({
           <View style={styles.categoryPill}>
             <Text style={styles.categoryPillText}>{place.category}</Text>
           </View>
-          <Text style={styles.artworkMark}>A little Adelaide moment.</Text>
+          <Text style={styles.artworkMark}>A little SponSays moment.</Text>
         </View>
       </View>
 

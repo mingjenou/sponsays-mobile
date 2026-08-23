@@ -51,7 +51,7 @@ test('Around Me is map-first with no search, category controls, or Search this a
 
 test('authenticated map load combines places and events while demo mode stays local', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /Promise\.all\(\[[\s\S]*discoverNearbyPlaces[\s\S]*discoverRealEvents/);
+  assert.match(screen, /placesPromise = discoverNearbyPlaces[\s\S]*eventsPromise = searchContext[\s\S]*discoverRealEvents[\s\S]*Promise\.all\(\[placesPromise, eventsPromise\]\)/);
   assert.match(screen, /if \(!authIdentity\)[\s\S]*updateCandidates\(demoCandidates\)/);
   assert.equal(getAroundMeProviderMode('user-1'), 'live');
   assert.equal(getAroundMeProviderMode(null), 'demo');
@@ -62,6 +62,13 @@ test('settled map refresh is debounced and tiny movements do not refetch', () =>
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitude: viewport.latitude + 0.0002 }), false);
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitude: viewport.latitude + 0.03 }), true);
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitudeDelta: 0.04, longitudeDelta: 0.04 }), true);
+});
+
+test('latest panned viewport owns provider results and fallback timezone stays at its labelled center', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /viewportRequestGeneration/);
+  assert.match(screen, /requestGeneration !== viewportRequestGeneration\.current/);
+  assert.match(screen, /source === 'adelaide_fallback' && matchesRequestedCenter/);
 });
 
 test('viewport request is bounded and a recent nearby cache entry is reusable', () => {

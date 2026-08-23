@@ -1,4 +1,5 @@
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import type { DiscoverySearchContext } from './destination';
 import { formatZonedRequestedDateTime } from './zonedWhen';
 import type {
   DiscoveryConstraints,
@@ -60,6 +61,7 @@ export const formatDiscoveryFilterSummary = (
 export const mapDiscoveryFiltersToSessionFields = (
   filters: DiscoveryFilters,
   radiusKm: number,
+  searchContext?: DiscoverySearchContext | null,
 ): DiscoverySessionFields => {
   const constraints = mapDiscoveryFiltersToConstraints(filters);
   return {
@@ -68,10 +70,10 @@ export const mapDiscoveryFiltersToSessionFields = (
     budget: filters.budget === 'flexible' ? null : filters.budget,
     availableMinutes: constraints.availableMinutes ?? null,
     requestedDateTime: constraints.requestedDateTime,
-    searchLatitude: filters.location.mode === 'destination' ? filters.location.latitude : null,
-    searchLongitude: filters.location.mode === 'destination' ? filters.location.longitude : null,
-    searchLocationLabel: filters.location.label,
-    searchTimezone: filters.location.timeZone,
+    searchLatitude: searchContext?.latitude ?? (filters.location.mode === 'destination' ? filters.location.latitude : null),
+    searchLongitude: searchContext?.longitude ?? (filters.location.mode === 'destination' ? filters.location.longitude : null),
+    searchLocationLabel: searchContext?.label ?? filters.location.label,
+    searchTimezone: searchContext?.timeZone ?? filters.location.timeZone,
     radiusKm,
   };
 };

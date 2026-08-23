@@ -307,7 +307,7 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.doesNotMatch(`${doScreen}\n${aroundMe}`, /SPONSAYS? ME(?: ✦)?/i);
   assert.match(modal, /if \(visible\) \{[\s\S]*setDraft\(\{[\s\S]*\.\.\.filters/);
   assert.match(modal, /const applyDraft = \(\) => \{[\s\S]*onApply\(\{/);
-  assert.match(modal, /label="APPLY" onPress=\{applyDraft\}/);
+  assert.match(modal, /label="APPLY"[\s\S]*onPress=\{applyDraft\}/);
   assert.match(modal, /label="Cancel" onPress=\{onClose\}/);
   assert.match(modal, /label="Now"/);
   assert.doesNotMatch(modal, /WHEN_OPTIONS|Tonight/);
@@ -317,5 +317,5 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.match(wheel, /onMomentumScrollEnd=\{settleSelection\}/);
   assert.match(wheel, /accessibilityRole="adjustable"/);
   assert.match(doScreen, /onChangeText=\{\(nextQuery\) => \{[\s\S]*invalidateDiscoverySession\(\)/);
-  assert.match(doScreen, /onApply=\{\(nextFilters\) => \{[\s\S]*invalidateDiscoverySession\(\)/);
+  assert.match(doScreen, /onApply=\{\(nextFilters\) => \{[\s\S]*invalidateDiscoverySession\(nextFilters\.location\)/);
 });
