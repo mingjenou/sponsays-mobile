@@ -6,8 +6,12 @@ type CandidateActionDetails = {
   category?: string;
   subCategory?: string;
   primaryType?: string;
+  primaryTypeDisplayName?: string;
   types?: string[];
   tags?: string[];
+  eventSegment?: string;
+  eventGenre?: string;
+  eventSubGenre?: string;
 };
 
 const normalizeType = (value: string): string => value
@@ -18,29 +22,39 @@ const normalizeType = (value: string): string => value
 
 export const getVerifiedCandidateTypes = (candidate: CandidateActionDetails): Set<string> => new Set([
   candidate.primaryType,
+  candidate.primaryTypeDisplayName,
   ...(candidate.types ?? []),
   candidate.category,
   candidate.subCategory,
+  candidate.eventSubGenre,
+  candidate.eventGenre,
+  candidate.eventSegment,
   ...(candidate.tags ?? []),
 ].filter((value): value is string => Boolean(value?.trim())).map(normalizeType));
 
 const hasAny = (types: Set<string>, values: readonly string[]): boolean => values.some((value) => types.has(value));
 
 const cuisineActions: readonly (readonly [string, string])[] = [
-  ['japanese_restaurant', 'Enjoy Japanese cuisine here.'],
-  ['italian_restaurant', 'Enjoy Italian cuisine here.'],
-  ['thai_restaurant', 'Enjoy Thai cuisine here.'],
-  ['indian_restaurant', 'Enjoy Indian cuisine here.'],
-  ['mexican_restaurant', 'Enjoy Mexican cuisine here.'],
+  ['japanese_restaurant', 'Enjoy Japanese food here.'],
+  ['italian_restaurant', 'Enjoy Italian food here.'],
+  ['thai_restaurant', 'Enjoy Thai food here.'],
+  ['indian_restaurant', 'Enjoy Indian food here.'],
+  ['mexican_restaurant', 'Enjoy Mexican food here.'],
 ];
 
 const eventAction = (types: Set<string>): string => {
+  if (hasAny(types, ['comedy', 'comedy_show', 'stand_up_comedy'])) return 'Catch this comedy show.';
+  if (hasAny(types, ['musical', 'musical_theatre', 'musical_theater'])) return 'See this musical.';
+  if (hasAny(types, ['basketball'])) return 'Watch this basketball game.';
+  if (hasAny(types, ['football', 'soccer'])) return 'Catch this football match.';
+  if (hasAny(types, ['rock'])) return 'Catch a live rock show.';
+  if (hasAny(types, ['jazz'])) return 'See this jazz performance.';
   if (hasAny(types, ['concert', 'concert_event'])) return 'See this concert.';
   if (hasAny(types, ['exhibition', 'art_exhibition'])) return 'Visit this exhibition.';
-  if (hasAny(types, ['performing_arts', 'arts_theatre', 'theatre', 'theater', 'play', 'dance'])) return 'Catch this performance.';
-  if (hasAny(types, ['sport', 'sports', 'sporting_event'])) return 'See this sporting event.';
-  if (hasAny(types, ['music', 'live_music'])) return 'See this live event.';
-  return 'Attend this event.';
+  if (hasAny(types, ['performing_arts', 'arts_theatre', 'arts_theater', 'theatre', 'theater', 'play', 'dance'])) return 'See this theatre performance.';
+  if (hasAny(types, ['sport', 'sports', 'sporting_event'])) return 'Watch this live sporting event.';
+  if (hasAny(types, ['music', 'live_music'])) return 'See this live music performance.';
+  return 'Catch this event.';
 };
 
 export const getCandidateActionFromDetails = (candidate: CandidateActionDetails): string => {
@@ -53,21 +67,23 @@ export const getCandidateActionFromDetails = (candidate: CandidateActionDetails)
   if (types.has('vegetarian_restaurant')) return 'Try a vegetarian meal here.';
   if (hasAny(types, ['bakery'])) return 'Pick up something from the bakery.';
   if (hasAny(types, ['cafe', 'coffee_shop', 'coffee'])) return 'Stop in for a coffee.';
-  if (hasAny(types, ['bar', 'pub', 'night_club', 'bar_and_grill', 'beer_garden', 'brewpub'])) return 'Grab a drink at this bar.';
+  if (types.has('cocktail_bar')) return 'Grab a cocktail here.';
+  if (hasAny(types, ['bar', 'pub', 'night_club', 'bar_and_grill', 'beer_garden', 'brewpub'])) return 'Grab a drink here.';
   if ([...types].some((type) => type === 'restaurant' || type.endsWith('_restaurant')) || types.has('meal_takeaway')) {
-    return 'Try a meal at this restaurant.';
+    return 'Try a meal here.';
   }
   if (hasAny(types, ['art_gallery', 'gallery'])) return 'Browse the gallery.';
   if (hasAny(types, ['museum', 'art_museum', 'history_museum'])) return 'Explore the museum.';
   if (types.has('hiking_area')) return 'Head out for a walk or hike.';
-  if (hasAny(types, ['park', 'city_park', 'national_park', 'state_park', 'botanical_garden', 'garden'])) {
+  if (hasAny(types, ['botanical_garden', 'botanic_garden', 'garden'])) return 'Explore the gardens.';
+  if (hasAny(types, ['park', 'city_park', 'national_park', 'state_park'])) {
     return 'Take a walk through the park.';
   }
   if (hasAny(types, ['outdoors', 'walk', 'walking'])) return 'Take a walk outdoors.';
   if (types.has('movie_theater')) return 'Catch a movie.';
   if (hasAny(types, ['live_music_venue', 'concert_hall', 'philharmonic_hall'])) return 'Check out live music at the venue.';
   if (types.has('performing_arts_theater')) return 'Catch a performance at the theatre.';
-  if (types.has('escape_room') || /\bescape\s+room\b/i.test(candidate.name ?? '')) return 'Solve an escape room.';
+  if (types.has('escape_room')) return 'Take on an escape room.';
   if (hasAny(types, ['amusement_center', 'amusement_park', 'adventure_sports_center', 'indoor_playground', 'video_arcade'])) {
     return 'Try an activity at this entertainment venue.';
   }
@@ -84,6 +100,10 @@ export const getCandidateAction = (candidate: DiscoveryCandidate): string => get
   category: candidate.category,
   subCategory: candidate.subCategory,
   primaryType: candidate.primaryType,
+  primaryTypeDisplayName: candidate.primaryTypeDisplayName,
   types: candidate.types,
   tags: candidate.tags,
+  eventSegment: isEventCandidate(candidate) ? candidate.eventSegment : undefined,
+  eventGenre: isEventCandidate(candidate) ? candidate.eventGenre : undefined,
+  eventSubGenre: isEventCandidate(candidate) ? candidate.eventSubGenre : undefined,
 });

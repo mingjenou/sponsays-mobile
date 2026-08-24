@@ -3,54 +3,62 @@ import { isGoogleMapsUrl } from '@/src/utils/safeSourceUrl';
 export interface PlaceLinkTarget {
   latitude: number;
   longitude: number;
+  provider?: string;
+  providerId?: string;
+  name?: string;
+  venueName?: string;
+  address?: string;
   googleMapsUri?: string;
 }
 
 export interface LinkGateway {
-  canOpenURL(url: string): Promise<boolean>;
   openURL(url: string): Promise<unknown>;
 }
 
 const hasCoordinates = (place: PlaceLinkTarget): boolean =>
   Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
 
-export const getCandidateMapUrl = (place: PlaceLinkTarget): string | undefined => {
-  if (isGoogleMapsUrl(place.googleMapsUri)) return place.googleMapsUri;
-  if (!hasCoordinates(place)) return undefined;
-  const query = encodeURIComponent(`${place.latitude},${place.longitude}`);
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+const cleanQueryPart = (value: string | undefined): string | undefined => {
+  const clean = value?.replace(/\s+/g, ' ').trim();
+  return clean ? clean.slice(0, 300) : undefined;
 };
 
-export const getGoogleMapsAppUrl = (place: PlaceLinkTarget): string | undefined => {
-  if (!hasCoordinates(place)) return undefined;
-  const query = encodeURIComponent(`${place.latitude},${place.longitude}`);
-  return `comgooglemaps://?q=${query}`;
+const isGooglePlaceId = (value: string | undefined): value is string =>
+  Boolean(value && /^[A-Za-z0-9_-]{3,300}$/.test(value));
+
+const getIdentityQuery = (place: PlaceLinkTarget): string | undefined => {
+  const name = cleanQueryPart(place.venueName ?? place.name);
+  const address = cleanQueryPart(place.address);
+  return [name, address].filter(Boolean).join(', ') || undefined;
+};
+
+const buildGoogleMapsSearchUrl = (query: string, placeId?: string): string => {
+  const params = new URLSearchParams({ api: '1', query });
+  if (placeId) params.set('query_place_id', placeId);
+  return `https://www.google.com/maps/search/?${params.toString()}`;
+};
+
+export const getCandidateMapUrl = (place: PlaceLinkTarget): string | undefined => {
+  if (isGoogleMapsUrl(place.googleMapsUri)) return place.googleMapsUri;
+  const identityQuery = getIdentityQuery(place);
+  if (place.provider === 'google_places' && isGooglePlaceId(place.providerId)) {
+    const query = identityQuery ?? (hasCoordinates(place) ? `${place.latitude},${place.longitude}` : undefined);
+    if (query) return buildGoogleMapsSearchUrl(query, place.providerId);
+  }
+  if (identityQuery) return buildGoogleMapsSearchUrl(identityQuery);
+  return hasCoordinates(place)
+    ? buildGoogleMapsSearchUrl(`${place.latitude},${place.longitude}`)
+    : undefined;
 };
 
 export const openCandidateLocationWithGateway = async (
   place: PlaceLinkTarget,
-  platform: string,
   gateway: LinkGateway,
 ): Promise<boolean> => {
-  const webUrl = getCandidateMapUrl(place);
-  if (!webUrl) return false;
-
-  if (platform === 'ios') {
-    const appUrl = getGoogleMapsAppUrl(place);
-    if (appUrl) {
-      try {
-        if (await gateway.canOpenURL(appUrl)) {
-          await gateway.openURL(appUrl);
-          return true;
-        }
-      } catch {
-        // Continue to the universal web URL when the app handoff is unavailable.
-      }
-    }
-  }
-
+  const url = getCandidateMapUrl(place);
+  if (!url) return false;
   try {
-    await gateway.openURL(webUrl);
+    await gateway.openURL(url);
     return true;
   } catch {
     return false;

@@ -29,7 +29,7 @@ export const applyHardFilters = (
         place.estimatedDurationMinutes <= context.availableMinutes;
     const fitsBudget =
       context.maximumPriceLevel === undefined ||
-      (place.priceLevel ?? context.maximumPriceLevel) <= context.maximumPriceLevel;
+      (place.priceLevel !== undefined && place.priceLevel <= context.maximumPriceLevel);
     const isRejected =
       context.rejectedPlaceIds.includes(place.id) ||
       (place.providerId !== undefined && context.rejectedPlaceIds.includes(place.providerId));

@@ -16,8 +16,6 @@ interface SponsayCardProps {
   rejectionDisabled?: boolean;
 }
 
-const priceLabel = (priceLevel = 0): string => (priceLevel === 0 ? 'Free' : '$'.repeat(priceLevel));
-
 export function SponsayCard({
   recommendation,
   onAccept,
@@ -53,7 +51,6 @@ export function SponsayCard({
         <View style={styles.metrics}>
           <Metric icon="navigate-outline" label={`${place.distanceKm ?? '—'} km`} />
           <Metric icon="time-outline" label={isEventCandidate(place) ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt)) : formatDuration(place.estimatedDurationMinutes)} />
-          <Metric icon="wallet-outline" label={priceLabel(place.priceLevel)} />
         </View>
 
         <View style={styles.actions}>

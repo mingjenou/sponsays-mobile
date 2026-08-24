@@ -52,7 +52,7 @@ test('trusted provider prose is sanitized and safely truncated for cards', () =>
 
 test('Ticketmaster fallback uses verified event time and venue and retains its event URL', () => {
   const description = getCandidateDescription(event);
-  assert.match(description, /^Scheduled music at The Gov on /);
+  assert.match(description, /^Live music event at The Gov on /);
   assert.match(description, /Saturday/);
   assert.equal(getCandidateReadMoreUrl(event), event.ticketUrl);
   assert.equal(getCandidateSourceName(event), 'Ticketmaster');
@@ -67,8 +67,22 @@ test('a Google venue is not described as a scheduled event', () => {
 
 test('an event without a trusted timezone does not invent a local event time', () => {
   const description = getCandidateDescription({ ...event, timeZone: undefined });
-  assert.equal(description, 'Scheduled music at The Gov.');
+  assert.equal(description, 'Live music event at The Gov.');
   assert.doesNotMatch(description, /Saturday|evening|tonight/);
+});
+
+test('event description leads with verified classification before provider logistics', () => {
+  const description = getCandidateDescription({
+    ...event,
+    category: 'Comedy',
+    eventSegment: 'Arts & Theatre',
+    eventGenre: 'Comedy',
+    description: '<p>Approximate running time: 90 minutes.</p>',
+  });
+  assert.match(description, /^Comedy show at The Gov/);
+  assert.match(description, /Approximate running time: 90 minutes\./);
+  assert.ok(description.length <= MAX_CARD_DESCRIPTION_LENGTH);
+  assert.doesNotMatch(description, /<p>/);
 });
 
 test('source priority uses official website then provider fallback and rejects unsafe URLs', () => {
@@ -105,6 +119,7 @@ test('missing information source hides Read More through the shared safe-source 
   const component = await readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8');
   assert.match(component, /safeSourceUrl \? \(/);
   assert.match(component, /readMoreLabel = 'Read More'/);
+  assert.match(component, /numberOfLines=\{compact \? 3 : undefined\}/);
   assert.match(component, /\{readMoreLabel\}<\/Text>/);
   assert.match(component, />Show Location<\/Text>/);
   assert.doesNotMatch(component, />Website<\/Text>|Source: \{sourceName\}/);

@@ -2,15 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getCandidateMapUrl,
-  getGoogleMapsAppUrl,
   openCandidateLocationWithGateway,
 } from '../src/features/places/candidateLocation';
 import { getCandidateReadMoreUrl } from '../src/features/recommendations/candidateDescription';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const place: PlaceCandidate = {
-  id: 'place', provider: 'google_places', providerId: 'place', source: 'google_places_text_search',
-  name: 'Good Measure', latitude: -37.8136, longitude: 144.9631,
+  id: 'place', provider: 'google_places', providerId: 'ChIJGoodMeasure123', source: 'google_places_text_search',
+  name: 'Good Measure', address: '193 Lonsdale Street, Melbourne VIC', latitude: -37.8136, longitude: 144.9631,
   googleMapsUri: 'https://maps.google.com/?cid=123', sourceUrl: 'https://maps.google.com/?cid=123', tags: [],
 };
 
@@ -33,37 +32,43 @@ test('event Read More prioritizes the ticket page over its event source', () => 
   assert.equal(getCandidateReadMoreUrl({ ...event, ticketUrl: undefined }), event.sourceUrl);
 });
 
-test('Show Location prefers a verified Google Maps URI and builds a coordinate fallback', () => {
+test('Show Location prefers a verified Google Maps URI then a Google Place ID', () => {
   assert.equal(getCandidateMapUrl(place), place.googleMapsUri);
-  assert.equal(
-    getCandidateMapUrl({ ...place, googleMapsUri: undefined }),
-    'https://www.google.com/maps/search/?api=1&query=-37.8136%2C144.9631',
-  );
-  assert.equal(getCandidateMapUrl({ ...place, googleMapsUri: undefined, latitude: Number.NaN }), undefined);
-  assert.equal(getCandidateMapUrl({ ...place, googleMapsUri: 'https://evil.example/location' }), 'https://www.google.com/maps/search/?api=1&query=-37.8136%2C144.9631');
+  const placeIdUrl = new URL(getCandidateMapUrl({ ...place, googleMapsUri: undefined })!);
+  assert.equal(placeIdUrl.searchParams.get('query_place_id'), place.providerId);
+  assert.equal(placeIdUrl.searchParams.get('query'), `${place.name}, ${place.address}`);
+  assert.doesNotMatch(placeIdUrl.toString(), /-37\.8136%2C144\.9631/);
 });
 
-test('iOS Show Location prefers the Google Maps app and does not open web when handoff succeeds', async () => {
-  const opened: string[] = [];
-  const result = await openCandidateLocationWithGateway(place, 'ios', {
-    canOpenURL: async (url) => url.startsWith('comgooglemaps://'),
-    openURL: async (url) => { opened.push(url); },
-  });
-  assert.equal(result, true);
-  assert.deepEqual(opened, [getGoogleMapsAppUrl(place)]);
+test('Ticketmaster Show Location searches for venue identity before coordinates', () => {
+  const mapUrl = new URL(getCandidateMapUrl({
+    ...event,
+    venueName: 'Comedy Theatre',
+    address: '240 Exhibition Street, Melbourne VIC',
+  })!);
+  assert.equal(mapUrl.searchParams.get('query'), 'Comedy Theatre, 240 Exhibition Street, Melbourne VIC');
+  assert.equal(mapUrl.searchParams.has('query_place_id'), false);
 });
 
-test('Show Location falls back to Google Maps web and reports complete failure', async () => {
+test('Show Location uses coordinates only as a last resort and rejects invalid Maps URIs', () => {
+  const coordinateOnly = { latitude: -37.8136, longitude: 144.9631 };
+  const coordinateUrl = new URL(getCandidateMapUrl(coordinateOnly)!);
+  assert.equal(coordinateUrl.searchParams.get('query'), '-37.8136,144.9631');
+  assert.equal(getCandidateMapUrl({ latitude: Number.NaN, longitude: 144.9631 }), undefined);
+  const invalidProviderUrl = getCandidateMapUrl({ ...place, googleMapsUri: 'https://evil.example/location' });
+  assert.doesNotMatch(invalidProviderUrl ?? '', /evil\.example/);
+  assert.match(invalidProviderUrl ?? '', /query_place_id=ChIJGoodMeasure123/);
+});
+
+test('Show Location opens the identity-preserving HTTPS URL and reports failure', async () => {
   const opened: string[] = [];
-  const fallback = await openCandidateLocationWithGateway(place, 'ios', {
-    canOpenURL: async () => false,
+  const openedResult = await openCandidateLocationWithGateway(place, {
     openURL: async (url) => { opened.push(url); },
   });
-  assert.equal(fallback, true);
+  assert.equal(openedResult, true);
   assert.deepEqual(opened, [place.googleMapsUri]);
 
-  const failed = await openCandidateLocationWithGateway(place, 'android', {
-    canOpenURL: async () => false,
+  const failed = await openCandidateLocationWithGateway(place, {
     openURL: async () => { throw new Error('unavailable'); },
   });
   assert.equal(failed, false);

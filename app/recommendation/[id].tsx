@@ -85,9 +85,6 @@ export default function RecommendationActionScreen() {
   };
 
 
-  const price = isEventCandidate(place)
-    ? place.priceMin === undefined ? 'Not provided' : `${place.currency ?? ''} ${place.priceMin}${place.priceMax && place.priceMax !== place.priceMin ? `–${place.priceMax}` : ''}`.trim()
-    : place.priceLevel === undefined ? 'Not provided' : place.priceLevel === 0 ? 'Free' : '$'.repeat(place.priceLevel);
   const time = isEventCandidate(place)
     ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
     : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
@@ -122,7 +119,6 @@ export default function RecommendationActionScreen() {
 
         <View style={styles.detailsCard}>
           <DetailRow icon="time-outline" label="Time" value={time} />
-          <DetailRow icon="cash-outline" label="Cost" value={price} border />
           <DetailRow icon="navigate-outline" label="Distance" value={place.distanceKm === undefined ? 'Not provided' : `${place.distanceKm} km`} border />
           <DetailRow icon="pricetag-outline" label="Category" value={place.category ?? 'Not provided'} border />
         </View>

@@ -50,7 +50,6 @@ const event: EventCandidate = {
 const context = (requireOpenNow: boolean, rejectedPlaceIds: string[] = []): RecommendationContext => ({
   discoveryIntent: createDiscoveryIntent('', filters),
   interests: [],
-  maximumPriceLevel: 2,
   maximumDistanceKm: 15,
   availableMinutes: 120,
   requestedDateTime: '2030-08-20T00:30:00.000Z',

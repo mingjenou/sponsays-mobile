@@ -3,7 +3,7 @@ import { isSafeReadMoreUrl } from '@/src/utils/safeSourceUrl';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
-export const MAX_CARD_DESCRIPTION_LENGTH = 220;
+export const MAX_CARD_DESCRIPTION_LENGTH = 300;
 
 const sentence = (value: string): string => /[.!?]$/.test(value) ? value : `${value}.`;
 
@@ -45,16 +45,38 @@ const formatVerifiedEventTime = (candidate: Extract<DiscoveryCandidate, { kind: 
   } catch { return undefined; }
 };
 
+const eventContextLabel = (candidate: Extract<DiscoveryCandidate, { kind: 'EVENT' }>): string => {
+  const values = [candidate.eventSubGenre, candidate.eventGenre, candidate.eventSegment, candidate.category]
+    .filter((value): value is string => Boolean(value?.trim()));
+  const normalized = values.map((value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+  if (normalized.some((value) => ['comedy', 'comedy_show', 'stand_up_comedy'].includes(value))) return 'Comedy show';
+  if (normalized.some((value) => ['musical', 'musical_theatre', 'musical_theater'].includes(value))) return 'Musical';
+  if (normalized.some((value) => ['music', 'live_music', 'rock', 'jazz'].includes(value))) {
+    const genre = cleanProse(candidate.eventSubGenre ?? candidate.eventGenre ?? '');
+    return genre && !/^music$/i.test(genre) ? `${genre} music event` : 'Live music event';
+  }
+  if (normalized.some((value) => ['sport', 'sports', 'sporting_event', 'basketball', 'football', 'soccer'].includes(value))) {
+    const genre = cleanProse(candidate.eventSubGenre ?? candidate.eventGenre ?? '');
+    return genre && !/^sports?$/i.test(genre) ? `${genre} event` : 'Sporting event';
+  }
+  if (normalized.some((value) => ['arts_theatre', 'arts_theater', 'theatre', 'theater', 'performing_arts'].includes(value))) {
+    const genre = cleanProse(candidate.eventSubGenre ?? candidate.eventGenre ?? '');
+    return genre ? `${genre} performance` : 'Theatre performance';
+  }
+  const category = cleanProse(candidate.category ?? '');
+  return category && !/^event$/i.test(category) ? `${category} event` : 'Event';
+};
+
 export const getCandidateDescription = (candidate: DiscoveryCandidate): string => {
   const verified = cleanProse(candidate.description ?? '');
-  if (verified) return truncateCandidateDescription(sentence(verified));
-
-  const kind = humanize(candidate.category?.trim() || (isEventCandidate(candidate) ? 'event' : candidate.kind === 'ACTIVITY' ? 'activity' : 'place'));
   if (isEventCandidate(candidate)) {
     const venue = candidate.venueName?.trim();
     const when = formatVerifiedEventTime(candidate);
-    return truncateCandidateDescription(`Scheduled ${kind.toLowerCase()}${venue ? ` at ${venue}` : ''}${when ? ` on ${when}` : ''}.`);
+    const context = `${eventContextLabel(candidate)}${venue ? ` at ${cleanProse(venue)}` : ''}${when ? ` on ${when}` : ''}.`;
+    return truncateCandidateDescription(verified ? `${context} ${sentence(verified)}` : context);
   }
+  const kind = humanize(candidate.category?.trim() || (candidate.kind === 'ACTIVITY' ? 'activity' : 'place'));
+  if (verified) return truncateCandidateDescription(sentence(verified));
   if (candidate.address?.trim()) {
     const distance = candidate.distanceKm === undefined ? '' : `, approximately ${candidate.distanceKm} km away`;
     return truncateCandidateDescription(`${kind} at ${cleanProse(candidate.address)}${distance}.`);

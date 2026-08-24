@@ -134,15 +134,36 @@ const parseEventDate = (dates: unknown, fallbackTimeZone: string, end = false): 
 const firstObject = (value: unknown): Record<string, unknown> | undefined =>
   Array.isArray(value) && value[0] && typeof value[0] === 'object' ? value[0] as Record<string, unknown> : undefined;
 
-const collectClassification = (event: Record<string, unknown>): string[] => {
+interface TicketmasterClassification {
+  segment?: string;
+  genre?: string;
+  subGenre?: string;
+  tags: string[];
+}
+
+const classificationName = (
+  classification: Record<string, unknown>,
+  key: 'segment' | 'genre' | 'subGenre' | 'type' | 'subType',
+): string | undefined => {
+  const item = classification[key];
+  if (!item || typeof item !== 'object') return undefined;
+  const value = optionalString((item as Record<string, unknown>).name);
+  const clean = value?.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
+  return clean && clean.toLowerCase() !== 'undefined' ? clean.slice(0, 80) : undefined;
+};
+
+const collectClassification = (event: Record<string, unknown>): TicketmasterClassification => {
   const classification = firstObject(event.classifications);
-  if (!classification) return [];
-  return ['segment', 'genre', 'subGenre', 'type', 'subType'].flatMap((key) => {
-    const item = classification[key];
-    return item && typeof item === 'object' && optionalString((item as Record<string, unknown>).name)
-      ? [optionalString((item as Record<string, unknown>).name)!.toLowerCase()]
-      : [];
-  });
+  if (!classification) return { tags: [] };
+  const segment = classificationName(classification, 'segment');
+  const genre = classificationName(classification, 'genre');
+  const subGenre = classificationName(classification, 'subGenre');
+  const tags = ['segment', 'genre', 'subGenre', 'type', 'subType']
+    .flatMap((key) => {
+      const value = classificationName(classification, key as 'segment' | 'genre' | 'subGenre' | 'type' | 'subType');
+      return value ? [value.toLowerCase()] : [];
+    });
+  return { ...(segment ? { segment } : {}), ...(genre ? { genre } : {}), ...(subGenre ? { subGenre } : {}), tags };
 };
 
 export const eventOverlapsAvailability = (
@@ -192,7 +213,7 @@ export const normalizeTicketmasterResponse = (
     const priceMin = finite(priceRange?.min);
     const priceMax = finite(priceRange?.max);
     const currency = optionalString(priceRange?.currency);
-    const classifications = collectClassification(event);
+    const classification = collectClassification(event);
     const venueName = optionalString(venue?.name);
     const addressObject = venue?.address;
     const address = addressObject && typeof addressObject === 'object' ? optionalString((addressObject as Record<string, unknown>).line1) : undefined;
@@ -205,11 +226,15 @@ export const normalizeTicketmasterResponse = (
       source: 'ticketmaster_discovery', name, sourceUrl: url, ticketUrl: url,
       sourceName: 'Ticketmaster', sourceType: 'ticketing',
       latitude, longitude, distanceKm: distanceInKm(request.latitude, request.longitude, latitude, longitude),
-      category: classifications[0] ?? 'Event', tags: [...new Set(['event', 'entertainment', ...classifications])],
+      category: classification.subGenre ?? classification.genre ?? classification.segment ?? 'Event',
+      tags: [...new Set(['event', 'entertainment', ...classification.tags])],
       startsAt, timeZone, opportunityScarcity: endsAt && Date.parse(endsAt) - Date.parse(startsAt) > 12 * 60 * 60_000 ? 0.65 : 0.9,
       verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
       ...(endsAt ? { endsAt } : {}), ...(status ? { eventStatus: status } : {}),
       ...(venueName ? { venueName } : {}), ...(address || city ? { address: [address, city].filter(Boolean).join(', ') } : {}),
+      ...(classification.segment ? { eventSegment: classification.segment } : {}),
+      ...(classification.genre ? { eventGenre: classification.genre } : {}),
+      ...(classification.subGenre ? { eventSubGenre: classification.subGenre } : {}),
       ...(priceMin === undefined ? {} : { priceMin }), ...(priceMax === undefined ? {} : { priceMax }),
       ...(currency ? { currency } : {}), ...(imageUrl ? { imageUrl } : {}),
       ...(optionalString(event.info) ? { description: optionalString(event.info) } : {}),

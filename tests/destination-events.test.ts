@@ -81,6 +81,8 @@ test('Ticketmaster normalization retains verified event semantics and unknowns',
   assert.equal(event.kind, 'EVENT'); assert.equal(event.sourceUrl, 'https://tickets.example/event-1');
   assert.equal(event.startsAt, '2030-08-29T18:30:00.000Z'); assert.equal(event.endsAt, '2030-08-29T20:15:00.000Z');
   assert.equal(event.venueName, 'Roundhouse'); assert.equal(event.latitude, 51.5432); assert.equal(event.currency, 'GBP');
+  assert.equal(event.eventSegment, 'Music'); assert.equal(event.eventGenre, 'Rock'); assert.equal(event.eventSubGenre, undefined);
+  assert.equal(event.category, 'Rock');
   assert.equal(event.opportunityScarcity, 0.9); assert.equal(event.verificationConfidence.scheduledTime, 'high');
   assert.equal(candidates[1]!.priceMin, undefined); assert.equal(candidates[1]!.endsAt, undefined);
 });

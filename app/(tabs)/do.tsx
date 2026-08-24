@@ -99,23 +99,11 @@ const replacementCopy = (count: number): string => {
   return 'Not feeling it? I can make another call.';
 };
 
-const formatPrice = (priceLevel?: number): string =>
-  priceLevel === undefined ? 'Price unknown' : priceLevel === 0 ? 'Free' : '$'.repeat(priceLevel);
-
 const formatDistance = (distanceKm?: number): string =>
   distanceKm === undefined ? 'Distance unknown' : `${distanceKm} km`;
 
 const formatTime = (minutes?: number): string =>
   minutes === undefined ? 'Time varies' : formatDuration(minutes);
-
-const formatCandidatePrice = (candidate: DiscoveryCandidate): string => {
-  if (!isEventCandidate(candidate)) return formatPrice(candidate.priceLevel);
-  if (candidate.priceMin === undefined) return 'Price unknown';
-  const value = candidate.priceMin === candidate.priceMax || candidate.priceMax === undefined
-    ? `${candidate.priceMin}`
-    : `${candidate.priceMin}–${candidate.priceMax}`;
-  return `${candidate.currency ?? ''} ${value}`.trim();
-};
 
 const formatCandidateTime = (candidate: DiscoveryCandidate): string => {
   if (!isEventCandidate(candidate)) return formatTime(candidate.estimatedDurationMinutes);
@@ -828,7 +816,6 @@ function RevealCard({
         <View style={styles.metaRow}>
           <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
           <MetaItem icon="time-outline" value={formatCandidateTime(place)} />
-          <MetaItem icon="wallet-outline" value={formatCandidatePrice(place)} />
         </View>
         <PrimaryButton
           label="I’M IN"

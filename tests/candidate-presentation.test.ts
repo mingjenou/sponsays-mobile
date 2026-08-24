@@ -56,19 +56,27 @@ test('map icons deterministically represent provider types and retain a safe fal
 });
 
 test('action copy comes from verified type metadata without fabricating cuisine', () => {
-  assert.equal(getCandidateAction(place('restaurant')), 'Try a meal at this restaurant.');
+  assert.equal(getCandidateAction(place('restaurant')), 'Try a meal here.');
   assert.equal(getCandidateAction(place('vegetarian_restaurant')), 'Try a vegetarian meal here.');
-  assert.equal(getCandidateAction(place('bar')), 'Grab a drink at this bar.');
+  assert.equal(getCandidateAction(place('bar')), 'Grab a drink here.');
+  assert.equal(getCandidateAction(place('cocktail_bar')), 'Grab a cocktail here.');
   assert.equal(getCandidateAction(place('cafe')), 'Stop in for a coffee.');
   assert.equal(getCandidateAction(place('museum')), 'Explore the museum.');
   assert.equal(getCandidateAction(place('art_gallery')), 'Browse the gallery.');
   assert.equal(getCandidateAction(place('park')), 'Take a walk through the park.');
+  assert.equal(getCandidateAction(place('botanical_garden')), 'Explore the gardens.');
   assert.equal(getCandidateAction(place('hiking_area')), 'Head out for a walk or hike.');
   assert.equal(getCandidateAction(place('movie_theater')), 'Catch a movie.');
   assert.equal(getCandidateAction(place('amusement_center')), 'Try an activity at this entertainment venue.');
   assert.equal(getCandidateAction(event), 'See this concert.');
-  assert.equal(getCandidateAction(place('restaurant', { name: 'Tokyo Garden' })), 'Try a meal at this restaurant.');
+  assert.equal(getCandidateAction(place('restaurant', { name: 'Tokyo Garden' })), 'Try a meal here.');
   assert.doesNotMatch(getCandidateAction(place('restaurant', { name: 'Tokyo Garden' })), /Japanese/);
+});
+
+test('event actions use verified classification specificity and retain a generic fallback', () => {
+  assert.equal(getCandidateAction({ ...event, category: 'Arts & Theatre', tags: [], eventSegment: 'Arts & Theatre', eventGenre: 'Comedy' }), 'Catch this comedy show.');
+  assert.equal(getCandidateAction({ ...event, category: 'Music', tags: [], eventSegment: 'Music', eventGenre: undefined }), 'See this live music performance.');
+  assert.equal(getCandidateAction({ ...event, category: 'Event', tags: [], eventSegment: undefined, eventGenre: undefined }), 'Catch this event.');
 });
 
 test('Google normalization retains exact types, display label, and a validated official website', () => {

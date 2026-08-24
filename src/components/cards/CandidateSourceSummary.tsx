@@ -13,7 +13,7 @@ import { openCandidateLocation } from '@/src/features/places/placeLinks';
 import { getCandidateMapUrl } from '@/src/features/places/candidateLocation';
 import { getCandidateAction } from '@/src/features/recommendations/candidateAction';
 import { colors, spacing, typography } from '@/src/theme';
-import type { DiscoveryCandidate } from '@/src/types/place';
+import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 interface ResultSourceSummaryProps {
   action?: string;
@@ -21,6 +21,7 @@ interface ResultSourceSummaryProps {
   readMoreLabel?: string;
   sourceUrl?: string;
   onShowLocation?: () => Promise<boolean>;
+  showLocationAccessibilityLabel?: string;
   compact?: boolean;
 }
 
@@ -31,6 +32,7 @@ export function ResultSourceSummary({
   readMoreLabel = 'Read More',
   sourceUrl,
   onShowLocation,
+  showLocationAccessibilityLabel = 'Show location in Google Maps',
 }: ResultSourceSummaryProps) {
   const [locationError, setLocationError] = useState(false);
   const safeSourceUrl = isSafeSourceUrl(sourceUrl) ? sourceUrl : undefined;
@@ -41,7 +43,7 @@ export function ResultSourceSummary({
   return (
     <View style={[styles.container, compact && styles.compact]}>
       {action ? <Text style={[styles.action, compact && styles.compactAction]}>{action}</Text> : null}
-      <Text numberOfLines={compact ? 2 : undefined} style={[styles.description, compact && styles.compactDescription]}>
+      <Text numberOfLines={compact ? 3 : undefined} style={[styles.description, compact && styles.compactDescription]}>
         {truncateCandidateDescription(description)}
       </Text>
       {safeSourceUrl || onShowLocation ? (
@@ -52,7 +54,7 @@ export function ResultSourceSummary({
             </Pressable>
           ) : null}
           {onShowLocation ? (
-            <Pressable accessibilityRole="link" accessibilityLabel="Show location in Google Maps" onPress={() => void handleShowLocation()} style={styles.locationButton}>
+            <Pressable accessibilityRole="link" accessibilityLabel={showLocationAccessibilityLabel} onPress={() => void handleShowLocation()} style={styles.locationButton}>
               <Ionicons name="location-outline" size={17} color={colors.blueDark} />
               <Text style={styles.locationText}>Show Location</Text>
             </Pressable>
@@ -74,6 +76,7 @@ export function CandidateSourceSummary({
   showLocation?: boolean;
 }) {
   const canShowLocation = showLocation && Boolean(getCandidateMapUrl(candidate));
+  const locationName = isEventCandidate(candidate) ? candidate.venueName ?? candidate.name : candidate.name;
   return (
     <ResultSourceSummary
       action={getCandidateAction(candidate)}
@@ -82,6 +85,7 @@ export function CandidateSourceSummary({
       readMoreLabel={getCandidateReadMoreLabel(candidate)}
       sourceUrl={getCandidateReadMoreUrl(candidate)}
       onShowLocation={canShowLocation ? () => openCandidateLocation(candidate) : undefined}
+      showLocationAccessibilityLabel={`Show ${locationName} in Google Maps`}
     />
   );
 }

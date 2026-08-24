@@ -61,6 +61,9 @@ export interface EventCandidate extends CandidateBase {
   timeZone?: string;
   eventStatus?: string;
   venueName?: string;
+  eventSegment?: string;
+  eventGenre?: string;
+  eventSubGenre?: string;
   priceMin?: number;
   priceMax?: number;
   currency?: string;
