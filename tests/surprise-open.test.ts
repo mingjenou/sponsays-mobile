@@ -54,6 +54,7 @@ const context = (requireOpenNow: boolean, rejectedPlaceIds: string[] = []): Reco
   availableMinutes: 120,
   requestedDateTime: '2030-08-20T00:30:00.000Z',
   timeMode: requireOpenNow ? 'NOW' : 'FUTURE',
+  timeZone: 'Australia/Adelaide',
   nowWindowMinutes: 180,
   partySize: 'two',
   requireOpenNow,
@@ -141,12 +142,18 @@ test('Around Me map and cache keep events but reject closed or unknown place sta
   assert.equal(toNearbyViewportRequest({ latitude: -34.9, longitude: 138.6, latitudeDelta: 0.08, longitudeDelta: 0.08 }).requireConfirmedOpenNow, true);
 });
 
-test('Do open-now filtering excludes closed and unknown status but ignores current status for future plans', () => {
+test('Do open-now filtering uses current status while future plans require opening-hour evidence', () => {
   const open = place('open', true);
   const closed = place('closed', false);
   const unknown = place('unknown');
+  const verifiedFuture = {
+    ...closed,
+    id: 'verified-future',
+    providerId: 'verified-future',
+    regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
+  };
   assert.deepEqual(applyHardFilters([open, closed, unknown], context(true)).map((candidate) => candidate.id), ['open']);
-  assert.deepEqual(applyHardFilters([open, closed, unknown], context(false)).map((candidate) => candidate.id), ['open', 'closed', 'unknown']);
+  assert.deepEqual(applyHardFilters([open, closed, unknown, verifiedFuture], context(false)).map((candidate) => candidate.id), ['verified-future']);
 });
 
 test('events are governed by schedule rather than place opening status', () => {

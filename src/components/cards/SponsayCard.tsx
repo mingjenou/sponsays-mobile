@@ -1,8 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import type { RecommendationResult } from '@/src/features/recommendations/engine';
-import { colors, controlHeights, iconSizes, radius, shadows, spacing, typography } from '@/src/theme';
-import { formatDuration } from '@/src/utils/formatDuration';
+import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 import { isEventCandidate } from '@/src/types/place';
 import { PrimaryButton } from '../buttons/PrimaryButton';
 import { TextButton } from '../buttons/TextButton';
@@ -42,16 +41,11 @@ export function SponsayCard({
           <Text style={styles.confidence}>{recommendation.confidenceLabel}</Text>
           <View style={styles.openPill}>
             <View style={styles.openDot} />
-            <Text style={styles.openText}>{isEventCandidate(place) ? 'Scheduled' : 'Open now'}</Text>
+            <Text style={styles.openText}>{isEventCandidate(place) ? 'Scheduled' : 'Available'}</Text>
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
         <CandidateSourceSummary candidate={place} compact />
-
-        <View style={styles.metrics}>
-          <Metric icon="navigate-outline" label={`${place.distanceKm ?? '—'} km`} />
-          <Metric icon="time-outline" label={isEventCandidate(place) ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt)) : formatDuration(place.estimatedDurationMinutes)} />
-        </View>
 
         <View style={styles.actions}>
           <PrimaryButton
@@ -63,15 +57,6 @@ export function SponsayCard({
           <TextButton label={rejectionLabel} onPress={onReject} disabled={rejectionDisabled} />
         </View>
       </View>
-    </View>
-  );
-}
-
-function Metric({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  return (
-    <View style={styles.metric}>
-      <Ionicons name={icon} size={iconSizes.compact} color={colors.charcoalSoft} />
-      <Text style={styles.metricLabel}>{label}</Text>
     </View>
   );
 }
@@ -121,16 +106,5 @@ const styles = StyleSheet.create({
   openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.positive },
   openText: { ...typography.caption, color: colors.charcoalMuted },
   title: { ...typography.recommendationTitle, color: colors.charcoal },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  metric: {
-    minHeight: controlHeights.metadata,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.blueSoft,
-    paddingHorizontal: spacing.sm,
-  },
-  metricLabel: { ...typography.caption, color: colors.charcoalSoft },
   actions: { gap: spacing.xs, paddingTop: spacing.xxs },
 });

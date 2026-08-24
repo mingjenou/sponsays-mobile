@@ -71,6 +71,9 @@ test('action copy comes from verified type metadata without fabricating cuisine'
   assert.equal(getCandidateAction(event), 'See this concert.');
   assert.equal(getCandidateAction(place('restaurant', { name: 'Tokyo Garden' })), 'Try a meal here.');
   assert.doesNotMatch(getCandidateAction(place('restaurant', { name: 'Tokyo Garden' })), /Japanese/);
+  assert.equal(getCandidateAction(place('supermarket', { category: 'Food', tags: ['food'] })), 'Explore this place.');
+  assert.notEqual(getCandidateAction(place('supermarket', { category: 'Food', tags: ['food'] })), 'Try a meal here.');
+  assert.equal(getCandidateAction(place(undefined, { category: 'Food', tags: ['food'] })), 'Explore this place.');
 });
 
 test('event actions use verified classification specificity and retain a generic fallback', () => {
@@ -84,6 +87,15 @@ test('Google normalization retains exact types, display label, and a validated o
     id: 'venue', displayName: { text: 'Green Table' }, formattedAddress: '12 King Street',
     location: { latitude: -34.92, longitude: 138.6 }, primaryType: 'vegetarian_restaurant',
     primaryTypeDisplayName: { text: 'Vegetarian restaurant' }, types: ['vegetarian_restaurant', 'restaurant'],
+    regularOpeningHours: { periods: [{ open: { day: 2, hour: 10, minute: 0 }, close: { day: 2, hour: 22, minute: 0 } }] },
+    currentOpeningHours: {
+      openNow: true,
+      specialDays: [{ date: { year: 2030, month: 8, day: 20 } }],
+      periods: [{
+        open: { day: 2, hour: 11, minute: 0, date: { year: 2030, month: 8, day: 20 } },
+        close: { day: 2, hour: 23, minute: 0, date: { year: 2030, month: 8, day: 20 } },
+      }],
+    },
     websiteUri: 'https://greentable.example/', googleMapsUri: 'https://maps.google.com/?cid=123',
   }] }, { latitude: -34.93, longitude: 138.61 });
   const candidate = response.candidates[0]!;
@@ -92,6 +104,10 @@ test('Google normalization retains exact types, display label, and a validated o
   assert.deepEqual(candidate.types, ['vegetarian_restaurant', 'restaurant']);
   assert.equal(candidate.category, 'Vegetarian restaurant');
   assert.equal(candidate.officialWebsiteUrl, 'https://greentable.example/');
+  assert.equal(candidate.isOpen, true);
+  assert.equal(candidate.regularOpeningPeriods?.[0]?.close?.hour, 22);
+  assert.equal(candidate.currentOpeningPeriods?.[0]?.open.date?.day, 20);
+  assert.deepEqual(candidate.currentOpeningSpecialDays, [{ year: 2030, month: 8, day: 20 }]);
   assert.equal(getCandidateReadMoreUrl(candidate), 'https://greentable.example/');
   assert.equal(getCandidateReadMoreLabel(candidate), 'Read More');
 });
@@ -111,9 +127,13 @@ test('unsafe or absent business websites hide Read More while map and event acti
   assert.equal(getCandidateReadMoreUrl(event), event.ticketUrl);
 });
 
-test('shared Google field mask adds only the intentional type label and website fields', () => {
+test('shared Google field mask includes the minimum current and future opening-hours fields', () => {
   assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.primaryTypeDisplayName/);
   assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.websiteUri/);
+  assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.currentOpeningHours\.openNow/);
+  assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.currentOpeningHours\.periods/);
+  assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.currentOpeningHours\.specialDays/);
+  assert.match(GOOGLE_PLACES_FIELD_MASK, /places\.regularOpeningHours\.periods/);
   assert.doesNotMatch(GOOGLE_PLACES_FIELD_MASK, /editorialSummary|generativeSummary/);
   assert.equal(GOOGLE_NEARBY_FIELD_MASK, GOOGLE_PLACES_FIELD_MASK);
 });

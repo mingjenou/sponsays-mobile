@@ -91,12 +91,14 @@ test('Nearby normalization excludes closures, duplicate IDs/coordinates and maps
   assert.equal(normalized.candidates[0]?.kind, 'ACTIVITY');
 });
 
-test('Around Me uses settled-map refresh while Do still renders one recommendation card', async () => {
+test('Around Me uses explicit settled-map refresh while Do still renders one recommendation card', async () => {
   const [around, doScreen, migration] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'), readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'), readFile(resolve(directory, '../supabase/migrations/20260822_planned_experiences.sql'), 'utf8'),
   ]);
   assert.match(around, /onRegionChangeComplete=\{onRegionSettled\}/);
-  assert.match(around, /setTimeout\(\(\) => void loadViewport\(next\), AROUND_ME_DEBOUNCE_MS\)/);
+  assert.match(around, /setMapSearchDirty\(true\)/);
+  assert.match(around, /onPress=\{refreshCurrentViewport\}/);
+  assert.doesNotMatch(around, /AROUND_ME_DEBOUNCE_MS/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
   assert.match(doScreen, /filters\.requestedDateTime/);
   assert.match(migration, /enable row level security/); assert.match(migration, /auth\.uid\(\) = user_id/g);

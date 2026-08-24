@@ -1,4 +1,4 @@
-import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import type { DiscoveryContext } from './context';
 import type { DiscoverySearchContext } from './destination';
 import { formatZonedRequestedDateTime } from './zonedWhen';
@@ -18,12 +18,13 @@ export const createDiscoveryIntent = (
 ): DiscoveryIntent => ({
   rawQuery,
   normalizedQuery: normalizeQuery(rawQuery),
-  filters: { ...filters },
+  filters: { ...filters, availability: normalizeDiscoveryAvailability(filters.availability) },
 });
 
 export const mapDiscoveryFiltersToConstraints = (
   filters: DiscoveryFilters,
 ): DiscoveryConstraints => {
+  const availability = normalizeDiscoveryAvailability(filters.availability);
   const maximumPriceLevel =
     filters.budget === 'free'
       ? 0
@@ -37,8 +38,8 @@ export const mapDiscoveryFiltersToConstraints = (
 
   return {
     requestedDateTime: filters.requestedDateTime,
-    ...(AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)?.minutes
-      ? { availableMinutes: AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)!.minutes }
+    ...(AVAILABILITY_OPTIONS.find((option) => option.value === availability)?.minutes
+      ? { availableMinutes: AVAILABILITY_OPTIONS.find((option) => option.value === availability)!.minutes }
       : {}),
     ...(maximumPriceLevel === undefined ? {} : { maximumPriceLevel }),
     partySize: filters.partySize,
@@ -53,7 +54,7 @@ export const formatDiscoveryFilterSummary = (
     ? 'Now'
     : formatZonedRequestedDateTime(filters.requestedDateTime, filters.location.timeZone, now);
   const where = filters.location.mode === 'current' ? 'Nearby' : filters.location.label.split(',')[0];
-  const availability = AVAILABILITY_OPTIONS.find((option) => option.value === filters.availability)?.label;
+  const availability = AVAILABILITY_OPTIONS.find((option) => option.value === normalizeDiscoveryAvailability(filters.availability))?.label;
   const budget = BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label;
   const party = PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label;
   return [when, where, availability, budget, party].filter(Boolean).join(' · ');

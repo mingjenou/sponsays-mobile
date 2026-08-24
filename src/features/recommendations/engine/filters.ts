@@ -1,5 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { eventOverlapsAvailability } from '@/src/features/discovery/ticketmaster';
+import { isPlaceOpenAt } from '@/src/features/discovery/placeAvailability';
+import { isExplorationSuitable } from '@/src/features/discovery/explorationSuitability';
 import {
   assessWhatsOnNowCandidate,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
@@ -43,11 +45,16 @@ export const applyHardFilters = (
           },
         ).eligible
       : true;
+    const fitsFutureOpeningHours = isEventCandidate(place) || context.timeMode !== 'FUTURE'
+      ? true
+      : Boolean(context.timeZone && isPlaceOpenAt(place, context.requestedDateTime, context.timeZone));
 
     return (
       (!isEventCandidate(place) ? place.businessStatus !== 'CLOSED_PERMANENTLY' : true) &&
       (!context.requireOpenNow || context.timeMode === 'NOW' || isEventCandidate(place) || place.isOpen !== false) &&
       fitsDiscoveryTime &&
+      fitsFutureOpeningHours &&
+      isExplorationSuitable(place, context.discoveryIntent.normalizedQuery) &&
       hasValidCoordinates &&
       fitsDistance &&
       fitsTime &&

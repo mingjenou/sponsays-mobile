@@ -1,6 +1,25 @@
 export type DiscoveryCandidateKind = 'PLACE' | 'EVENT' | 'ACTIVITY';
 export type CandidateSourceType = 'place' | 'ticketing' | 'official_site' | 'event_feed' | 'activity' | 'demo';
 
+export interface PlaceOpeningHoursDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+export interface PlaceOpeningHoursPoint {
+  day: number;
+  hour: number;
+  minute: number;
+  date?: PlaceOpeningHoursDate;
+  truncated?: boolean;
+}
+
+export interface PlaceOpeningHoursPeriod {
+  open: PlaceOpeningHoursPoint;
+  close?: PlaceOpeningHoursPoint;
+}
+
 export interface CandidateBase {
   id: string;
   providerId: string;
@@ -46,6 +65,9 @@ export interface PlaceCandidate extends CandidateBase {
   servesVegetarianFood?: boolean;
   liveMusic?: boolean;
   googleMapsUri?: string;
+  regularOpeningPeriods?: PlaceOpeningHoursPeriod[];
+  currentOpeningPeriods?: PlaceOpeningHoursPeriod[];
+  currentOpeningSpecialDays?: PlaceOpeningHoursDate[];
   verificationConfidence?: {
     placeExistence: 'high' | 'medium';
     scheduledTime: 'none';

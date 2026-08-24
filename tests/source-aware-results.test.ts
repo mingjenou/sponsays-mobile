@@ -22,6 +22,7 @@ const place: PlaceCandidate = {
   id: 'google-place', provider: 'google_places', providerId: 'google-place',
   source: 'google_places_text_search', sourceName: 'Google Maps', sourceType: 'place',
   name: 'Green Table', category: 'vegetarian_restaurant', address: '12 King Street, Adelaide',
+  primaryType: 'vegetarian_restaurant', types: ['vegetarian_restaurant', 'restaurant'],
   latitude: -34.92, longitude: 138.6, distanceKm: 1.4,
   googleMapsUri: 'https://maps.google.com/?cid=123', tags: ['vegetarian', 'food'],
 };
@@ -142,7 +143,7 @@ test('official website destination persists through existing Planned source fiel
   assert.equal(plan.sourceUrl, officialWebsiteUrl);
   assert.equal(plan.sourceName, 'Google Maps');
   assert.equal(plan.sourceType, 'official_site');
-  assert.equal(getPlannedExperienceAction(plan), 'Try a vegetarian meal here.');
+  assert.equal(getPlannedExperienceAction(plan), 'Explore this place.');
 });
 
 test('database mapping keeps source name and type fields ready for authenticated plans', async () => {

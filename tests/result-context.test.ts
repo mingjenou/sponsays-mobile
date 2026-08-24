@@ -15,12 +15,14 @@ const place = (id: string, priceLevel?: number): PlaceCandidate => ({
   id, provider: 'google_places', providerId: id, source: 'google_places_text_search',
   name: id, latitude: -34.92, longitude: 138.61, distanceKm: 1,
   estimatedDurationMinutes: 60, isOpen: true, tags: [],
+  regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
   ...(priceLevel === undefined ? {} : { priceLevel }),
 });
 const context = (maximumPriceLevel?: number): RecommendationContext => ({
   discoveryIntent: createDiscoveryIntent('', filters), interests: [], maximumDistanceKm: 15,
   requestedDateTime: '2030-01-01T00:00:00Z', timeMode: 'FUTURE', partySize: 'two',
-  rejectedPlaceIds: [], ...(maximumPriceLevel === undefined ? {} : { maximumPriceLevel }),
+  timeZone: 'Australia/Adelaide', rejectedPlaceIds: [],
+  ...(maximumPriceLevel === undefined ? {} : { maximumPriceLevel }),
 });
 
 test('Flexible allows unknown price while an explicit price band requires known matching metadata', () => {

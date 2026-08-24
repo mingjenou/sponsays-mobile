@@ -48,6 +48,7 @@ const place = (id: string, primaryType?: string, tags: string[] = []): PlaceCand
   distanceKm: 1,
   rating: 4.6,
   userRatingCount: 400,
+  regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
   tags,
 });
 const event: EventCandidate = {
@@ -65,7 +66,7 @@ const context = (
 ): RecommendationContext => ({
   discoveryIntent: createDiscoveryIntent(query, filters),
   interests: [], maximumDistanceKm: 20, requestedDateTime: '2030-08-20T09:00:00.000Z',
-  timeMode: 'FUTURE', partySize: 'two', rejectedPlaceIds, recentRecommendations,
+  timeMode: 'FUTURE', timeZone: 'Australia/Adelaide', partySize: 'two', rejectedPlaceIds, recentRecommendations,
   ...(hardMaximumDistanceKm === undefined ? {} : { hardMaximumDistanceKm }),
 });
 const seededRandom = (seed: number): (() => number) => {

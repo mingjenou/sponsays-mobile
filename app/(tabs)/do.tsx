@@ -83,8 +83,7 @@ import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/feature
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
-import { colors, controlHeights, iconSizes, radius, shadows, spacing, typography } from '@/src/theme';
-import { formatDuration } from '@/src/utils/formatDuration';
+import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
@@ -97,17 +96,6 @@ const replacementCopy = (count: number): string => {
   if (count === 3) return 'Another direction, coming up.';
   if (count === MAX_REPLACEMENTS_PER_SESSION) return 'Want a different direction? Adjust the search.';
   return 'Not feeling it? I can make another call.';
-};
-
-const formatDistance = (distanceKm?: number): string =>
-  distanceKm === undefined ? 'Distance unknown' : `${distanceKm} km`;
-
-const formatTime = (minutes?: number): string =>
-  minutes === undefined ? 'Time varies' : formatDuration(minutes);
-
-const formatCandidateTime = (candidate: DiscoveryCandidate): string => {
-  if (!isEventCandidate(candidate)) return formatTime(candidate.estimatedDurationMinutes);
-  return new Intl.DateTimeFormat('en-AU', { timeZone: candidate.timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(candidate.startsAt));
 };
 
 export default function DoScreen() {
@@ -813,10 +801,6 @@ function RevealCard({
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
         <CandidateSourceSummary candidate={place} compact showLocation />
-        <View style={styles.metaRow}>
-          <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
-          <MetaItem icon="time-outline" value={formatCandidateTime(place)} />
-        </View>
         <PrimaryButton
           label="I’M IN"
           onPress={onAccept}
@@ -842,15 +826,6 @@ function RevealCard({
           </Pressable>
         )}
       </View>
-    </View>
-  );
-}
-
-function MetaItem({ icon, value }: { icon: keyof typeof Ionicons.glyphMap; value: string }) {
-  return (
-    <View style={styles.metaItem}>
-      <Ionicons name={icon} size={iconSizes.compact} color={colors.blueDark} />
-      <Text style={styles.metaText}>{value}</Text>
     </View>
   );
 }
@@ -979,17 +954,6 @@ const styles = StyleSheet.create({
   categoryText: { ...typography.eyebrow, color: colors.surface, fontSize: 11, lineHeight: 14 },
   cardContent: { padding: spacing.sm, gap: spacing.sm },
   cardTitle: { ...typography.recommendationTitle, color: colors.charcoal },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  metaItem: {
-    minHeight: controlHeights.metadata,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.blueSoft,
-  },
-  metaText: { ...typography.caption, color: colors.charcoal },
   rejectButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   rejectPressed: { opacity: 0.65 },
   rejectText: { ...typography.bodyStrong, color: colors.charcoalSoft },

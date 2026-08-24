@@ -10,14 +10,9 @@ import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicke
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
-  AROUND_ME_DEBOUNCE_MS,
   AROUND_ME_EVENT_HORIZON_MINUTES,
   AROUND_ME_MARKER_ANCHOR,
-  AROUND_ME_MARKER_BOTTOM_INSET,
-  AROUND_ME_MARKER_SIZE,
-  AROUND_ME_MARKER_WRAPPER_SIZE,
   findReusableViewport,
-  getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -25,6 +20,7 @@ import {
   toNearbyViewportRequest,
   type ViewportCacheEntry,
 } from '@/src/features/discovery/aroundMeViewport';
+import { getAroundMeMarkerImage } from '@/src/features/discovery/aroundMeMarkerAssets';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
 import { getCandidateMapPresentation } from '@/src/features/discovery/candidateMapPresentation';
 import { createMapViewportDiscoveryContext } from '@/src/features/discovery/context';
@@ -94,7 +90,6 @@ export default function AroundMeScreen() {
   const { user } = useAuth();
   const authIdentity = user?.id ?? null;
   const map = useRef<MapView>(null);
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
   const generation = useRef(0);
@@ -103,11 +98,14 @@ export default function AroundMeScreen() {
   const cache = useRef<ViewportCacheEntry[]>([]);
   const candidatesRef = useRef<DiscoveryCandidate[]>([]);
   const lastLoadedViewport = useRef<Region | undefined>(undefined);
+  const settledViewport = useRef<Region>(initialRegion);
   const [region, setRegion] = useState<Region>(initialRegion);
   const [location, setLocation] = useState<DiscoveryLocation>();
   const [candidates, setCandidates] = useState<DiscoveryCandidate[]>([]);
   const [selectedIdentity, setSelectedIdentity] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const [mapSearchDirty, setMapSearchDirty] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [message, setMessage] = useState<string>();
   const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
   const [planningSelection, setPlanningSelection] = useState<PlanningWheelSelection>(() => createPlanningWheelSelection(getDeviceTimeZone()));
@@ -145,6 +143,8 @@ export default function AroundMeScreen() {
       updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates));
       setLocationTimeZone(cached.timeZone);
       lastLoadedViewport.current = cached.viewport;
+      setMapSearchDirty(false);
+      setRefreshFailed(false);
       setLoading(false);
       return;
     }
@@ -153,6 +153,7 @@ export default function AroundMeScreen() {
     // completion callbacks cannot enqueue the same provider work twice.
     lastLoadedViewport.current = viewport;
     setLoading(true);
+    setRefreshFailed(false);
     setMessage(requestedLocation?.source === 'adelaide_fallback' ? requestedLocation.message : undefined);
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
@@ -231,14 +232,17 @@ export default function AroundMeScreen() {
       updateCandidates(merged);
       cache.current = [{ viewport, candidates: incoming, timeZone: activeDiscoveryContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
       lastLoadedViewport.current = viewport;
-      if (places.health !== 'HEALTHY' || events.health !== 'HEALTHY') setMessage('Some nearby discoveries could not be refreshed.');
+      setMapSearchDirty(false);
+      setRefreshFailed(false);
     } else if (providerHealth === 'HEALTHY') {
       updateCandidates([]);
       lastLoadedViewport.current = viewport;
-      setMessage('Nothing suitable is available right now.');
+      setMapSearchDirty(false);
+      setRefreshFailed(false);
     } else {
       updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, refreshedAt));
-      setMessage("Couldn't refresh nearby places.");
+      setMapSearchDirty(true);
+      setRefreshFailed(true);
     }
     setLoading(false);
   };
@@ -247,11 +251,13 @@ export default function AroundMeScreen() {
     generation.current += 1;
     viewportRequestGeneration.current += 1;
     const token = generation.current;
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
     cache.current = [];
     lastLoadedViewport.current = undefined;
+    settledViewport.current = initialRegion;
     updateCandidates([]);
     setLoading(false);
+    setMapSearchDirty(false);
+    setRefreshFailed(false);
     setMessage(undefined);
 
     if (!authIdentity) {
@@ -269,19 +275,13 @@ export default function AroundMeScreen() {
       const nextRegion = { latitude: nextLocation.latitude, longitude: nextLocation.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
       setLocation(nextLocation);
       setRegion(nextRegion);
+      settledViewport.current = nextRegion;
       map.current?.animateToRegion(nextRegion, 350);
-      if (refreshTimer.current) clearTimeout(refreshTimer.current);
       void loadViewport(nextRegion, nextLocation, false, token);
     });
-
-    return () => { if (refreshTimer.current) clearTimeout(refreshTimer.current); };
-  // Identity changes reset provider data; map motion is handled by the debounced callback below.
+  // Identity changes reset provider data; later map motion is user-refreshed explicitly.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authIdentity]);
-
-  useEffect(() => () => {
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-  }, []);
 
   useEffect(() => {
     if (!location) return;
@@ -312,9 +312,17 @@ export default function AroundMeScreen() {
 
   const onRegionSettled = (next: Region) => {
     setRegion(next);
+    settledViewport.current = next;
     if (getAroundMeProviderMode(authIdentity) === 'demo' || !hasMeaningfulViewportChange(lastLoadedViewport.current, next)) return;
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(() => void loadViewport(next), AROUND_ME_DEBOUNCE_MS);
+    viewportRequestGeneration.current += 1;
+    setLoading(false);
+    setMapSearchDirty(true);
+    setRefreshFailed(false);
+  };
+
+  const refreshCurrentViewport = () => {
+    if (loading) return;
+    void loadViewport(settledViewport.current, location, true);
   };
 
   const planningDateOptions = useMemo(
@@ -419,32 +427,17 @@ export default function AroundMeScreen() {
             const selectedMarker = selectedIdentity === identity;
             return (
               <Marker
-                key={getAroundMeMarkerSnapshotKey(identity, selectedMarker)}
+                key={identity}
                 identifier={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 anchor={AROUND_ME_MARKER_ANCHOR}
-                tracksViewChanges={false}
+                image={getAroundMeMarkerImage(markerPresentation.icon, selectedMarker)}
                 zIndex={getAroundMeMarkerZIndex(selectedMarker)}
                 title={candidate.name}
                 description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 onPress={() => selectMarker(identity)}
-              >
-                <View collapsable={false} style={styles.markerWrapper}>
-                  <View style={[
-                    styles.marker,
-                    (markerPresentation.family === 'event' || markerPresentation.family === 'food_drink') && styles.coralMarker,
-                    markerPresentation.family === 'activity' && styles.activityMarker,
-                    selectedMarker && styles.selectedMarker,
-                  ]}>
-                    <Ionicons
-                      name={markerPresentation.icon}
-                      size={16}
-                      color={markerPresentation.family === 'activity' ? colors.coral : colors.surface}
-                    />
-                  </View>
-                </View>
-              </Marker>
+              />
             );
           })}
         </MapView>
@@ -456,11 +449,18 @@ export default function AroundMeScreen() {
           <Text style={styles.nowLabel}>Open or happening now</Text>
         </View>
 
-        {loading ? (
-          <View style={styles.loadingBadge}>
-            <ActivityIndicator size="small" color={colors.blueDark} />
-            <Text style={styles.loadingText}>Refreshing map…</Text>
-          </View>
+        {authIdentity && (loading || mapSearchDirty || refreshFailed) ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
+            disabled={loading}
+            onPress={refreshCurrentViewport}
+            style={[styles.refreshButton, refreshFailed && styles.refreshButtonRetry]}
+          >
+            {loading
+              ? <ActivityIndicator size="small" color={colors.blueDark} />
+              : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coral : colors.blueDark} />}
+          </Pressable>
         ) : null}
 
         {plannedConfirmation ? (
@@ -476,11 +476,6 @@ export default function AroundMeScreen() {
         ) : message ? (
           <View style={styles.messageBar}>
             <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
-            {authIdentity ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Retry nearby discovery" onPress={() => void loadViewport(region, location, true)} style={styles.retry}>
-                <Ionicons name="refresh" size={18} color={colors.blueDark} />
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
 
@@ -575,8 +570,8 @@ const styles = StyleSheet.create({
   title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
   locationLabel: { ...typography.eyebrow, color: colors.coral, fontSize: 10, lineHeight: 14 },
   nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
-  loadingBadge: { position: 'absolute', top: spacing.sm, right: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, minHeight: controlHeights.compact, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
-  loadingText: { ...typography.caption, color: colors.charcoal },
+  refreshButton: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
+  refreshButtonRetry: { borderColor: colors.coral },
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
   confirmationBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
@@ -585,12 +580,6 @@ const styles = StyleSheet.create({
   confirmationName: { ...typography.caption, color: colors.charcoalSoft },
   viewPlannedButton: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.blue },
   viewPlannedText: { ...typography.caption, color: colors.surface },
-  retry: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
-  markerWrapper: { width: AROUND_ME_MARKER_WRAPPER_SIZE, height: AROUND_ME_MARKER_WRAPPER_SIZE, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: AROUND_ME_MARKER_BOTTOM_INSET, overflow: 'visible' },
-  marker: { width: AROUND_ME_MARKER_SIZE, height: AROUND_ME_MARKER_SIZE, alignItems: 'center', justifyContent: 'center', borderRadius: AROUND_ME_MARKER_SIZE / 2, backgroundColor: colors.blueDark, borderWidth: 3, borderColor: colors.surface, ...shadows.card },
-  coralMarker: { backgroundColor: colors.coral },
-  activityMarker: { backgroundColor: colors.cream, borderColor: colors.blueDark },
-  selectedMarker: { borderWidth: 4, borderColor: colors.charcoal, zIndex: 3, elevation: 5 },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: 292, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },

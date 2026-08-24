@@ -4,15 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AROUND_ME_DEBOUNCE_MS,
   AROUND_ME_MARKER_ANCHOR,
-  AROUND_ME_MARKER_BOTTOM_INSET,
-  AROUND_ME_MARKER_SIZE,
-  AROUND_ME_MARKER_WRAPPER_SIZE,
-  AROUND_ME_SELECTED_MARKER_SIZE,
   findReusableViewport,
   getAroundMeMarkerAnchor,
-  getAroundMeMarkerSnapshotKey,
   getAroundMeMarkerZIndex,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -57,8 +51,7 @@ test('authenticated map load combines places and events while demo mode stays lo
   assert.equal(getAroundMeProviderMode(null), 'demo');
 });
 
-test('settled map refresh is debounced and tiny movements do not refetch', () => {
-  assert.equal(AROUND_ME_DEBOUNCE_MS, 800);
+test('settled map movement distinguishes tiny motion from a material refresh area', () => {
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitude: viewport.latitude + 0.0002 }), false);
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitude: viewport.latitude + 0.03 }), true);
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitudeDelta: 0.04, longitudeDelta: 0.04 }), true);
@@ -102,42 +95,47 @@ test('marker selection opens a sourced preview without immediate navigation', as
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
 });
 
-test('selected marker keeps stable bottom-aligned native geometry and remains visible', async () => {
-  assert.ok(AROUND_ME_MARKER_WRAPPER_SIZE > AROUND_ME_SELECTED_MARKER_SIZE);
-  assert.equal(AROUND_ME_SELECTED_MARKER_SIZE, AROUND_ME_MARKER_SIZE);
-  assert.equal(AROUND_ME_MARKER_WRAPPER_SIZE, 64);
-  assert.equal(AROUND_ME_MARKER_BOTTOM_INSET, 10);
+test('selected marker keeps stable bottom-aligned native image geometry and remains visible', async () => {
   assert.deepEqual(AROUND_ME_MARKER_ANCHOR, { x: 0.5, y: 0.84375 });
   assert.deepEqual(getAroundMeMarkerAnchor(), AROUND_ME_MARKER_ANCHOR);
   assert.equal(getAroundMeMarkerZIndex(false), 1);
   assert.equal(getAroundMeMarkerZIndex(true), 3);
 
-  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  const wrapperStyle = screen.match(/markerWrapper: \{[^}]+\}/)?.[0] ?? '';
-  const markerStyle = screen.match(/marker: \{[^}]+\}/)?.[0] ?? '';
-  const selectedStyle = screen.match(/selectedMarker: \{[^}]+\}/)?.[0] ?? '';
+  const [screen, assets, normalAsset, selectedAsset] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
+    readFile(resolve(directory, '../assets/markers/restaurant.png')),
+    readFile(resolve(directory, '../assets/markers/restaurant-selected.png')),
+  ]);
   assert.match(screen, /anchor=\{AROUND_ME_MARKER_ANCHOR\}/);
-  assert.match(screen, /collapsable=\{false\} style=\{styles\.markerWrapper\}/);
-  assert.match(wrapperStyle, /alignItems: 'center'/);
-  assert.match(wrapperStyle, /justifyContent: 'flex-end'/);
-  assert.match(wrapperStyle, /paddingBottom: AROUND_ME_MARKER_BOTTOM_INSET/);
-  assert.match(wrapperStyle, /overflow: 'visible'/);
-  assert.match(markerStyle, /width: AROUND_ME_MARKER_SIZE/);
-  assert.match(markerStyle, /height: AROUND_ME_MARKER_SIZE/);
-  assert.match(selectedStyle, /borderColor: colors\.charcoal/);
-  assert.doesNotMatch(selectedStyle, /width|height|borderRadius|transform|overflow/);
+  assert.match(screen, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon, selectedMarker\)\}/);
+  assert.match(assets, /restaurant-selected\.png/);
+  assert.match(assets, /calendar-selected\.png/);
+  assert.match(assets, /location-selected\.png/);
+  assert.equal(normalAsset.readUInt32BE(16), selectedAsset.readUInt32BE(16));
+  assert.equal(normalAsset.readUInt32BE(20), selectedAsset.readUInt32BE(20));
 });
 
-test('iOS custom markers use fixed geometry and one clean snapshot per visual state', async () => {
-  assert.equal(getAroundMeMarkerSnapshotKey('google:venue', false), 'google:venue:normal');
-  assert.equal(getAroundMeMarkerSnapshotKey('google:venue', true), 'google:venue:selected');
-
+test('iOS markers use native static images without React child snapshots or tracking hacks', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /key=\{getAroundMeMarkerSnapshotKey\(identity, selectedMarker\)\}/);
-  assert.match(screen, /tracksViewChanges=\{false\}/);
-  assert.match(screen, /name=\{markerPresentation\.icon\}[\s\S]*size=\{16\}/);
+  assert.match(screen, /<Marker[\s\S]*image=\{getAroundMeMarkerImage/);
+  assert.doesNotMatch(screen, /tracksViewChanges|markerWrapper|getAroundMeMarkerSnapshotKey|selectedMarker:\s*\{/);
+  assert.doesNotMatch(screen, /<Marker[^/]*>\s*<View/);
   assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) => setSelectedIdentity\(nextIdentity\)/);
   assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);
+});
+
+test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.match(screen, /void loadViewport\(nextRegion, nextLocation, false, token\)/);
+  assert.match(settledHandler, /hasMeaningfulViewportChange/);
+  assert.match(settledHandler, /setMapSearchDirty\(true\)/);
+  assert.doesNotMatch(settledHandler, /loadViewport/);
+  assert.match(screen, /onPress=\{refreshCurrentViewport\}/);
+  assert.match(screen, /void loadViewport\(settledViewport\.current, location, true\)/);
+  assert.match(screen, /setRefreshFailed\(true\)/);
+  assert.doesNotMatch(screen, /Some nearby discoveries could not be refreshed/);
 });
 
 test('Around Me map style hides Google POI clutter while preserving navigation context', async () => {

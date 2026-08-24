@@ -1,3 +1,4 @@
+import type { PlaceOpeningHoursDate, PlaceOpeningHoursPeriod, PlaceOpeningHoursPoint } from '../../types/place.ts';
 import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './providerTypes.ts';
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 import { isRequestedDateTimeNearNow } from './when.ts';
@@ -13,6 +14,9 @@ export const GOOGLE_PLACES_FIELD_MASK = [
   'places.types',
   'places.businessStatus',
   'places.currentOpeningHours.openNow',
+  'places.currentOpeningHours.periods',
+  'places.currentOpeningHours.specialDays',
+  'places.regularOpeningHours.periods',
   'places.priceLevel',
   'places.rating',
   'places.userRatingCount',
@@ -28,7 +32,7 @@ export const DEFAULT_CANDIDATES = 20;
 
 interface GoogleDisplayName { text?: unknown }
 interface GoogleLocation { latitude?: unknown; longitude?: unknown }
-interface GoogleOpeningHours { openNow?: unknown }
+interface GoogleOpeningHours { openNow?: unknown; periods?: unknown; specialDays?: unknown }
 export interface GooglePlacePayload {
   id?: unknown;
   displayName?: GoogleDisplayName;
@@ -39,6 +43,7 @@ export interface GooglePlacePayload {
   types?: unknown;
   businessStatus?: unknown;
   currentOpeningHours?: GoogleOpeningHours;
+  regularOpeningHours?: GoogleOpeningHours;
   priceLevel?: unknown;
   rating?: unknown;
   userRatingCount?: unknown;
@@ -80,6 +85,50 @@ const finiteNumber = (value: unknown): number | undefined =>
 
 const optionalString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
+const openingDate = (value: unknown): PlaceOpeningHoursDate | undefined => {
+  if (!value || typeof value !== 'object') return undefined;
+  const input = value as Record<string, unknown>;
+  const year = finiteNumber(input.year), month = finiteNumber(input.month), day = finiteNumber(input.day);
+  return Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) &&
+    year! >= 1 && month! >= 1 && month! <= 12 && day! >= 1 && day! <= 31
+    ? { year: year!, month: month!, day: day! }
+    : undefined;
+};
+
+const openingPoint = (value: unknown): PlaceOpeningHoursPoint | undefined => {
+  if (!value || typeof value !== 'object') return undefined;
+  const input = value as Record<string, unknown>;
+  const day = finiteNumber(input.day), hour = finiteNumber(input.hour), minute = finiteNumber(input.minute);
+  if (!Number.isInteger(day) || day! < 0 || day! > 6 || !Number.isInteger(hour) || hour! < 0 || hour! > 23 ||
+    !Number.isInteger(minute) || minute! < 0 || minute! > 59) return undefined;
+  const date = openingDate(input.date);
+  return {
+    day: day!, hour: hour!, minute: minute!,
+    ...(date ? { date } : {}),
+    ...(typeof input.truncated === 'boolean' ? { truncated: input.truncated } : {}),
+  };
+};
+
+const openingPeriods = (value: unknown): PlaceOpeningHoursPeriod[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const input = item as Record<string, unknown>;
+    const open = openingPoint(input.open);
+    const close = openingPoint(input.close);
+    return open ? [{ open, ...(close ? { close } : {}) }] : [];
+  });
+};
+
+const specialDays = (value: unknown): PlaceOpeningHoursDate[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const date = openingDate((item as Record<string, unknown>).date);
+    return date ? [date] : [];
+  });
+};
 
 export const validateDiscoveryProviderRequest = (
   value: unknown,
@@ -231,6 +280,9 @@ export const normalizeGoogleTextSearchResponse = (
     const rating = finiteNumber(place.rating);
     const userRatingCount = finiteNumber(place.userRatingCount);
     const isOpen = typeof place.currentOpeningHours?.openNow === 'boolean' ? place.currentOpeningHours.openNow : undefined;
+    const regularOpeningPeriods = openingPeriods(place.regularOpeningHours?.periods);
+    const currentOpeningPeriods = openingPeriods(place.currentOpeningHours?.periods);
+    const currentOpeningSpecialDays = specialDays(place.currentOpeningHours?.specialDays);
     const googleMapsUri = optionalString(place.googleMapsUri);
     const websiteUri = optionalString(place.websiteUri);
     const officialWebsiteUrl = isSafeSourceUrl(websiteUri) ? websiteUri : undefined;
@@ -256,6 +308,9 @@ export const normalizeGoogleTextSearchResponse = (
       ...(priceLevelName && PRICE_LEVELS[priceLevelName] !== undefined ? { priceLevel: PRICE_LEVELS[priceLevelName] } : {}),
       distanceKm: distanceInKm(request.latitude, request.longitude, latitude, longitude),
       ...(isOpen === undefined ? {} : { isOpen }),
+      ...(regularOpeningPeriods === undefined ? {} : { regularOpeningPeriods }),
+      ...(currentOpeningPeriods === undefined ? {} : { currentOpeningPeriods }),
+      ...(currentOpeningSpecialDays === undefined ? {} : { currentOpeningSpecialDays }),
       ...(typeof place.servesVegetarianFood === 'boolean' ? { servesVegetarianFood: place.servesVegetarianFood } : {}),
       ...(typeof place.liveMusic === 'boolean' ? { liveMusic: place.liveMusic } : {}),
       ...(googleMapsUri ? { googleMapsUri, sourceUrl: googleMapsUri } : {}),

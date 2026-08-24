@@ -16,7 +16,7 @@ import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
-import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, PARTY_SIZE_OPTIONS } from './options';
+import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
 import {
   createDestinationUiState,
@@ -70,7 +70,7 @@ export function DiscoveryFilterModal({
     if (visible) {
       const now = new Date();
       const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
-      setDraft({ ...filters, requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
+      setDraft({ ...filters, availability: normalizeDiscoveryAvailability(filters.availability), requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
       setOptionAnchor(now);
       destinationResolutionId.current += 1;
       setDestinationEditorOpen(false);

@@ -35,9 +35,15 @@ export const AVAILABILITY_OPTIONS: readonly { value: DiscoveryAvailability; labe
   { value: '60', label: '1 hr', minutes: 60 },
   { value: '120', label: '2 hrs', minutes: 120 },
   { value: '180', label: '3 hrs', minutes: 180 },
-  { value: 'evening', label: 'Evening', minutes: 300 },
+  { value: '240', label: '4+ hrs', minutes: 240 },
   { value: 'flexible', label: 'Flexible' },
 ];
+
+/** Older sessions used a time-of-day value here; duration is now independent from When. */
+export const normalizeDiscoveryAvailability = (value: unknown): DiscoveryAvailability =>
+  value === '60' || value === '120' || value === '180' || value === '240' || value === 'flexible'
+    ? value
+    : 'flexible';
 
 export const PARTY_SIZE_OPTIONS: readonly {
   value: DiscoveryPartySize;

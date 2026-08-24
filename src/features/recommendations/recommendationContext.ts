@@ -34,6 +34,7 @@ export const createRecommendationContext = ({
     maximumDistanceKm,
     ...(availableMinutes ? { availableMinutes } : {}),
     requestedDateTime: discoveryContext.requestedDateTime,
+    timeZone: discoveryContext.timeZone,
     partySize: constraints.partySize,
     timeMode: discoveryContext.temporalMode,
     nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,

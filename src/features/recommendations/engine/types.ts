@@ -16,6 +16,7 @@ export interface RecommendationContext {
   hardMaximumDistanceKm?: number;
   availableMinutes?: number;
   requestedDateTime: string;
+  timeZone?: string;
   timeMode?: DiscoveryTimeMode;
   nowWindowMinutes?: number;
   partySize: DiscoveryPartySize;

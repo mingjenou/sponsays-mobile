@@ -71,6 +71,7 @@ const nowContext = (query = ''): RecommendationContext => {
     availableMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
     requestedDateTime: now.toISOString(),
     timeMode: 'NOW',
+    timeZone: 'Australia/Adelaide',
     nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
     partySize: 'two',
     requireOpenNow: true,
@@ -177,7 +178,7 @@ test('typed intent narrows the NOW pool without inventing an event', () => {
   assert.equal(isEventCandidate(genericVenue), false);
 });
 
-test('an explicit future selection bypasses current open-status truth', () => {
+test('an explicit future selection ignores current openNow but requires verified future hours', () => {
   const filters = {
     ...createDefaultDiscoveryFilters(now),
     timeMode: 'FUTURE' as const,
@@ -194,8 +195,12 @@ test('an explicit future selection bypasses current open-status truth', () => {
     requireOpenNow: false,
   };
   assert.deepEqual(
-    applyHardFilters([place('open', true), place('closed', false), place('unknown')], context).map(({ id }) => id),
-    ['open', 'closed', 'unknown'],
+    applyHardFilters([
+      place('open', true),
+      place('closed', false),
+      { ...place('verified-future', false), regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }] },
+    ], context).map(({ id }) => id),
+    ['verified-future'],
   );
   assert.equal(getEffectiveAvailabilityMinutes('FUTURE', 300), 300);
 });
@@ -264,8 +269,9 @@ test('stabilization keeps zero-result, provider failure, and Deno-safe provider 
   assert.match(doScreen, /filters\.timeMode === 'NOW'[\s\S]*Nothing suitable is available right now\./);
   assert.match(doScreen, /status === 'provider-error'[\s\S]*Live discovery needs another go\./);
   assert.match(doScreen, /resolvedTimeZone:[\s\S]*providerHealth:[\s\S]*rawCandidateCount/);
-  assert.match(aroundMe, /providerHealth === 'HEALTHY'[\s\S]*Nothing suitable is available right now\./);
-  assert.match(aroundMe, /else \{[\s\S]*Couldn't refresh nearby places\./);
+  assert.match(aroundMe, /providerHealth === 'HEALTHY'[\s\S]*updateCandidates\(\[\]\)/);
+  assert.match(aroundMe, /else \{[\s\S]*setMapSearchDirty\(true\)[\s\S]*setRefreshFailed\(true\)/);
+  assert.doesNotMatch(aroundMe, /Some nearby discoveries could not be refreshed|Couldn't refresh nearby places|Nothing suitable is available right now/);
   assert.match(discoveryService, /candidates: \[\], health: response\.health, message: 'No live places matched that search\.'/);
   assert.doesNotMatch(`${googlePlaces}\n${nearbyPlaces}`, /from ['"]@\//);
 });

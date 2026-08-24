@@ -1,4 +1,8 @@
 import { isEventCandidate, type DiscoveryCandidate, type DiscoveryCandidateKind } from '@/src/types/place';
+import {
+  getVerifiedProviderPlaceTypes,
+  isNonExperientialPlace,
+} from '@/src/features/discovery/explorationSuitability';
 
 type CandidateActionDetails = {
   kind?: DiscoveryCandidateKind;
@@ -60,16 +64,18 @@ const eventAction = (types: Set<string>): string => {
 export const getCandidateActionFromDetails = (candidate: CandidateActionDetails): string => {
   const types = getVerifiedCandidateTypes(candidate);
   if (candidate.kind === 'EVENT') return eventAction(types);
+  if (isNonExperientialPlace(candidate)) return 'Explore this place.';
+  const verifiedPlaceTypes = getVerifiedProviderPlaceTypes(candidate);
 
   for (const [type, action] of cuisineActions) {
-    if (types.has(type)) return action;
+    if (verifiedPlaceTypes.has(type)) return action;
   }
-  if (types.has('vegetarian_restaurant')) return 'Try a vegetarian meal here.';
-  if (hasAny(types, ['bakery'])) return 'Pick up something from the bakery.';
-  if (hasAny(types, ['cafe', 'coffee_shop', 'coffee'])) return 'Stop in for a coffee.';
-  if (types.has('cocktail_bar')) return 'Grab a cocktail here.';
-  if (hasAny(types, ['bar', 'pub', 'night_club', 'bar_and_grill', 'beer_garden', 'brewpub'])) return 'Grab a drink here.';
-  if ([...types].some((type) => type === 'restaurant' || type.endsWith('_restaurant')) || types.has('meal_takeaway')) {
+  if (verifiedPlaceTypes.has('vegetarian_restaurant')) return 'Try a vegetarian meal here.';
+  if (verifiedPlaceTypes.has('bakery')) return 'Pick up something from the bakery.';
+  if (hasAny(verifiedPlaceTypes, ['cafe', 'coffee_shop'])) return 'Stop in for a coffee.';
+  if (verifiedPlaceTypes.has('cocktail_bar')) return 'Grab a cocktail here.';
+  if (hasAny(verifiedPlaceTypes, ['bar', 'pub', 'night_club', 'bar_and_grill', 'beer_garden', 'brewpub'])) return 'Grab a drink here.';
+  if ([...verifiedPlaceTypes].some((type) => type === 'restaurant' || type.endsWith('_restaurant')) || verifiedPlaceTypes.has('meal_takeaway')) {
     return 'Try a meal here.';
   }
   if (hasAny(types, ['art_gallery', 'gallery'])) return 'Browse the gallery.';
@@ -90,7 +96,6 @@ export const getCandidateActionFromDetails = (candidate: CandidateActionDetails)
   if (hasAny(types, ['shopping_mall', 'store'])) return 'Browse the shops.';
   if (hasAny(types, ['tourist_attraction', 'cultural_landmark', 'historical_landmark'])) return 'Explore this local attraction.';
   if (types.has('culture')) return 'Explore this cultural spot.';
-  if (hasAny(types, ['food', 'food_drinks'])) return 'Try something to eat here.';
   return candidate.kind === 'ACTIVITY' ? 'Try an activity here.' : 'Explore this place.';
 };
 
