@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
-import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
@@ -798,15 +797,12 @@ function RevealCard({
   const { place } = recommendation;
   return (
     <View style={styles.revealCard}>
-      <View>
-        <ExperienceArtwork style={styles.cardArtwork} />
+      <View style={styles.cardContent}>
         <View style={styles.categoryPill}>
           <Text style={styles.categoryText}>{isEventCandidate(place) ? 'EVENT' : place.category ?? 'Place'}</Text>
         </View>
-      </View>
-      <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} compact showLocation />
+        <CandidateSourceSummary candidate={place} compact showLocation showHeroImage />
         <PrimaryButton
           label="I’M IN"
           onPress={onAccept}
@@ -947,11 +943,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
-  cardArtwork: { height: 190 },
   categoryPill: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
+    alignSelf: 'flex-start',
     backgroundColor: colors.blue,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

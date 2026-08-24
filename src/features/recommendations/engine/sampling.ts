@@ -77,10 +77,18 @@ const candidateHistoryMultiplier = (
     history.map((entry) => entry.experienceType),
     classifyExperienceType(candidate.place),
   );
+  const currentFamily = classifyExperienceFamily(candidate.place);
+  const previousFamily = history.at(-1)?.family;
+  const penultimateFamily = history.at(-2)?.family;
+  const familyRecencyMultiplier = currentFamily === previousFamily
+    ? SPONTANEOUS_CONFIG.familyRepeatPenalty
+    : currentFamily === penultimateFamily
+      ? Math.sqrt(SPONTANEOUS_CONFIG.familyRepeatPenalty)
+      : 1;
   const distanceMultiplier = distanceBand === 'UNKNOWN'
     ? 1
     : repeatMultiplier(distanceRepeats, SPONTANEOUS_CONFIG.distanceBandRepeatPenalty);
-  return distanceMultiplier *
+  return distanceMultiplier * familyRecencyMultiplier *
     repeatMultiplier(kindRepeats, SPONTANEOUS_CONFIG.kindRepeatPenalty) *
     repeatMultiplier(providerRepeats, SPONTANEOUS_CONFIG.providerRepeatPenalty) *
     repeatMultiplier(experienceTypeRepeats, SPONTANEOUS_CONFIG.experienceTypeRepeatPenalty) *
@@ -128,7 +136,6 @@ export const applyRecentExperienceTypeCooldown = (
   const outsideTwoResultCooldown = candidates.filter((candidate) =>
     !recentTypes.includes(classifyExperienceType(candidate.place)));
   if (outsideTwoResultCooldown.length > 0) return outsideTwoResultCooldown;
-
   const immediatelyPreviousType = history.at(-1)?.experienceType;
   const outsideImmediateCooldown = candidates.filter((candidate) =>
     classifyExperienceType(candidate.place) !== immediatelyPreviousType);
@@ -137,15 +144,11 @@ export const applyRecentExperienceTypeCooldown = (
 
 export const applyRecentExperienceFamilyCooldown = (
   candidates: readonly ScoredCandidate[],
-  history: readonly RecommendationHistoryEntry[],
+  _history: readonly RecommendationHistoryEntry[],
 ): ScoredCandidate[] => {
-  if (candidates.length < 2 || history.length === 0) return [...candidates];
-  const recentFamilies = new Set(history
-    .slice(-SPONTANEOUS_CONFIG.recentFamilyCooldownSize)
-    .map((entry) => entry.family));
-  const alternatives = candidates.filter((candidate) =>
-    !recentFamilies.has(classifyExperienceFamily(candidate.place)));
-  return alternatives.length > 0 ? alternatives : [...candidates];
+  // Exact venues are excluded by shared eligibility; families remain available
+  // with strong recency penalties so small real-world pools can still exhaust cleanly.
+  return [...candidates];
 };
 
 const boundedShares = (
@@ -188,6 +191,40 @@ export interface EmptySurpriseSamplingEntry {
   probability: number;
 }
 
+const capCandidateProbabilities = (
+  entries: EmptySurpriseSamplingEntry[],
+): EmptySurpriseSamplingEntry[] => {
+  const cap = SPONTANEOUS_CONFIG.maximumCandidateProbability;
+  const minimumAlternatives = Math.ceil(1 / cap);
+  if (entries.length < minimumAlternatives) return entries;
+  const probabilities = entries.map((entry) => Math.min(cap, entry.probability));
+  let remaining = 1 - probabilities.reduce((sum, value) => sum + value, 0);
+  for (let iteration = 0; iteration < entries.length && remaining > 0.0000001; iteration += 1) {
+    const available = probabilities.map((value, index) => value < cap - 0.0000001 ? index : -1)
+      .filter((index) => index >= 0);
+    if (!available.length) break;
+    const share = remaining / available.length;
+    let applied = 0;
+    available.forEach((index) => {
+      const addition = Math.min(share, cap - probabilities[index]!);
+      probabilities[index] = probabilities[index]! + addition;
+      applied += addition;
+    });
+    if (applied <= 0) break;
+    remaining -= applied;
+  }
+  const capped = entries.map((entry, index) => ({ ...entry, probability: probabilities[index] ?? 0 }));
+  const familyShares = new Map<ExperienceFamily, number>();
+  capped.forEach((entry) => familyShares.set(
+    entry.family,
+    (familyShares.get(entry.family) ?? 0) + entry.probability,
+  ));
+  return [...familyShares.values()].every((share) =>
+    share <= SPONTANEOUS_CONFIG.maximumFamilyProbabilityShare + 0.0000001)
+    ? capped
+    : entries;
+};
+
 export const getEmptySurpriseSamplingDistribution = (
   scoredCandidates: readonly ScoredCandidate[],
   recentRecommendations: readonly RecommendationHistoryEntry[] = [],
@@ -219,7 +256,7 @@ export const getEmptySurpriseSamplingDistribution = (
     SPONTANEOUS_CONFIG.minimumMeaningfulProbability,
   );
 
-  return families.flatMap(([family, candidates], familyIndex) => {
+  const entries = families.flatMap(([family, candidates], familyIndex) => {
     const familyShare = familyShares[familyIndex] ?? 0;
     const rawCandidateWeights = candidates.map((candidate) =>
       Math.pow(Math.max(candidate.score, 0.01), SPONTANEOUS_CONFIG.emptySurpriseScorePower) *
@@ -239,6 +276,7 @@ export const getEmptySurpriseSamplingDistribution = (
       probability: familyShare * (candidateShares[candidateIndex] ?? 0),
     }));
   });
+  return capCandidateProbabilities(entries);
 };
 
 export const diverseEmptySurpriseSample = (

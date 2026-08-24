@@ -465,8 +465,9 @@ export default function AroundMeScreen() {
         </View>
 
         {selected ? (
-          <View style={[styles.preview, isEventCandidate(selected) && styles.eventPreview]}>
+          <View style={styles.preview}>
             <View style={styles.previewHeading}>
+              <View accessibilityLabel="Selected SponSays pin" style={styles.selectedIndicator} />
               <View style={styles.previewCopy}>
                 <Text numberOfLines={1} style={styles.previewName}>{selected.name}</Text>
                 <Text style={styles.previewMeta}>
@@ -558,9 +559,9 @@ const styles = StyleSheet.create({
   viewPlannedText: { ...typography.caption, color: colors.surface },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: 292, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
-  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
-  eventPreview: { borderColor: colors.coral },
+  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
   previewHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  selectedIndicator: { width: 9, height: 9, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.coral },
   previewCopy: { flex: 1 },
   previewName: { ...typography.heading2, color: colors.charcoal },
   previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs },

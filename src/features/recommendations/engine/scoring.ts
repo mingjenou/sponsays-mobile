@@ -78,7 +78,9 @@ export const scoreCandidate = (
       localDistinctivenessScore * BASE_WEIGHTS.localDistinctiveness +
       (context.timeMode === 'NOW' ? remainingOpenWindowScore * BASE_WEIGHTS.remainingOpenWindow : 0) +
       (temporalSuitability?.score ?? 0) * BASE_WEIGHTS.temporalSuitability +
-      (temporalSuitability?.twentyFourHourReliability ?? 0) * BASE_WEIGHTS.twentyFourHourReliability
+      (temporalSuitability?.twentyFourHourReliability ?? 0) * (
+        BASE_WEIGHTS.twentyFourHourReliability + SPONTANEOUS_CONFIG.overnight24HourBonus
+      )
     : 0;
 
   return {

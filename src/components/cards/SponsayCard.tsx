@@ -25,18 +25,10 @@ export function SponsayCard({
   const { place } = recommendation;
   return (
     <View style={styles.card}>
-      <View style={styles.artwork}>
-        <View style={styles.sun} />
-        <View style={styles.path} />
-        <View style={styles.artworkCopy}>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryPillText}>{place.category}</Text>
-          </View>
-          <Text style={styles.artworkMark}>A little SponSays moment.</Text>
-        </View>
-      </View>
-
       <View style={styles.content}>
+        <View style={styles.categoryPill}>
+          <Text style={styles.categoryPillText}>{place.category}</Text>
+        </View>
         <View style={styles.confidenceRow}>
           <Text style={styles.confidence}>{recommendation.confidenceLabel}</Text>
           <View style={styles.openPill}>
@@ -45,7 +37,7 @@ export function SponsayCard({
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} compact />
+        <CandidateSourceSummary candidate={place} compact showHeroImage />
 
         <View style={styles.actions}>
           <PrimaryButton
@@ -70,35 +62,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
-  artwork: { height: 190, backgroundColor: colors.blueSoft, overflow: 'hidden' },
-  sun: {
-    position: 'absolute',
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: colors.yellow,
-    right: 28,
-    top: 20,
-  },
-  path: {
-    position: 'absolute',
-    width: 260,
-    height: 85,
-    borderRadius: 120,
-    backgroundColor: colors.blue,
-    left: -46,
-    bottom: -36,
-    transform: [{ rotate: '-7deg' }],
-  },
-  artworkCopy: { flex: 1, padding: spacing.md, justifyContent: 'space-between', alignItems: 'flex-start' },
   categoryPill: {
+    alignSelf: 'flex-start',
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
   categoryPillText: { ...typography.caption, color: colors.charcoal },
-  artworkMark: { ...typography.caption, color: colors.charcoal, maxWidth: 150 },
   content: { padding: spacing.md, gap: spacing.sm },
   confidenceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   confidence: { ...typography.caption, color: colors.blueDark, textTransform: 'uppercase', letterSpacing: 0.7 },

@@ -2,7 +2,11 @@ import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { preferDiscoveryIntentMatches } from '@/src/features/discovery/matching';
 import { classifyDistanceBand } from '@/src/features/recommendations/distanceStrategy';
 import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
-import { countDistanceBands } from '@/src/features/recommendations/recommendationHistory';
+import {
+  countDistanceBands,
+  getCandidateProviderIdentity,
+} from '@/src/features/recommendations/recommendationHistory';
+import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import { classifyExperienceType } from '@/src/features/recommendations/experienceQuality';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import { buildExplanation } from './explanations';
@@ -60,6 +64,7 @@ export const getEmptySurpriseDiagnostics = (
   if (context.discoveryIntent.normalizedQuery) return undefined;
   const eligible = applyHardFilters(candidates, context);
   const recentRecommendations = context.recentRecommendations ?? [];
+  const normalized = dedupeDiscoveryCandidates(candidates);
   const raw24HourCandidateCount = context.timeZone
     ? candidates.filter((candidate) => !isEventCandidate(candidate) &&
         isTwentyFourHourPlace(candidate, context.requestedDateTime, context.timeZone!)).length
@@ -72,13 +77,28 @@ export const getEmptySurpriseDiagnostics = (
     isTwentyFourHourPlace(selected.place, context.requestedDateTime, context.timeZone) ? 1 : 0;
   const diagnosticScores = eligible.map((candidate) => scoreCandidate(candidate, context, () => 0.5));
   const distribution = getEmptySurpriseSamplingDistribution(diagnosticScores, recentRecommendations);
+  const shownIdentities = new Set(recentRecommendations.map((entry) => `${entry.provider}:${entry.providerId}`));
+  const alreadyShownExcludedCount = normalized.filter((candidate) =>
+    shownIdentities.has(getCandidateProviderIdentity(candidate))).length;
+  const sortedProbabilities = distribution.map((entry) => entry.probability).sort((left, right) => right - left);
+  const familyShares = new Map<string, number>();
+  distribution.forEach((entry) => familyShares.set(
+    entry.family,
+    (familyShares.get(entry.family) ?? 0) + entry.probability,
+  ));
   const weighted24HourEntries = context.timeZone
     ? distribution.filter(({ candidate }) => !isEventCandidate(candidate.place) &&
         isTwentyFourHourPlace(candidate.place, context.requestedDateTime, context.timeZone!))
     : [];
   return {
     rawCandidateCount,
+    normalizedCandidateCount: normalized.length,
     eligibleCandidateCount: eligible.length,
+    uniqueProviderCount: new Set(eligible.map((candidate) => candidate.provider)).size,
+    uniqueExperienceTypeCount: new Set(eligible.map(classifyExperienceType)).size,
+    uniqueExperienceFamilyCount: new Set(eligible.map(classifyExperienceFamily)).size,
+    alreadyShownExcludedCount,
+    remainingUnseenCount: eligible.length,
     familyCounts: countExperienceFamilies(eligible),
     distanceBandCounts: countDistanceBands(eligible),
     eventCount: eligible.filter(isEventCandidate).length,
@@ -96,6 +116,12 @@ export const getEmptySurpriseDiagnostics = (
     maximumCandidateProbability: distribution.length
       ? Math.max(...distribution.map((entry) => entry.probability))
       : 0,
+    topCandidateProbability: sortedProbabilities[0] ?? 0,
+    top5ProbabilityShare: sortedProbabilities.slice(0, 5).reduce((sum, value) => sum + value, 0),
+    largestFamilyProbabilityShare: familyShares.size ? Math.max(...familyShares.values()) : 0,
+    eligible24HourCount: eligible24HourCandidateCount,
+    sampled24HourCount: selected24HourCandidateCount,
+    sessionShownCount: recentRecommendations.length,
     recentFamilies: recentRecommendations.map((entry) => entry.family),
     recentDistanceBands: recentRecommendations.map((entry) => entry.distanceBand),
     recentExperienceTypes: recentRecommendations.map((entry) => entry.experienceType),

@@ -1,9 +1,11 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { isSafeReadMoreUrl } from '@/src/utils/safeSourceUrl';
+import { hasVerifiedTwentyFourHourSchedule } from '@/src/features/discovery/placeAvailability';
+import { getVerifiedCandidateTypes } from './candidateAction';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
-export const MAX_CARD_DESCRIPTION_LENGTH = 300;
+export const MAX_CARD_DESCRIPTION_LENGTH = 220;
 
 const sentence = (value: string): string => /[.!?]$/.test(value) ? value : `${value}.`;
 
@@ -12,6 +14,24 @@ const cleanProse = (value: string): string => value
   .replace(/[\u0000-\u001F\u007F]/g, ' ')
   .replace(/\s+/g, ' ')
   .trim();
+
+const usefulProviderProse = (candidate: DiscoveryCandidate): string | undefined => {
+  const source = cleanProse(candidate.description ?? '')
+    .replace(/\b(terms and conditions|ticket limits?|refund policy|privacy policy|all sales are final)\b.*$/i, '')
+    .trim();
+  if (!source) return undefined;
+  const titlePattern = candidate.name.trim().split(/[^a-z0-9]+/i)
+    .filter(Boolean)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^a-z0-9]+');
+  const withoutDuplicateTitle = titlePattern
+    ? source.replace(new RegExp(`^${titlePattern}\\s*(?:presents\\s+|[-–—:,.]+\\s*)?`, 'i'), '').trim()
+    : source;
+  const normalized = withoutDuplicateTitle
+    ? withoutDuplicateTitle.charAt(0).toUpperCase() + withoutDuplicateTitle.slice(1)
+    : '';
+  return normalized.length >= 30 ? sentence(normalized) : undefined;
+};
 
 export const truncateCandidateDescription = (
   value: string,
@@ -68,15 +88,34 @@ const eventContextLabel = (candidate: Extract<DiscoveryCandidate, { kind: 'EVENT
 };
 
 export const getCandidateDescription = (candidate: DiscoveryCandidate): string => {
-  const verified = cleanProse(candidate.description ?? '');
+  const verified = usefulProviderProse(candidate);
   if (isEventCandidate(candidate)) {
     const venue = candidate.venueName?.trim();
     const when = formatVerifiedEventTime(candidate);
     const context = `${eventContextLabel(candidate)}${venue ? ` at ${cleanProse(venue)}` : ''}${when ? ` on ${when}` : ''}.`;
-    return truncateCandidateDescription(verified ? `${context} ${sentence(verified)}` : context);
+    return truncateCandidateDescription(verified ? `${context} ${verified}` : context);
+  }
+  if (verified) return truncateCandidateDescription(verified);
+  const types = getVerifiedCandidateTypes(candidate);
+  const twentyFourHour = hasVerifiedTwentyFourHourSchedule(candidate);
+  if (types.has('bakery')) {
+    return twentyFourHour
+      ? 'Open around the clock, this bakery gives you a late-night stop for something baked when many nearby venues have closed.'
+      : 'Stop by this bakery for something baked while it is available for your selected time.';
+  }
+  const cuisine = ['japanese', 'italian', 'thai', 'indian', 'mexican'].find((value) =>
+    types.has(`${value}_restaurant`));
+  if (cuisine) {
+    const label = cuisine.charAt(0).toUpperCase() + cuisine.slice(1);
+    return `${label} food is the focus here${candidate.isOpen === true ? ' while the venue is confirmed open' : ''}. Check the official details before you decide.`;
+  }
+  if (types.has('escape_room')) {
+    return 'Take on an escape room and see whether your group can solve it before time runs out.';
+  }
+  if (types.has('movie_theater')) {
+    return 'Choose a screening at this cinema and check current session details before you commit.';
   }
   const kind = humanize(candidate.category?.trim() || (candidate.kind === 'ACTIVITY' ? 'activity' : 'place'));
-  if (verified) return truncateCandidateDescription(sentence(verified));
   if (candidate.address?.trim()) {
     const distance = candidate.distanceKm === undefined ? '' : `, approximately ${candidate.distanceKm} km away`;
     return truncateCandidateDescription(`${kind} at ${cleanProse(candidate.address)}${distance}.`);

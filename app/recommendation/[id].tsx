@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
-import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
+import { CandidateHeroImage } from '@/src/components/cards/CandidateHeroImage';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -92,7 +92,7 @@ export default function RecommendationActionScreen() {
   return (
     <ScreenContainer contentStyle={styles.page}>
       <View style={styles.hero}>
-        <ExperienceArtwork style={styles.artwork} rounded={false} />
+        <CandidateHeroImage candidate={place} />
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.floatingButton, styles.backButton]}>
           <Ionicons name="chevron-back" size={23} color={colors.charcoal} />
         </Pressable>
@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
   missing: { justifyContent: 'center' },
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   hero: { height: 240, backgroundColor: colors.charcoal },
-  artwork: { height: '100%' },
   floatingButton: { position: 'absolute', top: spacing.md, width: controlHeights.icon, height: controlHeights.icon, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, alignItems: 'center', justifyContent: 'center', ...shadows.card },
   backButton: { left: spacing.md },
   saveButton: { right: spacing.md },

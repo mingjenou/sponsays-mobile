@@ -11,6 +11,7 @@ type CandidateActionDetails = {
   subCategory?: string;
   primaryType?: string;
   primaryTypeDisplayName?: string;
+  providerTypeLabel?: string;
   types?: string[];
   tags?: string[];
   eventSegment?: string;
@@ -27,6 +28,7 @@ const normalizeType = (value: string): string => value
 export const getVerifiedCandidateTypes = (candidate: CandidateActionDetails): Set<string> => new Set([
   candidate.primaryType,
   candidate.primaryTypeDisplayName,
+  candidate.providerTypeLabel,
   ...(candidate.types ?? []),
   candidate.category,
   candidate.subCategory,
@@ -106,6 +108,7 @@ export const getCandidateAction = (candidate: DiscoveryCandidate): string => get
   subCategory: candidate.subCategory,
   primaryType: candidate.primaryType,
   primaryTypeDisplayName: candidate.primaryTypeDisplayName,
+  providerTypeLabel: candidate.providerTypeLabel,
   types: candidate.types,
   tags: candidate.tags,
   eventSegment: isEventCandidate(candidate) ? candidate.eventSegment : undefined,

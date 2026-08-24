@@ -2,6 +2,7 @@ import type { EventCandidate } from '../../types/place.ts';
 import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_RADIUS_METERS } from './googlePlaces.ts';
 import type { DiscoveryTimeMode } from './types.ts';
 import { DEFAULT_WHATS_ON_NOW_CONTROLS } from './whatsOnNow.ts';
+import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 
 export { eventOverlapsAvailability } from './eventAvailability.ts';
 
@@ -64,6 +65,30 @@ const numeric = (value: unknown): number | undefined => {
   if (typeof value !== 'string' || !value.trim()) return undefined;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+export const selectTicketmasterImage = (value: unknown): string | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const images = value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const image = item as Record<string, unknown>;
+    const url = optionalString(image.url);
+    const width = finite(image.width);
+    const height = finite(image.height);
+    if (!url || !isSafeSourceUrl(url)) return [];
+    const ratio = width && height ? width / height : undefined;
+    const ratioDistance = ratio ? Math.abs(ratio - 16 / 9) : 10;
+    return [{
+      url,
+      fallback: image.fallback === true,
+      ratioDistance,
+      pixels: (width ?? 0) * (height ?? 0),
+    }];
+  });
+  return images.sort((left, right) =>
+    Number(left.fallback) - Number(right.fallback) ||
+    left.ratioDistance - right.ratioDistance ||
+    right.pixels - left.pixels)[0]?.url;
 };
 
 export const validateEventProviderRequest = (
@@ -206,8 +231,7 @@ export const normalizeTicketmasterResponse = (
     const address = addressObject && typeof addressObject === 'object' ? optionalString((addressObject as Record<string, unknown>).line1) : undefined;
     const cityObject = venue?.city;
     const city = cityObject && typeof cityObject === 'object' ? optionalString((cityObject as Record<string, unknown>).name) : undefined;
-    const images = Array.isArray(event.images) ? event.images.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object')) : [];
-    const imageUrl = optionalString([...images].sort((a, b) => (finite(b.width) ?? 0) - (finite(a.width) ?? 0))[0]?.url);
+    const imageUrl = selectTicketmasterImage(event.images);
     const candidate: EventCandidate = {
       kind: 'EVENT', id: `ticketmaster:${providerId}`, provider: 'ticketmaster', providerId,
       source: 'ticketmaster_discovery', name, sourceUrl: url, ticketUrl: url,

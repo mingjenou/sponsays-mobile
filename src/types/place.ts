@@ -21,6 +21,19 @@ export interface PlaceOpeningHoursPeriod {
   close?: PlaceOpeningHoursPoint;
 }
 
+export interface CandidatePhotoAttribution {
+  displayName: string;
+  uri?: string;
+  photoUri?: string;
+}
+
+export interface CandidatePlacePhoto {
+  resourceName: string;
+  widthPx?: number;
+  heightPx?: number;
+  authorAttributions: CandidatePhotoAttribution[];
+}
+
 export interface CandidateBase {
   id: string;
   providerId: string;
@@ -29,12 +42,14 @@ export interface CandidateBase {
   subCategory?: string;
   primaryType?: string;
   primaryTypeDisplayName?: string;
+  providerTypeLabel?: string;
   types?: string[];
   description?: string;
   sourceUrl?: string;
   sourceName?: string;
   sourceType?: CandidateSourceType;
   imageUrl?: string;
+  placePhoto?: CandidatePlacePhoto;
   address?: string;
   latitude: number;
   longitude: number;

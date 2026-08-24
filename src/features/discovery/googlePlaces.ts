@@ -2,6 +2,7 @@ import type { PlaceOpeningHoursDate, PlaceOpeningHoursPeriod, PlaceOpeningHoursP
 import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './providerTypes.ts';
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 import { isRequestedDateTimeNearNow } from './when.ts';
+import { selectGooglePlacePhoto } from './placePhoto.ts';
 
 export const GOOGLE_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 export const GOOGLE_PLACES_FIELD_MASK = [
@@ -11,6 +12,7 @@ export const GOOGLE_PLACES_FIELD_MASK = [
   'places.location',
   'places.primaryType',
   'places.primaryTypeDisplayName',
+  'places.googleMapsTypeLabel',
   'places.types',
   'places.businessStatus',
   'places.currentOpeningHours.openNow',
@@ -22,6 +24,7 @@ export const GOOGLE_PLACES_FIELD_MASK = [
   'places.userRatingCount',
   'places.googleMapsUri',
   'places.websiteUri',
+  'places.photos',
 ].join(',');
 
 export const MAX_QUERY_LENGTH = 120;
@@ -40,6 +43,7 @@ export interface GooglePlacePayload {
   location?: GoogleLocation;
   primaryType?: unknown;
   primaryTypeDisplayName?: GoogleDisplayName;
+  googleMapsTypeLabel?: GoogleDisplayName;
   types?: unknown;
   businessStatus?: unknown;
   currentOpeningHours?: GoogleOpeningHours;
@@ -49,6 +53,7 @@ export interface GooglePlacePayload {
   userRatingCount?: unknown;
   googleMapsUri?: unknown;
   websiteUri?: unknown;
+  photos?: unknown;
   liveMusic?: unknown;
   servesVegetarianFood?: unknown;
 }
@@ -278,6 +283,7 @@ export const normalizeGoogleTextSearchResponse = (
     const types = Array.isArray(place.types) ? place.types.filter((type): type is string => typeof type === 'string') : [];
     const primaryType = optionalString(place.primaryType);
     const primaryTypeDisplayName = optionalString(place.primaryTypeDisplayName?.text);
+    const providerTypeLabel = optionalString(place.googleMapsTypeLabel?.text);
     const normalizedTypes = primaryType ? [...new Set([primaryType, ...types])] : types;
     const priceLevelName = optionalString(place.priceLevel);
     const rating = finiteNumber(place.rating);
@@ -289,6 +295,7 @@ export const normalizeGoogleTextSearchResponse = (
     const googleMapsUri = optionalString(place.googleMapsUri);
     const websiteUri = optionalString(place.websiteUri);
     const officialWebsiteUrl = isSafeSourceUrl(websiteUri) ? websiteUri : undefined;
+    const placePhoto = selectGooglePlacePhoto(place.photos);
     return [{
       id: providerId,
       kind: 'PLACE' as const,
@@ -300,6 +307,7 @@ export const normalizeGoogleTextSearchResponse = (
       name,
       ...(primaryType ? { primaryType } : {}),
       ...(primaryTypeDisplayName ? { primaryTypeDisplayName } : {}),
+      ...(providerTypeLabel ? { providerTypeLabel } : {}),
       ...(primaryType
         ? { category: primaryTypeDisplayName ?? categoryLabel(primaryType), types: normalizedTypes }
         : types.length ? { types } : {}),
@@ -318,6 +326,7 @@ export const normalizeGoogleTextSearchResponse = (
       ...(typeof place.liveMusic === 'boolean' ? { liveMusic: place.liveMusic } : {}),
       ...(googleMapsUri ? { googleMapsUri, sourceUrl: googleMapsUri } : {}),
       ...(officialWebsiteUrl ? { officialWebsiteUrl } : {}),
+      ...(placePhoto ? { placePhoto } : {}),
       ...(optionalString(place.formattedAddress) ? { address: optionalString(place.formattedAddress) } : {}),
       tags: tagsFor(normalizedTypes, place),
       verificationConfidence: { placeExistence: 'high' as const, scheduledTime: 'none' as const },

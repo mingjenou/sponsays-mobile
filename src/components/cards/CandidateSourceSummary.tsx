@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   getCandidateDescription,
@@ -14,6 +14,7 @@ import { getCandidateMapUrl } from '@/src/features/places/candidateLocation';
 import { getCandidateAction } from '@/src/features/recommendations/candidateAction';
 import { colors, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
+import { CandidateHeroImage } from './CandidateHeroImage';
 
 interface ResultSourceSummaryProps {
   action?: string;
@@ -23,12 +24,14 @@ interface ResultSourceSummaryProps {
   onShowLocation?: () => Promise<boolean>;
   showLocationAccessibilityLabel?: string;
   compact?: boolean;
+  media?: ReactNode;
 }
 
 export function ResultSourceSummary({
   action,
   compact = false,
   description,
+  media,
   readMoreLabel = 'Read More',
   sourceUrl,
   onShowLocation,
@@ -43,6 +46,7 @@ export function ResultSourceSummary({
   return (
     <View style={[styles.container, compact && styles.compact]}>
       {action ? <Text style={[styles.action, compact && styles.compactAction]}>{action}</Text> : null}
+      {media}
       <Text numberOfLines={compact ? 3 : undefined} style={[styles.description, compact && styles.compactDescription]}>
         {truncateCandidateDescription(description)}
       </Text>
@@ -70,10 +74,12 @@ export function CandidateSourceSummary({
   candidate,
   compact = false,
   showLocation = false,
+  showHeroImage = false,
 }: {
   candidate: DiscoveryCandidate;
   compact?: boolean;
   showLocation?: boolean;
+  showHeroImage?: boolean;
 }) {
   const canShowLocation = showLocation && Boolean(getCandidateMapUrl(candidate));
   const locationName = isEventCandidate(candidate) ? candidate.venueName ?? candidate.name : candidate.name;
@@ -82,6 +88,7 @@ export function CandidateSourceSummary({
       action={getCandidateAction(candidate)}
       compact={compact}
       description={getCandidateDescription(candidate)}
+      media={showHeroImage ? <CandidateHeroImage candidate={candidate} /> : undefined}
       readMoreLabel={getCandidateReadMoreLabel(candidate)}
       sourceUrl={getCandidateReadMoreUrl(candidate)}
       onShowLocation={canShowLocation ? () => openCandidateLocation(candidate) : undefined}

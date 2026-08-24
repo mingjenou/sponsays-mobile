@@ -9,3 +9,6 @@ verify_jwt = true
 
 [functions.lookup-destination]
 verify_jwt = true
+
+[functions.resolve-place-photo]
+verify_jwt = true

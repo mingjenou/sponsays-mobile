@@ -102,6 +102,10 @@ const weeklyPeriodsCoverWholeWeek = (periods: readonly PlaceOpeningHoursPeriod[]
   return covered.every((minute) => minute === 1);
 };
 
+export const hasVerifiedTwentyFourHourSchedule = (candidate: PlaceCandidate): boolean =>
+  Boolean(candidate.regularOpeningPeriods?.length) &&
+  weeklyPeriodsCoverWholeWeek(candidate.regularOpeningPeriods!);
+
 const periodsCoverRequestedDay = (
   periods: readonly PlaceOpeningHoursPeriod[],
   requested: LocalDateTimeParts,

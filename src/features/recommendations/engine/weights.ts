@@ -15,6 +15,13 @@ export const BASE_WEIGHTS = {
   twentyFourHourReliability: 0.06,
 } as const;
 
+export const RESULT_CONTROL_DEFAULTS = {
+  OVERNIGHT_24H_BONUS: 0.08,
+  MIN_MEANINGFUL_CANDIDATE_PROBABILITY: 0.02,
+  MAX_CANDIDATE_PROBABILITY: 0.24,
+  MAX_FAMILY_PROBABILITY_SHARE: 0.4,
+} as const;
+
 export const SPONTANEOUS_CONFIG = {
   localSearchRadiusMeters: 3_000,
   extendedSearchRadiusMeters: 10_000,
@@ -27,9 +34,10 @@ export const SPONTANEOUS_CONFIG = {
   adventureDistanceBandMaxKm: 20,
   familyRepeatPenalty: 0.18,
   recentFamilyCooldownSize: 2,
-  maximumFamilyProbabilityShare: 0.4,
-  maximumCandidateProbability: 0.24,
-  minimumMeaningfulProbability: 0.02,
+  maximumFamilyProbabilityShare: RESULT_CONTROL_DEFAULTS.MAX_FAMILY_PROBABILITY_SHARE,
+  maximumCandidateProbability: RESULT_CONTROL_DEFAULTS.MAX_CANDIDATE_PROBABILITY,
+  minimumMeaningfulProbability: RESULT_CONTROL_DEFAULTS.MIN_MEANINGFUL_CANDIDATE_PROBABILITY,
+  overnight24HourBonus: RESULT_CONTROL_DEFAULTS.OVERNIGHT_24H_BONUS,
   distanceBandRepeatPenalty: 0.42,
   kindRepeatPenalty: 0.58,
   providerRepeatPenalty: 0.85,
