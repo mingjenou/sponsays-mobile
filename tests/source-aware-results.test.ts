@@ -7,12 +7,13 @@ import {
   getCandidateDescription,
   getCandidateReadMoreLabel,
   getCandidateReadMoreSourceType,
+  getCandidateReadMoreUrl,
   getCandidateSourceName,
-  getCandidateSourceUrl,
   isSafeSourceUrl,
   MAX_CARD_DESCRIPTION_LENGTH,
 } from '../src/features/recommendations/candidateDescription';
 import { getCandidateAction } from '../src/features/recommendations/candidateAction';
+import { getCandidateMapUrl } from '../src/features/places/candidateLocation';
 import { buildPlannedExperience, getPlannedExperienceAction } from '../src/features/planned/plannedLifecycle';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
@@ -36,7 +37,8 @@ const event: EventCandidate = {
 test('Google fallback description uses only verified category, address, and distance', () => {
   assert.equal(getCandidateDescription(place), 'Vegetarian Restaurant at 12 King Street, Adelaide, approximately 1.4 km away.');
   assert.doesNotMatch(getCandidateDescription(place), /popular|perfect|best|atmosphere/i);
-  assert.equal(getCandidateSourceUrl(place), place.googleMapsUri);
+  assert.equal(getCandidateReadMoreUrl(place), undefined);
+  assert.equal(getCandidateMapUrl(place), place.googleMapsUri);
   assert.equal(getCandidateSourceName(place), 'Google Maps');
 });
 
@@ -52,7 +54,7 @@ test('Ticketmaster fallback uses verified event time and venue and retains its e
   const description = getCandidateDescription(event);
   assert.match(description, /^Scheduled music at The Gov on /);
   assert.match(description, /Saturday/);
-  assert.equal(getCandidateSourceUrl(event), event.ticketUrl);
+  assert.equal(getCandidateReadMoreUrl(event), event.ticketUrl);
   assert.equal(getCandidateSourceName(event), 'Ticketmaster');
 });
 
@@ -71,13 +73,13 @@ test('an event without a trusted timezone does not invent a local event time', (
 
 test('source priority uses official website then provider fallback and rejects unsafe URLs', () => {
   const official = 'https://greentable.example/about';
-  assert.equal(getCandidateSourceUrl({ ...place, officialWebsiteUrl: official }), official);
-  assert.equal(getCandidateReadMoreLabel({ ...place, officialWebsiteUrl: official }), 'Website');
+  assert.equal(getCandidateReadMoreUrl({ ...place, officialWebsiteUrl: official }), official);
+  assert.equal(getCandidateReadMoreLabel({ ...place, officialWebsiteUrl: official }), 'Read More');
   assert.equal(getCandidateReadMoreSourceType({ ...place, officialWebsiteUrl: official }), 'official_site');
-  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: 'https://trusted.example/venue' }), 'https://trusted.example/venue');
-  assert.equal(getCandidateSourceUrl({ ...place, officialWebsiteUrl: 'javascript:alert(1)', sourceUrl: 'javascript:alert(1)' }), place.googleMapsUri);
-  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'https://events.example/listing', ticketUrl: 'https://tickets.example/safe' }), 'https://tickets.example/safe');
-  assert.equal(getCandidateSourceUrl({ ...event, sourceUrl: 'http://tickets.example/insecure', ticketUrl: undefined }), undefined);
+  assert.equal(getCandidateReadMoreUrl({ ...place, sourceUrl: 'https://trusted.example/venue' }), 'https://trusted.example/venue');
+  assert.equal(getCandidateReadMoreUrl({ ...place, officialWebsiteUrl: 'javascript:alert(1)', sourceUrl: 'javascript:alert(1)' }), undefined);
+  assert.equal(getCandidateReadMoreUrl({ ...event, sourceUrl: 'https://events.example/listing', ticketUrl: 'https://tickets.example/safe' }), 'https://tickets.example/safe');
+  assert.equal(getCandidateReadMoreUrl({ ...event, sourceUrl: 'http://tickets.example/insecure', ticketUrl: undefined }), undefined);
   assert.equal(isSafeSourceUrl('https://example.com/path'), true);
   assert.equal(isSafeSourceUrl('javascript:alert(1)'), false);
   assert.equal(isSafeSourceUrl('data:text/plain,bad'), false);
@@ -94,16 +96,18 @@ test('future approved website events retain their original HTTPS listing', () =>
     sourceUrl: 'https://www.cityofadelaide.com.au/events/example',
     ticketUrl: undefined,
   };
-  assert.equal(getCandidateSourceUrl(councilEvent), councilEvent.sourceUrl);
+  assert.equal(getCandidateReadMoreUrl(councilEvent), councilEvent.sourceUrl);
   assert.equal(getCandidateSourceName(councilEvent), 'City of Adelaide');
 });
 
-test('missing source hides Read more through the shared safe-source contract', async () => {
-  assert.equal(getCandidateSourceUrl({ ...place, sourceUrl: undefined, googleMapsUri: undefined }), undefined);
+test('missing information source hides Read More through the shared safe-source contract', async () => {
+  assert.equal(getCandidateReadMoreUrl({ ...place, sourceUrl: undefined, googleMapsUri: undefined }), undefined);
   const component = await readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8');
   assert.match(component, /safeSourceUrl \? \(/);
-  assert.match(component, /readMoreLabel = 'Read more'/);
+  assert.match(component, /readMoreLabel = 'Read More'/);
   assert.match(component, /\{readMoreLabel\}<\/Text>/);
+  assert.match(component, />Show Location<\/Text>/);
+  assert.doesNotMatch(component, />Website<\/Text>|Source: \{sourceName\}/);
 });
 
 test('description and source metadata persist into Planned', () => {
@@ -150,4 +154,6 @@ test('primary result omits Why we picked this and all result surfaces share sour
   assert.match(recommendationDetail, /CandidateSourceSummary/);
   assert.match(planned, /ResultSourceSummary/);
   assert.match(planned, /getPlannedExperienceAction/);
+  assert.match(doScreen, /CandidateSourceSummary candidate=\{place\} compact showLocation/);
+  assert.doesNotMatch(aroundMe, /CandidateSourceSummary candidate=\{selected\} compact showLocation/);
 });

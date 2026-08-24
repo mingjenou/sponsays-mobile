@@ -51,7 +51,7 @@ test('Around Me PLACE wheel maps candidate fields and Adelaide local time into a
   assert.equal(plan.address, place.address);
   assert.equal(plan.latitude, place.latitude);
   assert.equal(plan.longitude, place.longitude);
-  assert.equal(plan.sourceUrl, place.sourceUrl);
+  assert.equal(plan.sourceUrl, undefined);
   assert.equal(plan.timeZone, 'Australia/Adelaide');
   assert.equal(plan.plannedFor, selection.requestedDateTime);
   assert.equal(plan.status, 'planned');

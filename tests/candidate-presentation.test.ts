@@ -7,7 +7,8 @@ import { GOOGLE_PLACES_FIELD_MASK, normalizeGoogleTextSearchResponse } from '../
 import { GOOGLE_NEARBY_FIELD_MASK, normalizeGoogleNearbyResponse } from '../src/features/discovery/nearbyPlaces';
 import { getCandidateMapIcon, getCandidateMapPresentation } from '../src/features/discovery/candidateMapPresentation';
 import { getCandidateAction } from '../src/features/recommendations/candidateAction';
-import { getCandidateReadMoreLabel, getCandidateSourceUrl } from '../src/features/recommendations/candidateDescription';
+import { getCandidateReadMoreLabel, getCandidateReadMoreUrl } from '../src/features/recommendations/candidateDescription';
+import { getCandidateMapUrl } from '../src/features/places/candidateLocation';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -83,11 +84,11 @@ test('Google normalization retains exact types, display label, and a validated o
   assert.deepEqual(candidate.types, ['vegetarian_restaurant', 'restaurant']);
   assert.equal(candidate.category, 'Vegetarian restaurant');
   assert.equal(candidate.officialWebsiteUrl, 'https://greentable.example/');
-  assert.equal(getCandidateSourceUrl(candidate), 'https://greentable.example/');
-  assert.equal(getCandidateReadMoreLabel(candidate), 'Website');
+  assert.equal(getCandidateReadMoreUrl(candidate), 'https://greentable.example/');
+  assert.equal(getCandidateReadMoreLabel(candidate), 'Read More');
 });
 
-test('unsafe or absent business websites fall back to Google Maps while events keep ticket priority', () => {
+test('unsafe or absent business websites hide Read More while map and event actions remain separate', () => {
   const googleMapsUri = 'https://maps.google.com/?cid=123';
   for (const websiteUri of ['javascript:alert(1)', 'http://unsafe.example/', undefined]) {
     const response = normalizeGoogleTextSearchResponse({ places: [{
@@ -95,10 +96,11 @@ test('unsafe or absent business websites fall back to Google Maps while events k
       primaryType: 'restaurant', websiteUri, googleMapsUri,
     }] }, { latitude: -34.93, longitude: 138.61 });
     assert.equal(response.candidates[0]?.officialWebsiteUrl, undefined);
-    assert.equal(getCandidateSourceUrl(response.candidates[0]!), googleMapsUri);
-    assert.equal(getCandidateReadMoreLabel(response.candidates[0]!), 'Read more');
+    assert.equal(getCandidateReadMoreUrl(response.candidates[0]!), undefined);
+    assert.equal(getCandidateMapUrl(response.candidates[0]!), googleMapsUri);
+    assert.equal(getCandidateReadMoreLabel(response.candidates[0]!), 'Read More');
   }
-  assert.equal(getCandidateSourceUrl(event), event.ticketUrl);
+  assert.equal(getCandidateReadMoreUrl(event), event.ticketUrl);
 });
 
 test('shared Google field mask adds only the intentional type label and website fields', () => {

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { addPlanToCalendarWithGateway } from '../src/features/calendar/calendarCore';
 import { BROAD_NEARBY_GROUPS, buildBroadNearbySearches, dedupeNearbyCandidates, getAroundMeProviderMode, MAX_NEARBY_PROVIDER_CALLS, MAX_NEARBY_RESULTS, normalizeGoogleNearbyResponse, selectNearbyCandidate, validateNearbyRequest } from '../src/features/discovery/nearbyPlaces';
 import { reminderDateFor, setPlanReminderWithGateway } from '../src/features/notifications/notificationCore';
-import { getCandidateDescription, getCandidateSourceUrl } from '../src/features/recommendations/candidateDescription';
+import { getCandidateDescription, getCandidateReadMoreUrl } from '../src/features/recommendations/candidateDescription';
+import { getCandidateMapUrl } from '../src/features/places/candidateLocation';
 import { buildPlannedExperience, isMemoryEligible, isUpcomingPlan } from '../src/features/planned/plannedLifecycle';
 import type { PlannedExperience } from '../src/features/planned/types';
 import type { PlaceCandidate } from '../src/types/place';
@@ -15,9 +16,10 @@ const directory = dirname(fileURLToPath(import.meta.url));
 const candidate: PlaceCandidate = { id: 'p1', provider: 'google_places', providerId: 'p1', source: 'google_places_nearby_search', name: 'Museum', category: 'Museum', latitude: -34.9, longitude: 138.6, distanceKm: 1.2, googleMapsUri: 'https://maps.google.com/?cid=1', sourceUrl: 'https://maps.google.com/?cid=1', tags: ['museum', 'culture'] };
 const plan: PlannedExperience = { id: 'plan-1', recommendationId: 'rec-1', externalPlaceId: 'p1', provider: 'google_places', candidateKind: 'PLACE', placeName: 'Museum', description: 'Museum approximately 1.2 km away.', sourceUrl: candidate.sourceUrl, latitude: candidate.latitude, longitude: candidate.longitude, plannedFor: '2026-08-24T09:30:00.000Z', status: 'planned', reminderOffsetMinutes: null, createdAt: '2026-08-22T00:00:00.000Z', updatedAt: '2026-08-22T00:00:00.000Z' };
 
-test('description fallback is factual and source URL is preserved', () => {
+test('description stays factual while information and map URLs stay separate', () => {
   assert.equal(getCandidateDescription(candidate), 'Museum approximately 1.2 km away.');
-  assert.equal(getCandidateSourceUrl(candidate), candidate.googleMapsUri);
+  assert.equal(getCandidateReadMoreUrl(candidate), undefined);
+  assert.equal(getCandidateMapUrl(candidate), candidate.googleMapsUri);
   assert.doesNotMatch(getCandidateDescription(candidate), /best|popular|locals/i);
 });
 
@@ -32,7 +34,7 @@ test("I'M IN mapping creates a Planned item at the selected requestedDateTime", 
   const planned = buildPlannedExperience({ place: candidate, score: 1, intentMatchScore: 1, noveltyScore: 0, reason: 'Fits.', confidenceLabel: 'Strong match', recommendationFamily: 'FOOD' }, plan.plannedFor, 'rec-1');
   assert.equal(planned.plannedFor, plan.plannedFor);
   assert.equal(planned.recommendationId, 'rec-1');
-  assert.equal(planned.sourceUrl, candidate.sourceUrl);
+  assert.equal(planned.sourceUrl, undefined);
   assert.equal(planned.status, 'planned');
 });
 

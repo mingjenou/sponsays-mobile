@@ -1,10 +1,13 @@
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
-export interface PlaceLinkTarget {
-  latitude: number;
-  longitude: number;
-  googleMapsUri?: string;
-}
+import { openCandidateLocationWithGateway, type PlaceLinkTarget } from './candidateLocation';
+
+export { getCandidateMapUrl, getGoogleMapsAppUrl } from './candidateLocation';
+export type { PlaceLinkTarget } from './candidateLocation';
+
+export const openCandidateLocation = async (
+  place: PlaceLinkTarget,
+): Promise<boolean> => openCandidateLocationWithGateway(place, Platform.OS, Linking);
 
 export const getDirectionsUrl = (place: PlaceLinkTarget, platform = Platform.OS): string => {
   const destination = encodeURIComponent(`${place.latitude},${place.longitude}`);

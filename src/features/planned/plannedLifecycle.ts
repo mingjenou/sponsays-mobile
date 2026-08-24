@@ -3,7 +3,7 @@ import {
   getCandidateDescription,
   getCandidateReadMoreSourceType,
   getCandidateSourceName,
-  getCandidateSourceUrl,
+  getCandidateReadMoreUrl,
 } from '@/src/features/recommendations/candidateDescription';
 import { getCandidateActionFromDetails } from '@/src/features/recommendations/candidateAction';
 import type { NewPlannedExperience, PlannedExperience } from './types';
@@ -25,7 +25,7 @@ export const buildCandidatePlannedExperience = (
   plannedTimeZone?: string,
   planId?: string,
 ): NewPlannedExperience => {
-  const sourceUrl = getCandidateSourceUrl(candidate);
+  const sourceUrl = getCandidateReadMoreUrl(candidate);
   const sourceName = getCandidateSourceName(candidate);
   const sourceType = getCandidateReadMoreSourceType(candidate) ?? candidate.sourceType;
   return {

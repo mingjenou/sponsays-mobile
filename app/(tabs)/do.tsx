@@ -824,7 +824,7 @@ function RevealCard({
       </View>
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} compact />
+        <CandidateSourceSummary candidate={place} compact showLocation />
         <View style={styles.metaRow}>
           <MetaItem icon="navigate-outline" value={formatDistance(place.distanceKm)} />
           <MetaItem icon="time-outline" value={formatCandidateTime(place)} />

@@ -1,7 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
-import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
+import { isSafeReadMoreUrl } from '@/src/utils/safeSourceUrl';
 
-export { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
+export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
 export const MAX_CARD_DESCRIPTION_LENGTH = 220;
 
@@ -65,29 +65,29 @@ export const getCandidateDescription = (candidate: DiscoveryCandidate): string =
 
 export interface CandidateReadMoreLink {
   url: string;
-  label: 'Website' | 'Read more';
+  label: 'Read More';
   sourceType?: string;
 }
 
 export const getCandidateReadMoreLink = (candidate: DiscoveryCandidate): CandidateReadMoreLink | undefined => {
   if (isEventCandidate(candidate)) {
-    const url = [candidate.ticketUrl, candidate.sourceUrl].find(isSafeSourceUrl);
-    return url ? { url, label: 'Read more', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
+    const url = [candidate.ticketUrl, candidate.sourceUrl].find(isSafeReadMoreUrl);
+    return url ? { url, label: 'Read More', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
   }
 
-  if (isSafeSourceUrl(candidate.officialWebsiteUrl)) {
-    return { url: candidate.officialWebsiteUrl, label: 'Website', sourceType: 'official_site' };
+  if (isSafeReadMoreUrl(candidate.officialWebsiteUrl)) {
+    return { url: candidate.officialWebsiteUrl, label: 'Read More', sourceType: 'official_site' };
   }
-  const url = [candidate.sourceUrl, candidate.googleMapsUri].find(isSafeSourceUrl);
-  return url ? { url, label: 'Read more', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
+  const url = [candidate.sourceUrl].find(isSafeReadMoreUrl);
+  return url ? { url, label: 'Read More', ...(candidate.sourceType ? { sourceType: candidate.sourceType } : {}) } : undefined;
 };
 
-export const getCandidateSourceUrl = (candidate: DiscoveryCandidate): string | undefined => {
+export const getCandidateReadMoreUrl = (candidate: DiscoveryCandidate): string | undefined => {
   return getCandidateReadMoreLink(candidate)?.url;
 };
 
 export const getCandidateReadMoreLabel = (candidate: DiscoveryCandidate): CandidateReadMoreLink['label'] =>
-  getCandidateReadMoreLink(candidate)?.label ?? 'Read more';
+  getCandidateReadMoreLink(candidate)?.label ?? 'Read More';
 
 export const getCandidateReadMoreSourceType = (candidate: DiscoveryCandidate): string | undefined =>
   getCandidateReadMoreLink(candidate)?.sourceType;
