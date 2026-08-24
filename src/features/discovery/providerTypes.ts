@@ -5,7 +5,16 @@ import type {
   DiscoveryTimeMode,
 } from './types.ts';
 
-export type ProviderHealth = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE';
+export type ProviderHealth = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'MISCONFIGURED';
+
+export interface ProviderHealthSnapshot {
+  readonly providerId: string;
+  readonly status: ProviderHealth;
+  readonly lastSuccess?: string;
+  readonly lastFailure?: string;
+  readonly failureCount?: number;
+  readonly latencyMs?: number;
+}
 
 export interface DiscoveryProviderRequest {
   query: string;
