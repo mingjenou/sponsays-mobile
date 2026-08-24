@@ -54,7 +54,7 @@ This validates the UX and domain boundary without pretending the local Adelaide 
 
 **Future implication**
 
-Task 4B can translate the same intent into provider requests. Signed-in Task 4A sessions persist budget, available minutes and the radius actually used by the recommendation context. Party size intentionally is not overloaded into `recommendation_sessions.social_context`; a future schema change should add a dedicated representation. The legacy behaviour column remains non-destructive, receives only the fixed compatibility value, and is never user-facing.
+Task 4B translates the same intent into provider requests. Task 4B.2 replaces the coarse When preference with one canonical local selection encoded as an ISO `requestedDateTime`. Signed-in sessions continue to persist meaningful budget and radius values. Exact requested datetime is deliberately not overloaded into `available_minutes`, and party size is not overloaded into `recommendation_sessions.social_context`; a future focused schema change should add dedicated columns for both. The legacy behaviour column remains non-destructive, receives only the fixed compatibility value, and is never user-facing.
 
 ## ADR-004 — No global state package in Milestone 1
 
@@ -119,3 +119,109 @@ Blocking navigation until every database write completed was rejected because a 
 **Future implication**
 
 The local Adelaide provider can later be replaced behind the existing place model without changing persistence ownership or the Option 1A screens.
+
+## ADR-009 — Authenticated server-side real-place discovery
+
+**Decision**
+
+For signed-in development users, route typed place intent to bounded Google Places Text Search (New), while an empty Surprise Me intent reuses the bounded broad Nearby Search groups and eligible Ticketmaster events. Normalize provider records into `DiscoveryCandidate`, then let the existing SponSays engine score and select one. Signed-out demo mode remains local.
+
+**Reason**
+
+The Google server key must never reach Expo clients. Google establishes which places exist; it does not make the SponSays decision. Text Search is strongest for explicit intent, while the existing three-group Nearby strategy gives an empty query enough variety for the initial call and replacements without duplicating provider logic. Replacements reuse the same candidate pool, preserving variation and avoiding extra provider calls.
+
+**Failure behavior**
+
+Permission denial uses a visibly labelled central-Adelaide location fallback. Current-location time interpretation prefers the server-resolved geographic timezone and falls back to a validated device IANA timezone when that lookup is unavailable. Destination mode never substitutes the device timezone for its verified destination timezone. If neither current-location timezone source is valid, discovery stops with provider-specific recovery copy rather than a no-match message. A complete current-location provider failure may use clearly labelled mock suggestions; destination discovery never substitutes Adelaide mocks. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
+
+**Navigation state**
+
+Accepted recommendations are placed in a small in-memory typed cache keyed by the recommendation UUID (or a demo route key). The detail route therefore supports real or mock candidates without serializing provider records into a URL. Authenticated recommendations are also persisted for Memories, while the existing non-blocking write queue remains intact.
+
+**Legacy compatibility**
+
+The onboarding route and `profiles.onboarding_complete` remain for backward compatibility, but neither controls entry. Welcome/demo entry, successful authentication and restored sessions all reach Do directly. Long-term preferences are optional personalization in Me → Settings.
+
+## ADR-010 — Concrete local decision time and bounded candidate reuse
+
+**Decision**
+
+Represent the committed When filter as one ISO `requestedDateTime`, created from the device's local date and time. Request at most 20 Google candidates once per material discovery key and reuse that pool for up to eight replacements.
+
+**Reason**
+
+One canonical datetime prevents coarse and exact time values from drifting apart. A key covering auth identity, normalized query, datetime, budget, party size, radius and location prevents stale pools while keeping replacement API cost bounded. Rejected provider IDs remain excluded, allowing an initial recommendation plus as many as eight distinct replacements when enough suitable candidates exist.
+
+**Provider limitation**
+
+Google `openNow` is sent only when the selected time is genuinely near the current device time. A future datetime is context, not proof that a place will be open then. Exact session-datetime persistence and robust future-hours evaluation remain explicit follow-up schema and availability work.
+
+## ADR-011 — Planned lifecycle and nearby exploration
+
+**Decision**
+
+Keep the existing Do, Around Me, Memories and Me tabs. Planned is a first-class stack destination linked from the accepted state, Memories and Me. An accepted recommendation becomes a private `planned_experiences` record at the exact requested datetime; only a completed plan becomes a Memory. Demo plans use device-local storage.
+
+**Calendar and reminders**
+
+Calendar and notification permission requests are contextual button actions. Native APIs are isolated behind small injectable gateways, calendar event IDs prevent duplicate creation, and reminder IDs are cancelled before rescheduling or closing a plan.
+
+**Around Me**
+
+Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce and in-memory cache before refreshing a mixed, capped marker pool. Signed-out exploration uses labelled Adelaide mocks. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
+
+Authenticated PLACE and ACTIVITY pins require `currentOpeningHours.openNow === true`. The provider normalizer enforces this for Around Me requests, and the client service plus map merge/cache boundary repeat the check defensively. Closed and unknown-opening places are omitted. EVENT candidates remain governed by their verified schedule and event horizon rather than venue opening status. The ten-minute viewport cache is unchanged and every cache read is filtered through the same visibility rule.
+
+**Release gates**
+
+The planned-experience migration and new Edge Function are repository changes only until explicitly reviewed and deployed. Standalone Google-map builds require platform-restricted Maps SDK keys; the existing server Places key remains only in Edge Function secrets. Expo Go needs no additional map setup for physical testing.
+
+## ADR-012 — Destination-local discovery and scheduled events
+
+**Decision**
+
+Represent When as a local calendar date, local clock time, IANA destination timezone, and resolved UTC timestamp. A typed location selection is either current location or a resolved destination with coordinates, Google place ID, label and timezone. Changing any destination, datetime, availability, query, budget or party input changes the candidate-pool key.
+
+Normalize discovery into a tagged `PLACE | EVENT | ACTIVITY` union. Google Places provides places and venues; Ticketmaster Discovery API v2 provides scheduled events. Both feed the same hard-filter, scoring and controlled-selection pipeline, which still returns one recommendation.
+
+**Security and provider boundaries**
+
+Authenticated, bounded Edge Functions perform city-only Google autocomplete/details/timezone lookup and Ticketmaster event discovery. `GOOGLE_PLACES_API_KEY` and `TICKETMASTER_API_KEY` remain Supabase secrets. The app receives normalized data, never provider keys, and no function accepts an arbitrary upstream URL.
+
+**Time confidence and planning**
+
+Google venue metadata confirms a place exists but does not prove an event is scheduled. Ticketmaster event timestamps carry high scheduled-time confidence. Event eligibility requires a future overlap with the selected availability window. Accepting an event preserves its verified start and optional end for Planned, calendar and reminders; places continue to use the chosen time plus an estimated/default duration.
+
+**Future sources**
+
+`EventSourceAdapter` is the seam for official APIs, partner feeds, public RSS/Atom or ICS, and approved structured feeds. It is not a generic scraper. Eventbrite, Meta and other social sources require official authorization and are not implemented.
+
+## ADR-013 — Shared Option 1 visual system
+
+**Decision**
+
+Use Expo-bundled Inter weights and central typography, control-height, radius, spacing, colour and shadow tokens. Shared buttons, inputs, chips, cards, metadata pills and navigation consume those tokens before screens add justified layout exceptions.
+
+**Reason**
+
+The founder-approved Option 1 direction depends on consistent proportions more than decorative screen-specific styling. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded Option 1 functionality.
+
+**Future implication**
+
+New screens should extend the shared tokens rather than introduce one-off type or control sizes. Product behavior, provider architecture and the one-result recommendation flow remain independent of this visual layer.
+
+## ADR-014 — Global discovery context and optional Maps intelligence
+
+**Decision**
+
+Resolve one immutable `DiscoveryContext` per candidate-pool session. It owns the explicit CURRENT, DESTINATION or MAP_VIEWPORT mode; search center; label; place ID; timezone; NOW/FUTURE mode; requested instant; query; and committed filters. Google structured discovery and Ticketmaster consume that context through provider interfaces before every source converges on `DiscoveryCandidate`.
+
+Maps semantic grounding, route intelligence and environmental context are disabled interfaces, not claimed capabilities. They may enrich the same candidate pipeline later without entering screens or replacing deterministic hard filters. Straight-line distance remains the MVP ranking input; Task 4C may add bounded travel-time feasibility.
+
+**Reason**
+
+Keeping location and time together prevents a selected destination from being replaced by device coordinates or timezone during Apply, cache invalidation, replacement, persistence or planning. Provider adapters also prevent the recommendation engine from coupling to Google endpoints.
+
+**Cost and eligibility**
+
+Task 4B.10 adds no provider calls. Semantic, Routes and weather adapters remain disabled. The exact current/future call budgets and hard-versus-soft signal contract are documented in `docs/discovery-intelligence.md`.

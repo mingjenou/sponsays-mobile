@@ -28,7 +28,7 @@ const PINS: MapPinDefinition[] = [
 
 export function MapCanvas({ children, style, muted = false }: MapCanvasProps) {
   return (
-    <View style={[styles.map, muted && styles.muted, style]} accessibilityLabel="Stylised map of nearby Adelaide experiences">
+    <View style={[styles.map, muted && styles.muted, style]} accessibilityLabel="Stylised map of nearby experiences">
       <View style={styles.water} />
       <View style={[styles.road, styles.roadOne]} />
       <View style={[styles.road, styles.roadTwo]} />
@@ -37,7 +37,7 @@ export function MapCanvas({ children, style, muted = false }: MapCanvasProps) {
       <View style={[styles.road, styles.roadFive]} />
       <View style={styles.parkOne} />
       <View style={styles.parkTwo} />
-      <Text style={[styles.areaLabel, styles.northLabel]}>NORTH{`\n`}ADELAIDE</Text>
+      <Text style={[styles.areaLabel, styles.northLabel]}>NEARBY</Text>
       <Text style={[styles.streetLabel, styles.streetOne]}>North Terrace</Text>
       <Text style={[styles.streetLabel, styles.streetTwo]}>King William St</Text>
       {!muted

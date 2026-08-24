@@ -3,12 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { TextButton } from '@/src/components/buttons/TextButton';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { SectionHeader } from '@/src/components/layout/SectionHeader';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { getMyMemories } from '@/src/features/memories/memoryService';
+import { getDemoPlannedExperiences } from '@/src/features/planned/plannedCache';
 import type { Memory } from '@/src/features/memories/types';
 import { SAMPLE_MEMORIES } from '@/src/mocks/recommendations';
 import { colors, radius, spacing, typography } from '@/src/theme';
@@ -16,15 +18,22 @@ import { colors, radius, spacing, typography } from '@/src/theme';
 export default function MemoriesScreen() {
   const { user } = useAuth();
   const [memories, setMemories] = useState<Memory[]>([]);
+  const [demoCompleted, setDemoCompleted] = useState<Memory[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadMessage, setLoadMessage] = useState<string>();
 
   useFocusEffect(
     useCallback(() => {
       if (!user) {
-        setLoading(false);
+        let active = true;
+        setLoading(true);
         setLoadMessage(undefined);
-        return;
+        void getDemoPlannedExperiences().then((plans) => {
+          if (!active) return;
+          setDemoCompleted(plans.filter((plan) => plan.status === 'completed').map((plan) => ({ id: plan.id, externalPlaceId: plan.externalPlaceId, placeName: plan.placeName, category: plan.category ?? null, createdAt: plan.updatedAt, feedback: null })));
+          setLoading(false);
+        });
+        return () => { active = false; };
       }
 
       let active = true;
@@ -48,14 +57,14 @@ export default function MemoriesScreen() {
 
   const visibleMemories: Memory[] = user
     ? memories
-    : SAMPLE_MEMORIES.map((memory) => ({
+    : [...demoCompleted, ...SAMPLE_MEMORIES.map((memory) => ({
         id: memory.id,
         externalPlaceId: memory.id,
         placeName: memory.name,
         category: memory.category,
         createdAt: memory.date,
-        feedback: memory.positive ? 'positive' : null,
-      }));
+        feedback: memory.positive ? 'positive' as const : null,
+      }))];
 
   return (
     <ScreenContainer>
@@ -64,14 +73,15 @@ export default function MemoriesScreen() {
         <SectionHeader
           eyebrow="THINGS SPONSAYS GOT YOU TO DO"
           title="Your SponSays"
-          description="Good calls you accepted, remembered without turning them into another list to manage."
+          description="Completed SponSays, remembered without turning them into another list to manage."
         />
       </View>
+      <TextButton label="View Planned" onPress={() => router.push('/planned')} />
 
       <View style={styles.summary}>
         <View style={styles.summaryCopy}>
           <Text style={styles.summaryNumber}>{visibleMemories.length} new places tried</Text>
-          <Text style={styles.summaryLabel}>A little history of the good calls you accepted.</Text>
+          <Text style={styles.summaryLabel}>A little history of the good calls you completed.</Text>
         </View>
         {loading ? (
           <ActivityIndicator color={colors.blueDark} />
@@ -130,7 +140,7 @@ export default function MemoriesScreen() {
 }
 
 const formatMemoryDate = (value: string, fromDatabase: boolean): string => {
-  if (!fromDatabase) return value;
+  if (!fromDatabase && !/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Recently';
   return new Intl.DateTimeFormat('en-AU', {
@@ -141,17 +151,17 @@ const formatMemoryDate = (value: string, fromDatabase: boolean): string => {
 };
 
 const styles = StyleSheet.create({
-  heading: { marginTop: spacing.xxl },
-  summary: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xl, padding: spacing.lg, backgroundColor: colors.creamDeep, borderRadius: radius.xl, gap: spacing.lg },
+  heading: { marginTop: spacing.xl },
+  summary: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, padding: spacing.md, backgroundColor: colors.creamDeep, borderRadius: radius.lg, gap: spacing.sm },
   summaryCopy: { flex: 1, gap: spacing.xxs },
   summaryNumber: { ...typography.heading2, color: colors.charcoal },
   summaryLabel: { ...typography.caption, color: colors.charcoalSoft },
-  summarySpark: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  summarySparkText: { fontSize: 22, color: colors.surface },
-  month: { ...typography.caption, color: colors.charcoalMuted, letterSpacing: 1, fontSize: 11, marginTop: spacing.xxl },
+  summarySpark: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  summarySparkText: { fontSize: 20, color: colors.surface },
+  month: { ...typography.eyebrow, color: colors.charcoalMuted, marginTop: spacing.lg },
   list: { gap: spacing.sm, marginTop: spacing.sm },
-  memoryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  memoryArt: { width: 58, height: 58, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
+  memoryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  memoryArt: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' },
   memoryArtAlt: { backgroundColor: colors.coralSoft },
   memoryInitial: { ...typography.heading2, color: colors.charcoal },
   memoryCopy: { flex: 1, gap: spacing.xxs },

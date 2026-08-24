@@ -1,25 +1,27 @@
 import type {
   DiscoveryBudget,
+  DiscoveryAvailability,
   DiscoveryFilters,
   DiscoveryPartySize,
-  DiscoveryTimePreference,
 } from './types';
+import { getDeviceTimeZone, getNearestFutureSelection } from './zonedWhen';
 
-export const DEFAULT_DISCOVERY_FILTERS: DiscoveryFilters = {
-  timePreference: 'tonight',
-  budget: '$$',
+export const createDefaultDiscoveryFilters = (now: Date = new Date()): DiscoveryFilters => {
+  const timeZone = getDeviceTimeZone();
+  const selection = getNearestFutureSelection(timeZone, now);
+  return ({
+  location: { mode: 'current', label: 'Current location', timeZone },
+  timeMode: 'NOW',
+  requestedLocalDate: selection.dateKey,
+  requestedLocalTime: selection.timeKey,
+  requestedDateTime: selection.requestedDateTime,
+  availability: 'flexible',
+  budget: 'flexible',
   partySize: 'two',
+});
 };
 
-export const WHEN_OPTIONS: readonly {
-  value: DiscoveryTimePreference;
-  label: string;
-}[] = [
-  { value: 'now', label: 'Now' },
-  { value: 'tonight', label: 'Tonight' },
-  { value: 'tomorrow', label: 'Tomorrow' },
-  { value: 'flexible', label: 'Flexible' },
-];
+export const DEFAULT_DISCOVERY_FILTERS: DiscoveryFilters = createDefaultDiscoveryFilters();
 
 export const BUDGET_OPTIONS: readonly { value: DiscoveryBudget; label: string }[] = [
   { value: 'free', label: 'Free' },
@@ -28,6 +30,20 @@ export const BUDGET_OPTIONS: readonly { value: DiscoveryBudget; label: string }[
   { value: '$$$', label: '$$$' },
   { value: 'flexible', label: 'Flexible' },
 ];
+
+export const AVAILABILITY_OPTIONS: readonly { value: DiscoveryAvailability; label: string; minutes?: number }[] = [
+  { value: '60', label: '1 hr', minutes: 60 },
+  { value: '120', label: '2 hrs', minutes: 120 },
+  { value: '180', label: '3 hrs', minutes: 180 },
+  { value: '240', label: '4+ hrs', minutes: 240 },
+  { value: 'flexible', label: 'Flexible' },
+];
+
+/** Older sessions used a time-of-day value here; duration is now independent from When. */
+export const normalizeDiscoveryAvailability = (value: unknown): DiscoveryAvailability =>
+  value === '60' || value === '120' || value === '180' || value === '240' || value === 'flexible'
+    ? value
+    : 'flexible';
 
 export const PARTY_SIZE_OPTIONS: readonly {
   value: DiscoveryPartySize;

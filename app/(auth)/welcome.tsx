@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { BrandMark } from '@/src/components/typography/BrandMark';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 const PROMISES = [
   { icon: 'options-outline' as const, text: 'Tell us a little about the moment.' },
@@ -38,7 +38,7 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton label="SHOW ME HOW" onPress={() => router.push('/(auth)/onboarding')} />
+          <PrimaryButton label="START SPONSAYING" onPress={() => router.replace('/(tabs)/do')} />
 <TextButton
   label="Sign in or create an account"
   onPress={() => router.push('/(auth)/sign-in')}
@@ -56,23 +56,23 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
   container: { flex: 1, padding: spacing.xl, paddingTop: spacing.lg },
-  hero: { alignItems: 'flex-start', gap: spacing.md, marginTop: spacing.huge },
+  hero: { alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.xxl },
   sparkCircle: {
-    width: 58,
-    height: 58,
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
     backgroundColor: colors.blue,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  spark: { fontSize: 28, color: colors.surface },
+  spark: { fontSize: 25, color: colors.surface },
   title: { ...typography.display, color: colors.charcoal },
   copy: { ...typography.body, color: colors.charcoalSoft, maxWidth: 340 },
-  promises: { gap: spacing.sm, marginTop: spacing.xxl },
+  promises: { gap: spacing.sm, marginTop: spacing.xl },
   promiseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   promiseIcon: {
-    width: 38,
-    height: 38,
+    width: controlHeights.metadata,
+    height: controlHeights.metadata,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

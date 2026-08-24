@@ -28,6 +28,6 @@ export function ScreenContainer({ children, scroll = true, contentStyle }: Scree
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.giant },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   flex: { flex: 1 },
 });

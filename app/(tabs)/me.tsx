@@ -9,7 +9,7 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { getMyPreferences } from '@/src/features/profile/preferenceService';
 import { getMyProfile } from '@/src/features/profile/profileService';
 import type { Profile, UserPreferences } from '@/src/features/profile/types';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 const VIBE = [
   { icon: 'heart-outline' as const, label: 'Interests', value: 'Outdoors, Culture +2' },
@@ -138,6 +138,12 @@ export default function MeScreen() {
       <PreferenceSection title="YOUR VIBE" items={vibe} />
       <PreferenceSection title="PREFERENCES" items={preferenceItems} />
 
+      <Pressable accessibilityRole="button" accessibilityLabel="View Planned experiences" onPress={() => router.push('/planned')} style={styles.plannedCard}>
+        <View style={styles.iconCircle}><Ionicons name="calendar-outline" size={20} color={colors.blueDark} /></View>
+        <View style={styles.preferenceCopy}><Text style={styles.preferenceLabel}>Planned</Text><Text style={styles.preferenceValue}>Upcoming SponSays</Text></View>
+        <Ionicons name="chevron-forward" size={19} color={colors.charcoalMuted} />
+      </Pressable>
+
       <Text style={styles.sectionLabel}>ACCOUNT</Text>
       <View style={styles.accountNote}>
         <View style={styles.accountIcon}>
@@ -207,16 +213,17 @@ function PreferenceSection({
 }
 
 const styles = StyleSheet.create({
+  plannedCard: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.creamDeep, borderRadius: radius.lg, marginBottom: spacing.md },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.xxl,
-    marginBottom: spacing.xl,
+    marginTop: spacing.xl,
+    marginBottom: spacing.lg,
   },
   avatar: {
-    width: 58,
-    height: 58,
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
     backgroundColor: colors.blue,
     alignItems: 'center',
@@ -225,32 +232,30 @@ const styles = StyleSheet.create({
   avatarText: { ...typography.heading2, color: colors.surface },
   profileCopy: { flex: 1, gap: spacing.xxs },
   name: { ...typography.heading2, color: colors.charcoal },
-  location: { ...typography.caption, color: colors.charcoalMuted, fontSize: 11 },
+  location: { ...typography.caption, color: colors.charcoalMuted },
   statusPill: {
     backgroundColor: colors.blueSoft,
     borderRadius: radius.pill,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
-  statusText: { ...typography.caption, color: colors.blueDark, fontSize: 9, letterSpacing: 0.7 },
+  statusText: { ...typography.eyebrow, color: colors.blueDark, fontSize: 9, lineHeight: 12 },
   sectionLabel: {
-    ...typography.caption,
+    ...typography.eyebrow,
     color: colors.charcoalMuted,
-    fontSize: 11,
-    letterSpacing: 1,
     marginBottom: spacing.sm,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
   preferenceCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.lg,
   },
   preferenceRow: {
-    minHeight: 70,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -258,8 +263,8 @@ const styles = StyleSheet.create({
   },
   withBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   iconCircle: {
-    width: 38,
-    height: 38,
+    width: controlHeights.metadata,
+    height: controlHeights.metadata,
     borderRadius: radius.md,
     backgroundColor: colors.blueSoft,
     alignItems: 'center',
@@ -272,9 +277,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
-    padding: spacing.lg,
+    padding: spacing.md,
     backgroundColor: colors.blueSoft,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
   },
   accountIcon: {
     width: 38,

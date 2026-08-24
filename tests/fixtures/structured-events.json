@@ -1,0 +1,79 @@
+{
+  "valid": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "@id": "official:event:valid",
+    "name": "Harbour Lights",
+    "description": "An official evening light installation.",
+    "startDate": "2030-08-29T19:00:00+09:30",
+    "endDate": "2030-08-29T21:00:00+09:30",
+    "eventStatus": "https://schema.org/EventScheduled",
+    "location": {
+      "@type": "Place",
+      "name": "Riverbank Promenade",
+      "address": {
+        "streetAddress": "Festival Drive",
+        "addressLocality": "Adelaide",
+        "addressCountry": "AU"
+      },
+      "geo": { "latitude": -34.9206, "longitude": 138.5963 }
+    },
+    "url": "https://events.example/harbour-lights"
+  },
+  "cancelled": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "@id": "official:event:cancelled",
+    "name": "Cancelled Concert",
+    "startDate": "2030-08-29T19:00:00+09:30",
+    "endDate": "2030-08-29T21:00:00+09:30",
+    "eventStatus": "https://schema.org/EventCancelled",
+    "location": {
+      "name": "City Hall",
+      "geo": { "latitude": -34.925, "longitude": 138.6 }
+    }
+  },
+  "missingDatetime": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": "Date To Be Confirmed",
+    "location": {
+      "name": "Town Square",
+      "geo": { "latitude": -34.926, "longitude": 138.601 }
+    }
+  },
+  "missingVenue": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": "Venue To Be Confirmed",
+    "startDate": "2030-08-29T19:00:00+09:30"
+  },
+  "priced": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": "Gallery After Dark",
+    "startDate": "2030-08-29T18:00:00+09:30",
+    "endDate": "2030-08-29T20:00:00+09:30",
+    "location": {
+      "name": "State Gallery",
+      "geo": { "latitude": -34.921, "longitude": 138.604 }
+    },
+    "offers": {
+      "price": 25,
+      "priceCurrency": "AUD",
+      "url": "https://tickets.example/gallery-after-dark"
+    }
+  },
+  "free": {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": "Free Park Performance",
+    "startDate": "2030-08-29T17:00:00+09:30",
+    "endDate": "2030-08-29T18:30:00+09:30",
+    "location": {
+      "name": "Botanic Park",
+      "geo": { "latitude": -34.917, "longitude": 138.611 }
+    },
+    "offers": { "price": 0, "priceCurrency": "AUD" }
+  }
+}
