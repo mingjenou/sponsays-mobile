@@ -117,7 +117,7 @@ test('Discovery and Around Me reuse one accessible paired wheel component', asyn
   assert.match(filters, /<DateTimeWheelPicker/);
   assert.match(wheel, /accessibilityRole="adjustable"/);
   assert.match(wheel, /accessibilityValue=\{\{ text: selected\.accessibilityLabel \}\}/);
-  assert.match(wheel, /DATE_TIME_WHEEL_ROW_HEIGHT = 44/);
+  assert.match(wheel, /DATE_TIME_WHEEL_ROW_HEIGHT = 36/);
   assert.match(wheel, /DATE_TIME_WHEEL_VISIBLE_ROWS = 3/);
   assert.match(wheel, /WHEEL_VERTICAL_PADDING = DATE_TIME_WHEEL_ROW_HEIGHT;/);
 });

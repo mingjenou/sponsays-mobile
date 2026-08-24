@@ -6,8 +6,10 @@ import type {
 } from '@/src/features/discovery/types';
 import type { RecommendationHistoryEntry } from '@/src/features/recommendations/recommendationHistory';
 import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
+import type { DiscoveryContext } from '@/src/features/discovery/context';
 
 export interface RecommendationContext {
+  discoveryContext?: DiscoveryContext;
   discoveryIntent: DiscoveryIntent;
   interests: string[];
   maximumPriceLevel?: number;
@@ -23,6 +25,7 @@ export interface RecommendationContext {
   requireOpenNow?: boolean;
   rejectedPlaceIds: string[];
   recentRecommendations?: RecommendationHistoryEntry[];
+  evidenceObservedAt?: string;
 }
 
 export interface ScoredCandidate {

@@ -12,11 +12,13 @@ export const createRecommendationContext = ({
   maximumDistanceKm,
   rejectedPlaceIds,
   recentRecommendations,
+  evidenceObservedAt,
 }: {
   discoveryContext: DiscoveryContext;
   maximumDistanceKm: number;
   rejectedPlaceIds: string[];
   recentRecommendations: RecommendationHistoryEntry[];
+  evidenceObservedAt?: string;
 }): RecommendationContext | undefined => {
   const filters = discoveryContext.filters;
   if (!filters) return undefined;
@@ -26,6 +28,7 @@ export const createRecommendationContext = ({
     constraints.availableMinutes,
   );
   return {
+    discoveryContext,
     discoveryIntent: createDiscoveryIntent(discoveryContext.query, filters),
     interests: [],
     ...(constraints.maximumPriceLevel === undefined
@@ -41,5 +44,6 @@ export const createRecommendationContext = ({
     requireOpenNow: discoveryContext.temporalMode === 'NOW',
     rejectedPlaceIds,
     recentRecommendations,
+    ...(evidenceObservedAt ? { evidenceObservedAt } : {}),
   };
 };

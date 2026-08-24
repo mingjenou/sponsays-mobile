@@ -3,7 +3,7 @@ import type { DiscoveryLocationSelection } from './types';
 import { isValidIanaTimeZone } from './zonedWhen';
 
 export type DiscoverySearchMode = 'current' | 'destination' | 'map_viewport';
-export type DiscoverySearchCenterSource = 'device' | 'labelled_demo_fallback' | 'destination' | 'map_viewport';
+export type DiscoverySearchCenterSource = 'device' | 'demo' | 'destination' | 'map_viewport';
 
 export interface DiscoverySearchContext {
   mode: DiscoverySearchMode;
@@ -17,7 +17,7 @@ export interface DiscoverySearchContext {
 }
 
 interface CurrentLocationDependencies {
-  getCurrentLocation: () => Promise<DiscoveryLocation>;
+  getCurrentLocation: () => Promise<DiscoveryLocation | undefined>;
   resolveCurrentTimeZone: (location: DiscoveryLocation) => Promise<string | undefined>;
 }
 
@@ -45,7 +45,7 @@ export const resolveDiscoverySearchContext = async (
   }
 
   const current = await dependencies.getCurrentLocation();
-  if (!isValidGlobalCoordinates(current.latitude, current.longitude)) return undefined;
+  if (!current || current.source !== 'device' || !isValidGlobalCoordinates(current.latitude, current.longitude)) return undefined;
   const timeZone = await dependencies.resolveCurrentTimeZone(current);
   if (!isValidIanaTimeZone(timeZone)) return undefined;
   return {
@@ -54,7 +54,7 @@ export const resolveDiscoverySearchContext = async (
     longitude: current.longitude,
     label: current.label,
     timeZone,
-    source: current.source === 'device' ? 'device' : 'labelled_demo_fallback',
+    source: 'device',
     ...(current.message ? { message: current.message } : {}),
   };
 };
@@ -79,16 +79,14 @@ export const selectMapViewportTimeZone = ({
   serverTimeZone,
   matchesPhysicalCenter,
   deviceTimeZone,
-  labelledFallbackTimeZone,
 }: {
   serverTimeZone?: string;
   matchesPhysicalCenter: boolean;
   deviceTimeZone?: string;
-  labelledFallbackTimeZone?: string;
 }): string | undefined => {
   if (isValidIanaTimeZone(serverTimeZone)) return serverTimeZone;
   if (matchesPhysicalCenter && isValidIanaTimeZone(deviceTimeZone)) return deviceTimeZone;
-  return isValidIanaTimeZone(labelledFallbackTimeZone) ? labelledFallbackTimeZone : undefined;
+  return undefined;
 };
 
 export const getIdleDiscoveryLocationLabel = (

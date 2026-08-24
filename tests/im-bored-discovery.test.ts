@@ -158,10 +158,10 @@ test('Around Me shares empty-discovery suitability and verified remaining-window
   assert.equal(isAroundMeCandidateVisible(nearlyClosed, now, timeZone), false);
 });
 
-test('explicit utility intent may recover the matching verified type without weakening Empty Surprise', () => {
+test('utility intent remains provider-recognizable but cannot bypass recommendation hard eligibility', () => {
   assert.equal(isExplorationSuitable(supermarket, ''), false);
   assert.equal(isExplorationSuitable(supermarket, 'supermarket'), true);
-  assert.deepEqual(applyHardFilters([supermarket], context('supermarket')), [supermarket]);
+  assert.deepEqual(applyHardFilters([supermarket], context('supermarket')), []);
   assert.equal(isExplorationSuitable(airport, ''), false);
   assert.equal(isExplorationSuitable(airport, 'Melbourne Airport'), true);
 });

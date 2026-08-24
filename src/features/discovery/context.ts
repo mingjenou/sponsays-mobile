@@ -17,6 +17,7 @@ export interface DiscoveryContext {
   readonly temporalMode: DiscoveryTimeMode;
   readonly requestedDateTime: string;
   readonly query: string;
+  readonly searchMode: 'EMPTY_SURPRISE' | 'TYPED_INTENT' | 'MAP_BROWSE';
   /** Around Me has no user-entered filter sheet, so its context intentionally uses null. */
   readonly filters: Readonly<DiscoveryFilters> | null;
 }
@@ -58,6 +59,7 @@ export const createDoDiscoveryContext = (
     temporalMode: filters.timeMode,
     requestedDateTime: filters.requestedDateTime,
     query,
+    searchMode: query.trim() ? 'TYPED_INTENT' : 'EMPTY_SURPRISE',
     filters: { ...filters, location: { ...filters.location } },
   };
 };
@@ -80,6 +82,7 @@ export const createMapViewportDiscoveryContext = (
     temporalMode: 'NOW',
     requestedDateTime,
     query: '',
+    searchMode: 'MAP_BROWSE',
     filters: null,
   };
 };

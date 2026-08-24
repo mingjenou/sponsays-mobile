@@ -29,6 +29,7 @@ const directory = dirname(fileURLToPath(import.meta.url));
 const retrievedAt = '2030-08-20T00:00:00.000Z';
 const context: DiscoveryContext = {
   locationMode: 'DESTINATION',
+  searchMode: 'EMPTY_SURPRISE',
   searchCenter: { latitude: 51.5074, longitude: -0.1278, source: 'destination' },
   locationLabel: 'London, UK',
   placeId: 'london',

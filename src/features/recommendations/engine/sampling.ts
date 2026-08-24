@@ -135,17 +135,110 @@ export const applyRecentExperienceTypeCooldown = (
   return outsideImmediateCooldown.length > 0 ? outsideImmediateCooldown : [...candidates];
 };
 
-const familyWeight = (
-  family: ExperienceFamily,
+export const applyRecentExperienceFamilyCooldown = (
   candidates: readonly ScoredCandidate[],
   history: readonly RecommendationHistoryEntry[],
-): number => {
-  const familyRepeats = recentCount(history.map((entry) => entry.family), family);
-  const familyPenalty = repeatMultiplier(familyRepeats, SPONTANEOUS_CONFIG.familyRepeatPenalty);
-  const strongestCandidate = Math.max(...candidates.map((candidate) =>
-    Math.pow(Math.max(candidate.score, 0.01), SPONTANEOUS_CONFIG.emptySurpriseScorePower) *
-    candidateHistoryMultiplier(candidate, history)));
-  return familyPenalty * strongestCandidate;
+): ScoredCandidate[] => {
+  if (candidates.length < 2 || history.length === 0) return [...candidates];
+  const recentFamilies = new Set(history
+    .slice(-SPONTANEOUS_CONFIG.recentFamilyCooldownSize)
+    .map((entry) => entry.family));
+  const alternatives = candidates.filter((candidate) =>
+    !recentFamilies.has(classifyExperienceFamily(candidate.place)));
+  return alternatives.length > 0 ? alternatives : [...candidates];
+};
+
+const boundedShares = (
+  rawWeights: readonly number[],
+  maximumShare: number,
+  minimumShare: number,
+): number[] => {
+  if (!rawWeights.length) return [];
+  const count = rawWeights.length;
+  const floor = Math.min(minimumShare, 1 / count);
+  const cap = Math.max(maximumShare, 1 / count, floor);
+  const positive = rawWeights.map((weight) => Math.max(0.0001, weight));
+  const total = positive.reduce((sum, weight) => sum + weight, 0);
+  let shares = positive.map((weight) => floor + (1 - floor * count) * weight / total);
+
+  for (let iteration = 0; iteration < count; iteration += 1) {
+    const cappedIndexes = shares
+      .map((share, index) => share > cap ? index : -1)
+      .filter((index) => index >= 0);
+    if (!cappedIndexes.length) break;
+    const capped = new Set(cappedIndexes);
+    const overflow = cappedIndexes.reduce((sum, index) => sum + shares[index]! - cap, 0);
+    cappedIndexes.forEach((index) => { shares[index] = cap; });
+    const available = shares
+      .map((_share, index) => capped.has(index) ? -1 : index)
+      .filter((index) => index >= 0);
+    if (!available.length || overflow <= 0) break;
+    const availableWeight = available.reduce((sum, index) => sum + positive[index]!, 0);
+    available.forEach((index) => {
+      shares[index] = shares[index]! + overflow * positive[index]! / availableWeight;
+    });
+  }
+  const normalizedTotal = shares.reduce((sum, share) => sum + share, 0);
+  return shares.map((share) => share / normalizedTotal);
+};
+
+export interface EmptySurpriseSamplingEntry {
+  candidate: ScoredCandidate;
+  family: ExperienceFamily;
+  probability: number;
+}
+
+export const getEmptySurpriseSamplingDistribution = (
+  scoredCandidates: readonly ScoredCandidate[],
+  recentRecommendations: readonly RecommendationHistoryEntry[] = [],
+): EmptySurpriseSamplingEntry[] => {
+  const familyCooled = applyRecentExperienceFamilyCooldown(scoredCandidates, recentRecommendations);
+  const typeCooled = applyRecentExperienceTypeCooldown(familyCooled, recentRecommendations);
+  const diversePool = buildDiversePool(typeCooled);
+  const grouped = new Map<ExperienceFamily, ScoredCandidate[]>();
+  diversePool.forEach((candidate) => {
+    const family = classifyExperienceFamily(candidate.place);
+    grouped.set(family, [...(grouped.get(family) ?? []), candidate]);
+  });
+  const families = [...grouped];
+  const familyRawWeights = families.map(([family, candidates]) => {
+    const strongest = candidates
+      .map((candidate) => Math.pow(
+        Math.max(candidate.score, 0.01),
+        SPONTANEOUS_CONFIG.emptySurpriseScorePower,
+      ) * candidateHistoryMultiplier(candidate, recentRecommendations))
+      .sort((left, right) => right - left)
+      .slice(0, 2);
+    const average = strongest.reduce((sum, weight) => sum + weight, 0) / strongest.length;
+    const repeats = recentCount(recentRecommendations.map((entry) => entry.family), family);
+    return average * repeatMultiplier(repeats, SPONTANEOUS_CONFIG.familyRepeatPenalty);
+  });
+  const familyShares = boundedShares(
+    familyRawWeights,
+    SPONTANEOUS_CONFIG.maximumFamilyProbabilityShare,
+    SPONTANEOUS_CONFIG.minimumMeaningfulProbability,
+  );
+
+  return families.flatMap(([family, candidates], familyIndex) => {
+    const familyShare = familyShares[familyIndex] ?? 0;
+    const rawCandidateWeights = candidates.map((candidate) =>
+      Math.pow(Math.max(candidate.score, 0.01), SPONTANEOUS_CONFIG.emptySurpriseScorePower) *
+      candidateHistoryMultiplier(candidate, recentRecommendations));
+    const candidateShares = boundedShares(
+      rawCandidateWeights,
+      familyShare > 0
+        ? Math.min(1, SPONTANEOUS_CONFIG.maximumCandidateProbability / familyShare)
+        : 1,
+      familyShare > 0
+        ? Math.min(1, SPONTANEOUS_CONFIG.minimumMeaningfulProbability / familyShare)
+        : 0,
+    );
+    return candidates.map((candidate, candidateIndex) => ({
+      candidate,
+      family,
+      probability: familyShare * (candidateShares[candidateIndex] ?? 0),
+    }));
+  });
 };
 
 export const diverseEmptySurpriseSample = (
@@ -153,26 +246,9 @@ export const diverseEmptySurpriseSample = (
   recentRecommendations: readonly RecommendationHistoryEntry[] = [],
   random: () => number = Math.random,
 ): ScoredCandidate | undefined => {
-  const cooledCandidates = applyRecentExperienceTypeCooldown(scoredCandidates, recentRecommendations);
-  const diversePool = buildDiversePool(cooledCandidates);
-  const grouped = new Map<ExperienceFamily, ScoredCandidate[]>();
-  diversePool.forEach((candidate) => {
-    const family = classifyExperienceFamily(candidate.place);
-    grouped.set(family, [...(grouped.get(family) ?? []), candidate]);
-  });
-  const selectedFamily = sampleWeighted(
-    [...grouped].map(([family, candidates]) => ({
-      value: family,
-      weight: familyWeight(family, candidates, recentRecommendations),
-    })),
+  const distribution = getEmptySurpriseSamplingDistribution(scoredCandidates, recentRecommendations);
+  return sampleWeighted(
+    distribution.map((entry) => ({ value: entry.candidate, weight: entry.probability })),
     random,
-  );
-  if (!selectedFamily) return undefined;
-  return sampleCandidates(
-    grouped.get(selectedFamily) ?? [],
-    SPONTANEOUS_CONFIG.emptySurprisePoolSize,
-    SPONTANEOUS_CONFIG.emptySurpriseScorePower,
-    random,
-    (candidate) => candidateHistoryMultiplier(candidate, recentRecommendations),
   );
 };

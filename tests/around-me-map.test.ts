@@ -5,7 +5,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createAroundMeOpportunityDiagnostics,
-  getAroundMeMarkerZIndex,
   hasMeaningfulViewportChange,
   mapMarkerClass,
   mergeAroundMeCandidates,
@@ -55,11 +54,13 @@ test('settled map movement distinguishes tiny motion from a material refresh are
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitudeDelta: 0.04, longitudeDelta: 0.04 }), true);
 });
 
-test('only auth or a new load can invalidate provider results and fallback timezone stays labelled', async () => {
+test('only auth or a new load can invalidate provider results and live discovery has no Adelaide fallback', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /authToken !== authGeneration\.current[\s\S]*requestId !== loadGeneration\.current/);
   assert.doesNotMatch(screen, /viewportRequestGeneration/);
-  assert.match(screen, /source === 'adelaide_fallback' && matchesRequestedCenter/);
+  assert.doesNotMatch(screen, /adelaide_fallback/);
+  assert.match(screen, /const initialRegion: Region = \{ latitude: 0, longitude: 0/);
+  assert.match(screen, /source: 'demo', label: 'Adelaide Demo'/);
 });
 
 test('viewport request remains bounded without a competing screen cache', async () => {
@@ -93,15 +94,11 @@ test('marker selection opens a sourced preview without immediate navigation', as
 });
 
 test('selected marker keeps stable identity and native pin geometry', async () => {
-  assert.equal(getAroundMeMarkerZIndex(false), 1);
-  assert.equal(getAroundMeMarkerZIndex(true), 3);
-
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /key=\{identity\}/);
-  assert.match(screen, /identifier=\{identity\}/);
   assert.match(screen, /pinColor=\{colors\.blue\}/);
-  assert.match(screen, /accessibilityState=\{\{ selected: selectedMarker \}\}/);
-  assert.doesNotMatch(screen, /anchor=|image=/);
+  assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
+  assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=|anchor=|image=/);
 });
 
 test('iOS markers use native pins without image snapshots or tracking hacks', async () => {
@@ -166,10 +163,9 @@ test('selection changes never alter the stable marker tree or underlying image r
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
   assert.match(marker, /key=\{identity\}/);
-  assert.match(marker, /identifier=\{identity\}/);
   assert.match(marker, /pinColor=\{colors\.blue\}/);
-  assert.doesNotMatch(marker, /image=/);
-  assert.match(marker, /zIndex=\{getAroundMeMarkerZIndex\(selectedMarker\)\}/);
+  assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
+  assert.doesNotMatch(marker, /identifier=|image=|zIndex=|accessibilityState=|selectedMarker/);
   assert.match(screen, /mapState\.candidates\.find/);
   assert.doesNotMatch(screen, /filter\([^\n]*selectedCandidateId|key=\{[^}]*selectedMarker/);
 });

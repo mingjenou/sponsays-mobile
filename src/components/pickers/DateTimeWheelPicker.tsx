@@ -17,7 +17,7 @@ import {
 } from '@/src/features/discovery/when';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
-export const DATE_TIME_WHEEL_ROW_HEIGHT = 44;
+export const DATE_TIME_WHEEL_ROW_HEIGHT = 36;
 export const DATE_TIME_WHEEL_VISIBLE_ROWS = 3;
 const WHEEL_VISIBLE_ROWS = DATE_TIME_WHEEL_VISIBLE_ROWS;
 const WHEEL_HEIGHT = DATE_TIME_WHEEL_ROW_HEIGHT * WHEEL_VISIBLE_ROWS;
@@ -178,6 +178,7 @@ function WheelColumn({
               key={option.renderKey}
               accessible={false}
               disabled={disabled}
+              hitSlop={4}
               onPress={() => selectIndex(index)}
               style={({ pressed }) => [styles.row, { opacity }, pressed && styles.rowPressed]}
             >

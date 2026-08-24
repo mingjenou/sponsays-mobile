@@ -12,9 +12,8 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import {
   AROUND_ME_EVENT_HORIZON_MINUTES,
   createAroundMeOpportunityDiagnostics,
-  getAroundMeMarkerZIndex,
   mapMarkerClass,
-  mergeAroundMeCandidates,
+  MAX_AROUND_ME_VISIBLE_CANDIDATES,
   toNearbyViewportRequest,
 } from '@/src/features/discovery/aroundMeViewport';
 import {
@@ -25,7 +24,7 @@ import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeM
 import { createMapViewportDiscoveryContext } from '@/src/features/discovery/context';
 import { googleMapsIntelligenceProvider } from '@/src/features/discovery/mapIntelligence';
 import { ticketmasterEventIntelligenceProvider } from '@/src/features/discovery/eventIntelligence';
-import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
+import { ADELAIDE_DEMO_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
 import {
   createMapViewportSearchContext,
@@ -41,6 +40,10 @@ import {
 import { createTimeOptions } from '@/src/features/discovery/when';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
+import {
+  buildEligibleCandidatePool,
+  createEligibilityContextFromDiscovery,
+} from '@/src/features/recommendations/eligibility';
 import {
   createWhatsOnNowTrace,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
@@ -61,7 +64,8 @@ import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 
-const initialRegion: Region = { ...ADELAIDE_FALLBACK_LOCATION, latitudeDelta: 0.11, longitudeDelta: 0.11 };
+const initialRegion: Region = { latitude: 0, longitude: 0, latitudeDelta: 90, longitudeDelta: 90 };
+const demoRegion: Region = { ...ADELAIDE_DEMO_LOCATION, latitudeDelta: 0.11, longitudeDelta: 0.11 };
 const identityFor = (candidate: DiscoveryCandidate): string => `${candidate.provider}:${candidate.providerId}`;
 
 const demoCandidates = ADELAIDE_PLACES.map((candidate) => ({
@@ -141,9 +145,6 @@ export default function AroundMeScreen() {
       serverTimeZone,
       matchesPhysicalCenter,
       deviceTimeZone: deviceTimeZone.current,
-      labelledFallbackTimeZone: requestedLocation?.source === 'adelaide_fallback' && matchesRequestedCenter
-        ? 'Australia/Adelaide'
-        : undefined,
     });
     const searchContext = resolvedTimeZone
       ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
@@ -175,7 +176,18 @@ export default function AroundMeScreen() {
 
     const rawCandidates = [...places.candidates, ...events.candidates];
     const refreshedAt = new Date();
-    const incoming = mergeAroundMeCandidates([], rawCandidates, refreshedAt, resolvedTimeZone);
+    const eligiblePool = activeDiscoveryContext
+      ? buildEligibleCandidatePool(
+          rawCandidates,
+          createEligibilityContextFromDiscovery(activeDiscoveryContext, {
+            availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+            maximumDistanceKm: nearbyRequest.radiusMeters! / 1_000,
+            evidenceObservedAt: refreshedAt.toISOString(),
+            now: refreshedAt,
+          }),
+        )
+      : undefined;
+    const incoming = eligiblePool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [];
     const providerHealth = places.health === 'HEALTHY' && events.health === 'HEALTHY'
       ? 'HEALTHY'
       : places.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE'
@@ -189,6 +201,7 @@ export default function AroundMeScreen() {
           refreshedAt,
           resolvedTimeZone,
         ),
+        ...eligiblePool?.diagnostics,
         resolvedTimeZone,
         locationMode: 'map_viewport',
         searchLocationLabel: 'Map viewport',
@@ -204,7 +217,6 @@ export default function AroundMeScreen() {
         viewport,
         candidates: incoming,
         timeZone: activeDiscoveryContext?.timeZone,
-        message: requestedLocation.source === 'adelaide_fallback' ? requestedLocation.message : undefined,
       });
     } else if (providerHealth === 'HEALTHY') {
       dispatchMap({
@@ -212,7 +224,6 @@ export default function AroundMeScreen() {
         viewport,
         candidates: [],
         timeZone: activeDiscoveryContext?.timeZone,
-        message: requestedLocation.source === 'adelaide_fallback' ? requestedLocation.message : undefined,
       });
     } else {
       dispatchMap({ type: 'load-failed' });
@@ -225,21 +236,25 @@ export default function AroundMeScreen() {
     const token = authGeneration.current;
 
     if (!authIdentity) {
-      const demoLocation: DiscoveryLocation = { ...ADELAIDE_FALLBACK_LOCATION, source: 'adelaide_fallback', label: 'Adelaide Demo' };
+      const demoLocation: DiscoveryLocation = { ...ADELAIDE_DEMO_LOCATION, source: 'demo', label: 'Adelaide Demo' };
       dispatchMap({
         type: 'set-demo',
-        viewport: initialRegion,
+        viewport: demoRegion,
         location: demoLocation,
         candidates: demoCandidates,
         timeZone: 'Australia/Adelaide',
       });
-      map.current?.animateToRegion(initialRegion, 300);
+      map.current?.animateToRegion(demoRegion, 300);
       return;
     }
 
     dispatchMap({ type: 'reset-live', viewport: initialRegion, timeZone: deviceTimeZone.current });
     void getDiscoveryLocation().then((nextLocation) => {
       if (token !== authGeneration.current) return;
+      if (!nextLocation) {
+        dispatchMap({ type: 'load-failed', message: "We couldn't confirm your current location. Try again." });
+        return;
+      }
       const nextRegion = { latitude: nextLocation.latitude, longitude: nextLocation.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
       dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
       map.current?.animateToRegion(nextRegion, 350);
@@ -367,7 +382,7 @@ export default function AroundMeScreen() {
   const locationLabel = !authIdentity
     ? 'ADELAIDE DEMO'
     : !viewingPhysicalLocation ? 'MAP AREA'
-      : mapState.location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE DEMO FALLBACK';
+      : 'CURRENT LOCATION';
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
   const mapLoading = mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing';
   const refreshFailed = mapState.loadStatus === 'retry';
@@ -391,16 +406,12 @@ export default function AroundMeScreen() {
           {mapState.candidates.map((candidate) => {
             const identity = identityFor(candidate);
             const markerClass = mapMarkerClass(candidate);
-            const selectedMarker = mapState.selectedCandidateId === identity;
             return (
               <Marker
                 key={identity}
-                identifier={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 pinColor={colors.blue}
-                zIndex={getAroundMeMarkerZIndex(selectedMarker)}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
-                accessibilityState={{ selected: selectedMarker }}
                 onPress={() => selectMarker(identity)}
               />
             );

@@ -35,20 +35,20 @@ test('Flexible allows unknown price while an explicit price band requires known 
 });
 
 test('result surfaces do not present price while filtering and persistence retain price metadata', async () => {
-  const [doScreen, aroundMe, legacyCard, recommendationDetail, plannedList, plannedDetail, filtersSource, persistence] = await Promise.all([
+  const [doScreen, aroundMe, legacyCard, recommendationDetail, plannedList, plannedDetail, eligibilitySource, persistence] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/components/cards/SponsayCard.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/recommendation/[id].tsx'), 'utf8'),
     readFile(resolve(directory, '../app/planned/index.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/planned/[id].tsx'), 'utf8'),
-    readFile(resolve(directory, '../src/features/recommendations/engine/filters.ts'), 'utf8'),
+    readFile(resolve(directory, '../src/features/recommendations/eligibility.ts'), 'utf8'),
     readFile(resolve(directory, '../src/features/recommendations/persistenceMapping.ts'), 'utf8'),
   ]);
   assert.doesNotMatch(doScreen, /Price unknown|formatCandidatePrice|wallet-outline/);
   assert.doesNotMatch(legacyCard, /priceLabel|wallet-outline/);
   assert.doesNotMatch(recommendationDetail, /label="Cost"|const price =/);
   assert.doesNotMatch(`${aroundMe}\n${plannedList}\n${plannedDetail}`, /Price unknown|label="Cost"|wallet-outline/);
-  assert.match(filtersSource, /place\.priceLevel !== undefined/);
+  assert.match(eligibilitySource, /candidate\.priceLevel === undefined \|\| candidate\.priceLevel > context\.maximumPriceLevel/);
   assert.match(persistence, /price_level: place\.priceLevel/);
 });

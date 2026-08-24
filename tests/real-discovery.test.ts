@@ -56,12 +56,20 @@ const realCandidates: PlaceCandidate[] = [
     id: 'google-hike-1', provider: 'google_places', providerId: 'google-hike-1',
     source: 'google_places_text_search', name: 'Morialta Trail', category: 'Hiking Area',
     types: ['hiking_area'], latitude: -34.91, longitude: 138.7, distanceKm: 8,
+    regularOpeningPeriods: [{
+      open: { day: 1, hour: 0, minute: 0 },
+      close: { day: 2, hour: 0, minute: 0 },
+    }],
     tags: ['hiking area', 'outdoors', 'walking'],
   },
   {
     id: 'google-hike-2', provider: 'google_places', providerId: 'google-hike-2',
     source: 'google_places_text_search', name: 'Waterfall Gully', category: 'Hiking Area',
     types: ['hiking_area'], latitude: -34.96, longitude: 138.68, distanceKm: 9,
+    regularOpeningPeriods: [{
+      open: { day: 1, hour: 0, minute: 0 },
+      close: { day: 2, hour: 0, minute: 0 },
+    }],
     tags: ['hiking area', 'outdoors', 'walking'],
   },
 ];
@@ -193,7 +201,7 @@ test('a Hike request does not fall through to an unrelated high-rated restaurant
 test('persistence maps real and mock source provenance correctly', () => {
   const base = {
     id: 'recommendation-1', sessionId: 'session-1', rankPosition: 1,
-    recommendation: { place: realCandidates[0]!, score: 0.8, intentMatchScore: 1, noveltyScore: 0.5, reason: 'Fits.', confidenceLabel: 'Good hunch' as const, recommendationFamily: 'ACTIVE' as const },
+    recommendation: { place: realCandidates[0]!, score: 0.8, intentMatchScore: 1, noveltyScore: 0.5, reason: 'Fits.', confidenceLabel: 'Good hunch' as const, recommendationFamily: 'INTERACTIVE_ACTIVITY' as const },
   };
   const realValues = mapRecommendationPersistenceValues(base, 'user-1');
   assert.equal(realValues.source, 'google_places');

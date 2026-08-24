@@ -150,7 +150,12 @@ test('Do open-now filtering uses current status while future plans require openi
     ...closed,
     id: 'verified-future',
     providerId: 'verified-future',
-    regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
+    latitude: -35.05,
+    longitude: 138.75,
+    regularOpeningPeriods: [{
+      open: { day: 2, hour: 0, minute: 0 },
+      close: { day: 3, hour: 0, minute: 0 },
+    }],
   };
   assert.deepEqual(applyHardFilters([open, closed, unknown], context(true)).map((candidate) => candidate.id), ['open']);
   assert.deepEqual(applyHardFilters([open, closed, unknown, verifiedFuture], context(false)).map((candidate) => candidate.id), ['verified-future']);

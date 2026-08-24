@@ -135,7 +135,8 @@ test('Around Me screen uses one reducer state and native pinColor markers only',
   assert.match(screen, /useReducer\([\s\S]*aroundMeReducer/);
   assert.match(screen, /mapState\.candidates\.map/);
   assert.match(screen, /pinColor=\{colors\.blue\}/);
-  assert.match(screen, /key=\{identity\}[\s\S]*identifier=\{identity\}/);
+  assert.match(screen, /key=\{identity\}[\s\S]*coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
+  assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=/);
   assert.doesNotMatch(screen, /image=|tracksViewChanges|preloadAroundMeMarkerAssets|markerAssetsReady/);
   assert.doesNotMatch(screen, /viewportRequestGeneration/);
 });

@@ -83,14 +83,14 @@ const seededRandom = (seed: number): (() => number) => {
 test('candidate family classifier covers representative verified types', () => {
   const cases: [PlaceCandidate | EventCandidate, ExperienceFamily][] = [
     [place('restaurant', 'restaurant'), 'FOOD'],
-    [place('bar', 'bar'), 'DRINK'],
+    [place('bar', 'bar'), 'DRINK_NIGHTLIFE'],
     [place('cafe', 'cafe'), 'CAFE'],
     [place('museum', 'museum'), 'CULTURE'],
     [place('gallery', 'art_gallery'), 'CULTURE'],
-    [place('cinema', 'movie_theater'), 'ENTERTAINMENT'],
+    [place('cinema', 'movie_theater'), 'CINEMA'],
     [place('park', 'park'), 'OUTDOORS'],
-    [place('hike', 'hiking_area'), 'ACTIVE'],
-    [place('games', 'amusement_center'), 'ENTERTAINMENT'],
+    [place('hike', 'hiking_area'), 'OUTDOORS'],
+    [place('games', 'amusement_center'), 'INTERACTIVE_ACTIVITY'],
     [place('attraction', 'tourist_attraction'), 'ATTRACTION'],
     [event, 'EVENT'],
     [place('unknown'), 'OTHER'],
@@ -162,7 +162,7 @@ test('bounded Nearby normalization round-robins healthy provider groups before t
   });
   assert.deepEqual(
     normalized.candidates.map((candidate) => classifyExperienceFamily(candidate)),
-    ['FOOD', 'CULTURE', 'ACTIVE', 'FOOD', 'CULTURE', 'ACTIVE'],
+    ['FOOD', 'CULTURE', 'OUTDOORS', 'FOOD', 'CULTURE', 'OUTDOORS'],
   );
 });
 

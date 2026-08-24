@@ -242,6 +242,7 @@ test('eight replacements can produce nine distinct recommendations before exhaus
     latitude: -34.9,
     longitude: 138.6,
     distanceKm: 2,
+    isOpen: true,
     tags: ['culture'],
   }));
   const rejected: string[] = [];
