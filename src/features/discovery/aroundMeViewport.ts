@@ -1,8 +1,9 @@
 import type { DiscoveryCandidate } from '@/src/types/place';
 import { isEventCandidate } from '@/src/types/place';
 import { dedupeDiscoveryCandidates } from './deduplication';
-import { isExplorationSuitable } from './explorationSuitability';
+import { isExplorationSuitable, isTransportInfrastructure } from './explorationSuitability';
 import { distanceInKm } from './googlePlaces';
+import { isTwentyFourHourPlace } from './placeAvailability';
 import {
   MAX_NEARBY_RADIUS_METERS,
   MAX_NEARBY_RESULTS,
@@ -78,6 +79,27 @@ export const isExpiredMapEvent = (candidate: DiscoveryCandidate, now = new Date(
 
 export const isAroundMeCandidateVisible = (candidate: DiscoveryCandidate, now = new Date()): boolean =>
   isExplorationSuitable(candidate) && assessWhatsOnNowCandidate(candidate, now).eligible;
+
+export const createAroundMeOpportunityDiagnostics = (
+  candidates: readonly DiscoveryCandidate[],
+  requestedAt: Date,
+  timeZone: string | undefined,
+  markerAssetsReady: boolean,
+) => {
+  const visible = candidates.filter((candidate) => isAroundMeCandidateVisible(candidate, requestedAt));
+  return {
+    rawCandidateCount: candidates.length,
+    excludedNonExperiential: candidates.filter((candidate) => !isExplorationSuitable(candidate)).length,
+    excludedTransportInfrastructure: candidates.filter((candidate) =>
+      !isEventCandidate(candidate) && isTransportInfrastructure(candidate)).length,
+    twentyFourHourEligibleCount: timeZone
+      ? visible.filter((candidate) => !isEventCandidate(candidate) &&
+          isTwentyFourHourPlace(candidate, requestedAt.toISOString(), timeZone)).length
+      : 0,
+    markerAssetsReady,
+    markerCandidateCount: markerAssetsReady ? visible.length : 0,
+  };
+};
 
 export const mergeAroundMeCandidates = (
   existing: DiscoveryCandidate[],

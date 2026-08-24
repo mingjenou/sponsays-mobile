@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import type { CandidateMapIcon } from './candidateMapPresentation';
 
 const NORMAL_MARKERS: Record<CandidateMapIcon, number> = {
@@ -30,7 +31,28 @@ const SELECTED_MARKERS: Record<CandidateMapIcon, number> = {
   location: require('../../../assets/markers/location-selected.png'),
 };
 
+const FALLBACK_NORMAL_MARKER = NORMAL_MARKERS.location;
+const FALLBACK_SELECTED_MARKER = SELECTED_MARKERS.location;
+
+export const AROUND_ME_MARKER_ASSET_MODULES = [
+  ...new Set([...Object.values(NORMAL_MARKERS), ...Object.values(SELECTED_MARKERS)]),
+];
+
+let markerPreload: Promise<void> | undefined;
+
+export const preloadAroundMeMarkerAssets = (): Promise<void> => {
+  markerPreload ??= Asset.loadAsync(AROUND_ME_MARKER_ASSET_MODULES)
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      markerPreload = undefined;
+      throw error;
+    });
+  return markerPreload;
+};
+
 export const getAroundMeMarkerImage = (
   icon: CandidateMapIcon,
   selected: boolean,
-): number => selected ? SELECTED_MARKERS[icon] : NORMAL_MARKERS[icon];
+): number => selected
+  ? SELECTED_MARKERS[icon] ?? FALLBACK_SELECTED_MARKER
+  : NORMAL_MARKERS[icon] ?? FALLBACK_NORMAL_MARKER;

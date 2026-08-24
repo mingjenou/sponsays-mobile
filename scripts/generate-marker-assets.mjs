@@ -39,31 +39,30 @@ const createCanvas = (scale) => {
   return png;
 };
 
-const pixel = (png, scale, x, y, color) => {
-  const startX = Math.round(x * scale), startY = Math.round(y * scale);
-  for (let dy = 0; dy < scale; dy += 1) for (let dx = 0; dx < scale; dx += 1) {
-    const px = startX + dx, py = startY + dy;
-    if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue;
-    const index = (py * png.width + px) * 4;
-    png.data[index] = color[0]; png.data[index + 1] = color[1];
-    png.data[index + 2] = color[2]; png.data[index + 3] = color[3];
-  }
+const pixel = (png, x, y, color) => {
+  if (x < 0 || y < 0 || x >= png.width || y >= png.height) return;
+  const index = (y * png.width + x) * 4;
+  png.data[index] = color[0]; png.data[index + 1] = color[1];
+  png.data[index + 2] = color[2]; png.data[index + 3] = color[3];
 };
 
 const circle = (png, scale, cx, cy, radius, color) => {
-  for (let y = Math.floor(cy - radius); y <= Math.ceil(cy + radius); y += 1) {
-    for (let x = Math.floor(cx - radius); x <= Math.ceil(cx + radius); x += 1) {
-      if ((x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2) pixel(png, scale, x, y, color);
+  const centerX = cx * scale, centerY = cy * scale, scaledRadius = radius * scale;
+  for (let y = Math.floor(centerY - scaledRadius); y <= Math.ceil(centerY + scaledRadius); y += 1) {
+    for (let x = Math.floor(centerX - scaledRadius); x <= Math.ceil(centerX + scaledRadius); x += 1) {
+      if ((x + 0.5 - centerX) ** 2 + (y + 0.5 - centerY) ** 2 <= scaledRadius ** 2) pixel(png, x, y, color);
     }
   }
 };
 
 const rect = (png, scale, x, y, width, height, color) => {
-  for (let py = y; py < y + height; py += 1) for (let px = x; px < x + width; px += 1) pixel(png, scale, px, py, color);
+  const left = Math.round(x * scale), top = Math.round(y * scale);
+  const right = Math.round((x + width) * scale), bottom = Math.round((y + height) * scale);
+  for (let py = top; py < bottom; py += 1) for (let px = left; px < right; px += 1) pixel(png, px, py, color);
 };
 
 const line = (png, scale, x1, y1, x2, y2, thickness, color) => {
-  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) * scale;
   for (let index = 0; index <= steps; index += 1) {
     const ratio = steps ? index / steps : 0;
     circle(png, scale, x1 + (x2 - x1) * ratio, y1 + (y2 - y1) * ratio, thickness / 2, color);

@@ -1,5 +1,25 @@
 import { isEventCandidate, type DiscoveryCandidate, type PlaceCandidate } from '@/src/types/place';
 
+export const TRANSPORT_INFRASTRUCTURE_PLACE_TYPES = new Set([
+  'airport',
+  'international_airport',
+  'regional_airport',
+  'airstrip',
+  'bus_station',
+  'train_station',
+  'transit_station',
+  'transit_depot',
+  'subway_station',
+  'light_rail_station',
+  'taxi_stand',
+  'ferry_terminal',
+  'parking',
+  'parking_garage',
+  'parking_lot',
+  'park_and_ride',
+  'rest_stop',
+]);
+
 export const NON_EXPERIENTIAL_PLACE_TYPES = new Set([
   'supermarket',
   'grocery_store',
@@ -39,6 +59,7 @@ export const NON_EXPERIENTIAL_PLACE_TYPES = new Set([
   'hospital',
   'veterinary_care',
   'funeral_home',
+  ...TRANSPORT_INFRASTRUCTURE_PLACE_TYPES,
 ]);
 
 const normalizeType = (value: string): string => value
@@ -58,6 +79,11 @@ export const isNonExperientialPlace = (
   candidate: Pick<PlaceCandidate, 'primaryType' | 'types'>,
 ): boolean => [...getVerifiedProviderPlaceTypes(candidate)]
   .some((type) => NON_EXPERIENTIAL_PLACE_TYPES.has(type));
+
+export const isTransportInfrastructure = (
+  candidate: Pick<PlaceCandidate, 'primaryType' | 'types'>,
+): boolean => [...getVerifiedProviderPlaceTypes(candidate)]
+  .some((type) => TRANSPORT_INFRASTRUCTURE_PLACE_TYPES.has(type));
 
 export const isExplorationSuitable = (
   candidate: DiscoveryCandidate,

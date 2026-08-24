@@ -12,15 +12,18 @@ import {
 import {
   isExplorationSuitable,
   isNonExperientialPlace,
+  isTransportInfrastructure,
 } from '../src/features/discovery/explorationSuitability';
 import {
   getPlaceOpeningStatusAt,
   isPlaceOpenAt,
+  isTwentyFourHourPlace,
 } from '../src/features/discovery/placeAvailability';
 import { resolveZonedDateTime } from '../src/features/discovery/zonedWhen';
 import { getCandidateAction } from '../src/features/recommendations/candidateAction';
 import { getCandidateDescription } from '../src/features/recommendations/candidateDescription';
 import { applyHardFilters } from '../src/features/recommendations/engine/filters';
+import { makeRecommendation } from '../src/features/recommendations/engine';
 import type { RecommendationContext } from '../src/features/recommendations/engine/types';
 import type {
   EventCandidate,
@@ -109,6 +112,53 @@ test('overnight, multiple-period, 24-hour, and closed-day schedules resolve in l
   assert.equal(isPlaceOpenAt(place('Closed Tuesday', { regularOpeningPeriods: tuesdayHours(17) }), resolveZonedDateTime('2030-08-21', '12:00', melbourneTimeZone), melbourneTimeZone), false);
 });
 
+test("24-hour bakery remains eligible NOW and throughout FUTURE without name inference", () => {
+  const bakery = place('All-hours fixture', {
+    primaryType: 'bakery',
+    types: ['bakery', 'food_store'],
+    category: 'Bakery',
+    isOpen: true,
+    regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
+  });
+  const atTwo = resolveZonedDateTime('2030-08-20', '02:00', melbourneTimeZone);
+  const atEleven = resolveZonedDateTime('2030-08-20', '23:00', melbourneTimeZone);
+  const atEightContext = futureContext();
+  const atTwoContext = { ...futureContext(), requestedDateTime: atTwo };
+  const atElevenContext = { ...futureContext(), requestedDateTime: atEleven };
+  const nowContext = {
+    ...futureContext(),
+    requestedDateTime: requestedAtEight,
+    timeMode: 'NOW' as const,
+    requireOpenNow: true,
+  };
+
+  assert.equal(isTwentyFourHourPlace(bakery, atTwo, melbourneTimeZone), true);
+  assert.equal(getPlaceOpeningStatusAt(bakery, atTwo, melbourneTimeZone), 'OPEN');
+  assert.equal(getPlaceOpeningStatusAt(bakery, requestedAtEight, melbourneTimeZone), 'OPEN');
+  assert.equal(getPlaceOpeningStatusAt(bakery, atEleven, melbourneTimeZone), 'OPEN');
+  assert.deepEqual(applyHardFilters([bakery], nowContext), [bakery]);
+  assert.deepEqual(applyHardFilters([bakery], atTwoContext), [bakery]);
+  assert.deepEqual(applyHardFilters([bakery], atElevenContext), [bakery]);
+  assert.equal(makeRecommendation([bakery], atEightContext, () => 0)?.place.id, bakery.id);
+});
+
+test('equivalent all-week periods are recognized without treating ordinary all-day hours as 24/7', () => {
+  const weekly = place('Weekly continuous', {
+    regularOpeningPeriods: Array.from({ length: 7 }, (_, day) => ({
+      open: { day, hour: 0, minute: 0 },
+      close: { day: (day + 1) % 7, hour: 0, minute: 0 },
+    })),
+  });
+  const oneDay = place('One all-day opening', {
+    regularOpeningPeriods: [{
+      open: { day: 2, hour: 0, minute: 0 },
+      close: { day: 3, hour: 0, minute: 0 },
+    }],
+  });
+  assert.equal(isTwentyFourHourPlace(weekly, requestedAtEight, melbourneTimeZone), true);
+  assert.equal(isTwentyFourHourPlace(oneDay, requestedAtEight, melbourneTimeZone), false);
+});
+
 test('date-specific current hours override regular hours on a provider special day', () => {
   const specialClosed = place('Special Closure', {
     regularOpeningPeriods: tuesdayHours(23),
@@ -154,6 +204,39 @@ test('Empty Surprise excludes supermarkets but keeps a verified experiential nig
   assert.equal(getCandidateAction(supermarket), 'Explore this place.');
   assert.notEqual(getCandidateAction(supermarket), 'Try a meal here.');
   assert.deepEqual(applyHardFilters([supermarket, nightMarket], futureContext()).map(({ id }) => id), ['Night Market']);
+});
+
+test('24-hour utility status never overrides exploration suitability', () => {
+  const allHours = [{ open: { day: 0, hour: 0, minute: 0 } }];
+  const supermarket = place('Always-open supermarket', {
+    primaryType: 'supermarket', types: ['supermarket', 'grocery_store'],
+    isOpen: true, regularOpeningPeriods: allHours,
+  });
+  const petrolStation = place('Always-open petrol station', {
+    primaryType: 'gas_station', types: ['gas_station'],
+    isOpen: true, regularOpeningPeriods: allHours,
+  });
+  assert.equal(isTwentyFourHourPlace(supermarket, requestedAtEight, melbourneTimeZone), true);
+  assert.equal(isExplorationSuitable(supermarket), false);
+  assert.equal(isExplorationSuitable(petrolStation), false);
+  assert.deepEqual(applyHardFilters([supermarket, petrolStation], futureContext()), []);
+});
+
+test('airport infrastructure is excluded by verified type while an Airport-named attraction remains valid', () => {
+  const airport = place('Melbourne Airport', {
+    primaryType: 'airport', types: ['airport', 'international_airport'],
+    isOpen: true, regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
+  });
+  const viewingAttraction = place('Airport Viewing Attraction', {
+    primaryType: 'tourist_attraction', types: ['tourist_attraction'],
+    isOpen: true, regularOpeningPeriods: tuesdayHours(23),
+  });
+  assert.equal(isTransportInfrastructure(airport), true);
+  assert.equal(isExplorationSuitable(airport), false);
+  assert.equal(getCandidateAction(airport), 'Explore this place.');
+  assert.equal(isTransportInfrastructure(viewingAttraction), false);
+  assert.equal(isExplorationSuitable(viewingAttraction), true);
+  assert.deepEqual(applyHardFilters([airport, viewingAttraction], futureContext()).map(({ id }) => id), [viewingAttraction.id]);
 });
 
 test('Available For contains duration-only values, defaults Flexible, and maps legacy Evening safely', () => {

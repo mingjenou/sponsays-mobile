@@ -1,19 +1,22 @@
 import { getVerifiedCandidateTypes } from '@/src/features/recommendations/candidateAction';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
-export type CandidateMapIcon =
-  | 'restaurant'
-  | 'wine'
-  | 'cafe'
-  | 'color-palette'
-  | 'film'
-  | 'musical-notes'
-  | 'leaf'
-  | 'game-controller'
-  | 'bag-handle'
-  | 'camera'
-  | 'calendar'
-  | 'location';
+export const CANDIDATE_MAP_ICONS = [
+  'restaurant',
+  'wine',
+  'cafe',
+  'color-palette',
+  'film',
+  'musical-notes',
+  'leaf',
+  'game-controller',
+  'bag-handle',
+  'camera',
+  'calendar',
+  'location',
+] as const;
+
+export type CandidateMapIcon = typeof CANDIDATE_MAP_ICONS[number];
 
 export type CandidateMapFamily = 'food_drink' | 'activity' | 'culture' | 'outdoors' | 'event' | 'place';
 

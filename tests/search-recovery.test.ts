@@ -200,6 +200,8 @@ test('diagnostics count closed, open, already-started, and eligible events witho
   assert.equal(diagnostics.futureClosedCount, 1);
   assert.equal(diagnostics.eventBeforeStartExcluded, 1);
   assert.equal(diagnostics.eventEligibleCount, 1);
+  assert.equal(diagnostics.excludedNonExperiential, 0);
+  assert.equal(diagnostics.excludedTransportInfrastructure, 0);
   assert.equal('latitude' in diagnostics, false);
   assert.equal('longitude' in diagnostics, false);
 });

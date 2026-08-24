@@ -86,6 +86,50 @@ const datedPeriodContains = (period: PlaceOpeningHoursPeriod, requested: LocalDa
 const isSpecialDay = (days: readonly PlaceOpeningHoursDate[] | undefined, requested: LocalDateTimeParts): boolean =>
   Boolean(days?.some((day) => dateKey(day) === dateKey(requested)));
 
+const WEEK_MINUTES = 7 * 24 * 60;
+
+const weeklyPeriodsCoverWholeWeek = (periods: readonly PlaceOpeningHoursPeriod[]): boolean => {
+  const covered = new Uint8Array(WEEK_MINUTES);
+  for (const period of periods) {
+    if (!validPoint(period.open)) continue;
+    if (isAlwaysOpen(period)) return true;
+    if (!validPoint(period.close)) continue;
+    const open = weekMinute(period.open);
+    let close = weekMinute(period.close);
+    if (close <= open) close += WEEK_MINUTES;
+    for (let minute = open; minute < close; minute += 1) covered[minute % WEEK_MINUTES] = 1;
+  }
+  return covered.every((minute) => minute === 1);
+};
+
+const periodsCoverRequestedDay = (
+  periods: readonly PlaceOpeningHoursPeriod[],
+  requested: LocalDateTimeParts,
+): boolean => {
+  for (let minute = 0; minute < 24 * 60; minute += 1) {
+    const point = { ...requested, hour: Math.floor(minute / 60), minute: minute % 60 };
+    if (!periods.some((period) => period.open.date || period.close?.date
+      ? datedPeriodContains(period, point)
+      : weeklyPeriodContains(period, point.weekday * 24 * 60 + minute))) return false;
+  }
+  return true;
+};
+
+export const isTwentyFourHourPlace = (
+  candidate: PlaceCandidate,
+  requestedDateTime: string,
+  timeZone: string,
+): boolean => {
+  const requested = localParts(new Date(requestedDateTime), timeZone);
+  if (!requested) return false;
+  if (isSpecialDay(candidate.currentOpeningSpecialDays, requested)) {
+    return Boolean(candidate.currentOpeningPeriods?.length) &&
+      periodsCoverRequestedDay(candidate.currentOpeningPeriods!, requested);
+  }
+  return Boolean(candidate.regularOpeningPeriods?.length) &&
+    weeklyPeriodsCoverWholeWeek(candidate.regularOpeningPeriods!);
+};
+
 export const getPlaceOpeningStatusAt = (
   candidate: PlaceCandidate,
   requestedDateTime: string,

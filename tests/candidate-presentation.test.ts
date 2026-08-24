@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { GOOGLE_PLACES_FIELD_MASK, normalizeGoogleTextSearchResponse } from '../src/features/discovery/googlePlaces';
 import { GOOGLE_NEARBY_FIELD_MASK, normalizeGoogleNearbyResponse } from '../src/features/discovery/nearbyPlaces';
 import { getCandidateMapIcon, getCandidateMapPresentation } from '../src/features/discovery/candidateMapPresentation';
+import { isTwentyFourHourPlace } from '../src/features/discovery/placeAvailability';
 import { getCandidateAction } from '../src/features/recommendations/candidateAction';
 import { getCandidateReadMoreLabel, getCandidateReadMoreUrl } from '../src/features/recommendations/candidateDescription';
 import { getCandidateMapUrl } from '../src/features/places/candidateLocation';
@@ -110,6 +111,20 @@ test('Google normalization retains exact types, display label, and a validated o
   assert.deepEqual(candidate.currentOpeningSpecialDays, [{ year: 2030, month: 8, day: 20 }]);
   assert.equal(getCandidateReadMoreUrl(candidate), 'https://greentable.example/');
   assert.equal(getCandidateReadMoreLabel(candidate), 'Read More');
+});
+
+test('Google normalization preserves a 24-hour period with an omitted close point', () => {
+  const response = normalizeGoogleTextSearchResponse({ places: [{
+    id: 'all-hours-bakery', displayName: { text: 'All-hours fixture' },
+    location: { latitude: -34.92, longitude: 138.6 },
+    primaryType: 'bakery', types: ['bakery'],
+    currentOpeningHours: { openNow: true, periods: [{ open: { day: 0, hour: 0, minute: 0 } }] },
+    regularOpeningHours: { periods: [{ open: { day: 0, hour: 0, minute: 0 } }] },
+  }] }, { latitude: -34.93, longitude: 138.61 });
+  const candidate = response.candidates[0]!;
+  assert.equal(candidate.regularOpeningPeriods?.[0]?.close, undefined);
+  assert.equal(candidate.isOpen, true);
+  assert.equal(isTwentyFourHourPlace(candidate, '2030-08-20T16:30:00.000Z', 'Australia/Adelaide'), true);
 });
 
 test('unsafe or absent business websites hide Read More while map and event actions remain separate', () => {

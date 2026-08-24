@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   AROUND_ME_MARKER_ANCHOR,
+  createAroundMeOpportunityDiagnostics,
   findReusableViewport,
   getAroundMeMarkerAnchor,
   getAroundMeMarkerZIndex,
@@ -14,6 +16,7 @@ import {
   toNearbyViewportRequest,
   type MapViewport,
 } from '../src/features/discovery/aroundMeViewport';
+import { CANDIDATE_MAP_ICONS } from '../src/features/discovery/candidateMapPresentation';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '../src/features/discovery/aroundMeMapStyle';
 import { dedupeDiscoveryCandidates } from '../src/features/discovery/deduplication';
 import { getAroundMeProviderMode } from '../src/features/discovery/nearbyPlaces';
@@ -123,6 +126,78 @@ test('iOS markers use native static images without React child snapshots or trac
   assert.doesNotMatch(screen, /<Marker[^/]*>\s*<View/);
   assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) => setSelectedIdentity\(nextIdentity\)/);
   assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);
+});
+
+test('every marker icon has matching normal, selected, 2x, and 3x bundled assets', async () => {
+  for (const icon of CANDIDATE_MAP_ICONS) {
+    for (const selected of ['', '-selected']) {
+      const normalPath = resolve(directory, `../assets/markers/${icon}${selected}.png`);
+      const doublePath = resolve(directory, `../assets/markers/${icon}${selected}@2x.png`);
+      const triplePath = resolve(directory, `../assets/markers/${icon}${selected}@3x.png`);
+      assert.equal(existsSync(normalPath), true, normalPath);
+      assert.equal(existsSync(doublePath), true, doublePath);
+      assert.equal(existsSync(triplePath), true, triplePath);
+      const [normal, double, triple] = await Promise.all([
+        readFile(normalPath), readFile(doublePath), readFile(triplePath),
+      ]);
+      assert.deepEqual([normal.readUInt32BE(16), normal.readUInt32BE(20)], [64, 64]);
+      assert.deepEqual([double.readUInt32BE(16), double.readUInt32BE(20)], [128, 128]);
+      assert.deepEqual([triple.readUInt32BE(16), triple.readUInt32BE(20)], [192, 192]);
+    }
+  }
+});
+
+test('marker assets preload before native markers render and fallback is always bundled', async () => {
+  const [screen, assets, generator] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
+    readFile(resolve(directory, '../scripts/generate-marker-assets.mjs'), 'utf8'),
+  ]);
+  assert.match(assets, /Asset\.loadAsync\(AROUND_ME_MARKER_ASSET_MODULES\)/);
+  assert.match(assets, /FALLBACK_NORMAL_MARKER/);
+  assert.match(assets, /FALLBACK_SELECTED_MARKER/);
+  assert.match(screen, /preloadAroundMeMarkerAssets\(\)/);
+  assert.match(screen, /markerAssetsReady \? candidates\.map/);
+  assert.match(screen, /markerAssetsReadyRef\.current = true/);
+  assert.doesNotMatch(generator, /for \(let dy = 0; dy < scale/);
+  assert.match(generator, /scaledRadius = radius \* scale/);
+});
+
+test('24-hour experiences survive Around Me while airports and utilities never become pins', () => {
+  const allHours = [{ open: { day: 0, hour: 0, minute: 0 } }];
+  const bakery = {
+    ...place, id: 'bakery', providerId: 'bakery', name: 'Late Bakery',
+    primaryType: 'bakery', types: ['bakery'], regularOpeningPeriods: allHours,
+  };
+  const airport = {
+    ...place, id: 'airport', providerId: 'airport', name: 'Airport',
+    primaryType: 'airport', types: ['airport'], regularOpeningPeriods: allHours,
+  };
+  const supermarket = {
+    ...place, id: 'supermarket', providerId: 'supermarket', name: 'Supermarket',
+    primaryType: 'supermarket', types: ['supermarket'], regularOpeningPeriods: allHours,
+  };
+  const now = new Date('2030-08-20T10:00:00.000Z');
+  assert.deepEqual(mergeAroundMeCandidates([], [bakery, airport, supermarket], now), [bakery]);
+  assert.deepEqual(createAroundMeOpportunityDiagnostics(
+    [bakery, airport, supermarket], now, 'Australia/Adelaide', true,
+  ), {
+    rawCandidateCount: 3,
+    excludedNonExperiential: 2,
+    excludedTransportInfrastructure: 1,
+    twentyFourHourEligibleCount: 1,
+    markerAssetsReady: true,
+    markerCandidateCount: 1,
+  });
+});
+
+test('cached candidates remain independent from marker preload readiness', () => {
+  const now = new Date('2030-08-20T10:00:00.000Z');
+  const before = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', false);
+  const after = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', true);
+  assert.equal(before.rawCandidateCount, 1);
+  assert.equal(before.markerCandidateCount, 0);
+  assert.equal(after.markerCandidateCount, 1);
 });
 
 test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {

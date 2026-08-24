@@ -1,7 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate, type PlaceCandidate } from '@/src/types/place';
 import { assessEventAvailability } from './eventAvailability';
-import { isExplorationSuitable } from './explorationSuitability';
-import { getPlaceOpeningStatusAt } from './placeAvailability';
+import { isExplorationSuitable, isTransportInfrastructure } from './explorationSuitability';
+import { getPlaceOpeningStatusAt, isTwentyFourHourPlace } from './placeAvailability';
 import type { DiscoveryTimeMode } from './types';
 
 export type DiscoveryZeroReason =
@@ -22,6 +22,9 @@ export interface DiscoveryEligibilityDiagnostics {
   eventBeforeStartExcluded: number;
   eventEligibleCount: number;
   nonExperientialCount: number;
+  excludedNonExperiential: number;
+  excludedTransportInfrastructure: number;
+  twentyFourHourEligibleCount: number;
   providerDataIncomplete: boolean;
   providerIssueCode?: 'PROVIDER_DATA_INCOMPLETE';
   zeroReason?: DiscoveryZeroReason;
@@ -72,9 +75,14 @@ export const createDiscoveryEligibilityDiagnostics = ({
   let eventBeforeStartExcluded = 0;
   let eventEligibleCount = 0;
   let nonExperientialCount = 0;
+  let excludedTransportInfrastructure = 0;
+  let twentyFourHourEligibleCount = 0;
 
   for (const candidate of candidates) {
     if (!isExplorationSuitable(candidate, query)) nonExperientialCount += 1;
+    if (!isEventCandidate(candidate) && isTransportInfrastructure(candidate)) {
+      excludedTransportInfrastructure += 1;
+    }
     if (isEventCandidate(candidate)) {
       const assessment = assessEventAvailability(
         candidate,
@@ -87,8 +95,20 @@ export const createDiscoveryEligibilityDiagnostics = ({
       if (assessment.exclusionReason === 'ALREADY_STARTED') eventBeforeStartExcluded += 1;
       continue;
     }
-    if (timeMode !== 'FUTURE') continue;
+    if (timeMode !== 'FUTURE') {
+      if (
+        candidate.isOpen === true &&
+        isExplorationSuitable(candidate, query) &&
+        isTwentyFourHourPlace(candidate, requestedDateTime, timeZone)
+      ) twentyFourHourEligibleCount += 1;
+      continue;
+    }
     const status = getPlaceOpeningStatusAt(candidate, requestedDateTime, timeZone);
+    if (
+      status === 'OPEN' &&
+      isExplorationSuitable(candidate, query) &&
+      isTwentyFourHourPlace(candidate, requestedDateTime, timeZone)
+    ) twentyFourHourEligibleCount += 1;
     if (status === 'OPEN') futureOpenEligibleCount += 1;
     else if (status === 'CLOSED') futureClosedCount += 1;
     else futureUnknownHoursCount += 1;
@@ -125,6 +145,9 @@ export const createDiscoveryEligibilityDiagnostics = ({
     eventBeforeStartExcluded,
     eventEligibleCount,
     nonExperientialCount,
+    excludedNonExperiential: nonExperientialCount,
+    excludedTransportInfrastructure,
+    twentyFourHourEligibleCount,
     providerDataIncomplete,
     ...(providerDataIncomplete ? { providerIssueCode: 'PROVIDER_DATA_INCOMPLETE' as const } : {}),
     ...(zeroReason ? { zeroReason } : {}),
