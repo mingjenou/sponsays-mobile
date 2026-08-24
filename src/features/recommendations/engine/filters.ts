@@ -1,5 +1,5 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
-import { eventOverlapsAvailability } from '@/src/features/discovery/ticketmaster';
+import { eventOverlapsAvailability } from '@/src/features/discovery/eventAvailability';
 import { isPlaceOpenAt } from '@/src/features/discovery/placeAvailability';
 import { isExplorationSuitable } from '@/src/features/discovery/explorationSuitability';
 import {
@@ -25,6 +25,7 @@ export const applyHardFilters = (
           context.requestedDateTime,
           context.availableMinutes ?? 360,
           context.timeMode === 'NOW' ? new Date(context.requestedDateTime) : new Date(),
+          context.timeMode ?? 'FUTURE',
         )
       : context.availableMinutes === undefined ||
         place.estimatedDurationMinutes === undefined ||

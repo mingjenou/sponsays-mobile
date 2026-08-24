@@ -276,7 +276,7 @@ test('Around Me keeps viewport-local radius while Do uses the wider configured u
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
   ]);
-  assert.match(doScreen, /getDoSearchRadiusMeters\(query\)/);
+  assert.match(doScreen, /getDoProviderSearchRadiusMeters\(query, activeFilters\.timeMode\)/);
   assert.match(aroundScreen, /toNearbyViewportRequest\(viewport\)/);
   assert.doesNotMatch(aroundScreen, /getDoSearchRadiusMeters/);
 });

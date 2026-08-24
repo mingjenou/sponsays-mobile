@@ -46,6 +46,7 @@ import {
   resolveDiscoverySearchContext,
 } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
+import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
 import { ADELAIDE_FALLBACK_LOCATION, getDiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryContextCacheKey } from '@/src/features/discovery/cacheKey';
 import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
@@ -65,7 +66,8 @@ import {
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
 import { createRecommendationContext } from '@/src/features/recommendations/recommendationContext';
-import { getDoSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
+import { getDoProviderSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
+import { applyHardFilters } from '@/src/features/recommendations/engine/filters';
 import {
   createRecommendationHistoryEntry,
   type RecommendationHistoryEntry,
@@ -190,10 +192,10 @@ export default function DoScreen() {
       authGeneration.current !== decisionGeneration ||
       activeAuthIdentity.current !== decisionAuthIdentity;
     const discoveryNow = new Date();
-    const searchRadiusKm = getDoSearchRadiusMeters(query) / 1_000;
     let activeFilters = candidatePool.current
       ? filters
       : materializeDiscoveryTime(filters, discoveryNow);
+    const searchRadiusKm = getDoProviderSearchRadiusMeters(query, activeFilters.timeMode) / 1_000;
     const expectedContext = discoveryContext.current
       ? rebaseDoDiscoveryContext(discoveryContext.current, query, activeFilters)
       : undefined;
@@ -222,6 +224,7 @@ export default function DoScreen() {
     if (activeFilters !== filters) setFilters(activeFilters);
     let activeDiscoveryContext = discoveryContext.current;
     let semanticGrounding = googleMapsIntelligenceProvider.semantic.status;
+    let placeProviderHealth: 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'MISCONFIGURED' = providerHealth.current;
     const recordDiscoveryTrace = (
       rawCandidates: readonly DiscoveryCandidate[],
       eligibleCount: number,
@@ -261,6 +264,7 @@ export default function DoScreen() {
     if (decisionTimer.current) clearTimeout(decisionTimer.current);
 
     let candidates = candidatePool.current;
+    let diagnosticCandidates: readonly DiscoveryCandidate[] = candidates ?? [];
     if (!candidates) {
       lastDiscoveryTrace.current = undefined;
       const providerMode = getDiscoveryProviderMode(decisionAuthIdentity);
@@ -354,6 +358,7 @@ export default function DoScreen() {
         const [places, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
         semanticGrounding = places.semanticGrounding;
+        placeProviderHealth = places.health;
         const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
         providerHealth.current = requestedProviderResults.every((result) => result.health === 'HEALTHY')
           ? 'HEALTHY'
@@ -361,6 +366,7 @@ export default function DoScreen() {
             ? 'UNAVAILABLE'
             : 'DEGRADED';
         const rawCandidates = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
+        diagnosticCandidates = rawCandidates;
         const eligibleCandidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(rawCandidates, discoveryNow)
           : rawCandidates;
@@ -369,7 +375,9 @@ export default function DoScreen() {
           candidates = eligibleCandidates;
           setProviderMessage(eligibleCandidates.length > 0
             ? ('message' in location ? location.message : undefined)
-            : 'No open places or current events fit right now.');
+            : activeFilters.timeMode === 'NOW'
+              ? 'No open places or current events fit right now.'
+              : undefined);
         } else if (activeFilters.location.mode === 'destination') {
           candidates = [];
           const destinationName = location.label.split(',')[0] ?? location.label;
@@ -436,6 +444,7 @@ export default function DoScreen() {
         candidates = activeFilters.timeMode === 'NOW'
           ? filterWhatsOnNowCandidates(ADELAIDE_PLACES, discoveryNow)
           : ADELAIDE_PLACES;
+        diagnosticCandidates = ADELAIDE_PLACES;
         recordDiscoveryTrace(ADELAIDE_PLACES, candidates.length, 'HEALTHY');
         setLocationLabel('Adelaide · Demo');
         providerHealth.current = 'HEALTHY';
@@ -471,6 +480,26 @@ export default function DoScreen() {
       setStatus('provider-error');
       return;
     }
+    const hardEligibleCount = applyHardFilters(candidates ?? [], recommendationContext).length;
+    const eligibilityDiagnostics = createDiscoveryEligibilityDiagnostics({
+      candidates: diagnosticCandidates,
+      timeMode: activeFilters.timeMode,
+      requestedDateTime: activeDiscoveryContext.requestedDateTime,
+      timeZone: activeDiscoveryContext.timeZone,
+      availabilityMinutes: recommendationContext.availableMinutes ?? 360,
+      query,
+      providerHealth: providerHealth.current,
+      placeProviderHealth,
+      eligibleCount: hardEligibleCount,
+      now: discoveryNow,
+    });
+    lastDiscoveryTrace.current = {
+      ...lastDiscoveryTrace.current,
+      ...eligibilityDiagnostics,
+      eligibleCount: hardEligibleCount,
+    };
+    if (__DEV__) console.info(`[SponSays discovery eligibility] ${JSON.stringify(lastDiscoveryTrace.current)}`);
+    const providerContractRecovery = hardEligibleCount === 0 && eligibilityDiagnostics.providerDataIncomplete;
     let session = persistenceSession.current;
     if (user && !session) {
       session = { id: createPersistenceId(), writable: true };
@@ -494,9 +523,12 @@ export default function DoScreen() {
       const activeCandidates = candidates ?? [];
       const next = makeRecommendation(activeCandidates, recommendationContext);
       setRecommendation(next);
+      if (!next && providerContractRecovery) {
+        setProviderMessage("We couldn't verify opening hours for this search. Try again shortly.");
+      }
       setStatus(next
         ? 'result'
-        : (candidates?.length ?? 0) === 0 && providerHealth.current !== 'HEALTHY'
+        : providerContractRecovery || ((candidates?.length ?? 0) === 0 && providerHealth.current !== 'HEALTHY')
           ? 'provider-error'
           : 'empty');
       if (next) {
@@ -630,7 +662,7 @@ export default function DoScreen() {
           </Pressable>
         </View>
 
-        {providerMessage ? (
+        {providerMessage && status !== 'provider-error' ? (
           <Text accessibilityLiveRegion="polite" style={styles.providerMessage}>{providerMessage}</Text>
         ) : null}
 
@@ -669,7 +701,7 @@ export default function DoScreen() {
               {status === 'limit'
                 ? 'We’re clearly missing it. Change one thing and I’ll make another call.'
                 : status === 'provider-error'
-                  ? 'Try again in a moment or adjust the location.'
+                  ? providerMessage ?? 'Try again in a moment or adjust the location.'
                   : 'Try a broader idea or relax one filter and I’ll make another call.'}
             </Text>
             <PrimaryButton label="ADJUST SEARCH" onPress={resetSession} />

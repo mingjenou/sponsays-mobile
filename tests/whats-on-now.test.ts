@@ -109,11 +109,11 @@ test('NOW places require confirmed open status and a usable duration', () => {
 });
 
 test('NOW events include current and soon opportunities but exclude stale or late schedules', () => {
-  const current = event('current', '2030-08-20T07:30:00.000Z', '2030-08-20T10:30:00.000Z');
+  const current = { ...event('current', '2030-08-20T07:30:00.000Z', '2030-08-20T10:30:00.000Z'), attendanceMode: 'CONTINUOUS' as const };
   const soon = event('soon', '2030-08-20T09:15:00.000Z', '2030-08-20T11:00:00.000Z');
   const tomorrow = event('tomorrow', '2030-08-21T09:00:00.000Z', '2030-08-21T11:00:00.000Z');
   const ended = event('ended', '2030-08-20T05:00:00.000Z', '2030-08-20T08:00:00.000Z');
-  const nearlyFinished = event('nearly-finished', '2030-08-20T07:00:00.000Z', '2030-08-20T08:45:00.000Z');
+  const nearlyFinished = { ...event('nearly-finished', '2030-08-20T07:00:00.000Z', '2030-08-20T08:45:00.000Z'), attendanceMode: 'CONTINUOUS' as const };
   assert.equal(assessWhatsOnNowCandidate(current, now).state, 'CURRENT_EVENT');
   assert.equal(assessWhatsOnNowCandidate(soon, now).state, 'STARTING_SOON');
   assert.equal(assessWhatsOnNowCandidate(tomorrow, now).exclusionReason, 'TOO_LATE');
@@ -154,7 +154,7 @@ test('Do and Around Me share the same NOW eligibility decision', () => {
     place('open', true),
     place('closed', false),
     place('unknown'),
-    event('current', '2030-08-20T08:00:00.000Z', '2030-08-20T10:00:00.000Z'),
+    { ...event('current', '2030-08-20T08:00:00.000Z', '2030-08-20T10:00:00.000Z'), attendanceMode: 'CONTINUOUS' as const },
     event('soon', '2030-08-20T09:15:00.000Z', '2030-08-20T11:00:00.000Z'),
     event('expired', '2030-08-20T06:00:00.000Z', '2030-08-20T08:00:00.000Z'),
     event('outside-horizon', '2030-08-20T12:00:00.000Z', '2030-08-20T14:00:00.000Z'),
@@ -228,7 +228,7 @@ test('development trace exposes NOW window counts and analytics modes', () => {
   const candidates = [
     place('open', true),
     place('closed', false),
-    event('current', '2030-08-20T08:00:00.000Z', '2030-08-20T10:00:00.000Z'),
+    { ...event('current', '2030-08-20T08:00:00.000Z', '2030-08-20T10:00:00.000Z'), attendanceMode: 'CONTINUOUS' as const },
     event('soon', '2030-08-20T09:15:00.000Z', '2030-08-20T11:00:00.000Z'),
     event('late', '2030-08-20T12:00:00.000Z', '2030-08-20T14:00:00.000Z'),
   ];
@@ -247,6 +247,7 @@ test('development trace exposes NOW window counts and analytics modes', () => {
     excludedUnknownOpen: 0,
     excludedExpired: 0,
     excludedNearlyFinished: 0,
+    excludedAlreadyStarted: 0,
     excludedTooLate: 1,
     excludedInvalidSchedule: 0,
     eligibleCount: 3,

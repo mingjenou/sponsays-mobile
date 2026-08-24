@@ -1,4 +1,5 @@
 import { SPONTANEOUS_CONFIG } from './engine/weights';
+import type { DiscoveryTimeMode } from '@/src/features/discovery/types';
 
 export type DistanceBand = 'NEAR' | 'LOCAL' | 'FURTHER' | 'ADVENTURE' | 'UNKNOWN';
 
@@ -13,6 +14,17 @@ export const getDoSearchRadiusMeters = (query: string): number => {
   if (PRACTICAL_INTENT.test(normalized)) return SPONTANEOUS_CONFIG.extendedSearchRadiusMeters;
   return SPONTANEOUS_CONFIG.typedIntentSearchRadiusMeters;
 };
+
+/**
+ * Future availability removes unknown/closed venues aggressively. Search the
+ * existing bounded spontaneous radius up front instead of adding retry calls.
+ */
+export const getDoProviderSearchRadiusMeters = (
+  query: string,
+  timeMode: DiscoveryTimeMode,
+): number => timeMode === 'FUTURE'
+  ? Math.max(getDoSearchRadiusMeters(query), SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters)
+  : getDoSearchRadiusMeters(query);
 
 export const getDistanceScoreWeight = (query: string): number => {
   const normalized = query.trim().toLowerCase();

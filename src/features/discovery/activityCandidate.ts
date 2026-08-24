@@ -1,4 +1,4 @@
-import type { DiscoveryCandidate, DiscoveryCandidateKind } from '@/src/types/place';
+import type { DiscoveryCandidate, DiscoveryCandidateKind, EventAttendanceMode } from '@/src/types/place';
 import type {
   DiscoverySourceClass,
   LegalUsageStatus,
@@ -95,6 +95,7 @@ export interface ActivityCandidate {
   readonly timeZone?: string;
   readonly startsAt?: string;
   readonly endsAt?: string;
+  readonly attendanceMode?: EventAttendanceMode;
   readonly recurrence?: string;
   readonly openNow?: boolean;
   readonly nextCloseAt?: string;
@@ -215,6 +216,7 @@ export const normalizeDiscoveryCandidate = (
     ...(candidate.kind === 'EVENT' && candidate.timeZone ? { timeZone: candidate.timeZone } : {}),
     ...(candidate.kind === 'EVENT' ? { startsAt: candidate.startsAt } : {}),
     ...(candidate.kind === 'EVENT' && candidate.endsAt ? { endsAt: candidate.endsAt } : {}),
+    ...(candidate.kind === 'EVENT' && candidate.attendanceMode ? { attendanceMode: candidate.attendanceMode } : {}),
     ...(candidate.kind !== 'EVENT' && candidate.isOpen !== undefined ? { openNow: candidate.isOpen } : {}),
     ...(candidate.kind === 'EVENT' && candidate.priceMin !== undefined ? { priceMin: candidate.priceMin } : {}),
     ...(candidate.kind === 'EVENT' && candidate.priceMax !== undefined ? { priceMax: candidate.priceMax } : {}),

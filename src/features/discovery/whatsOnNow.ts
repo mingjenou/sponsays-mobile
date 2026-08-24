@@ -1,6 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate } from '../../types/place.ts';
 import type { DiscoveryFilters, DiscoveryTimeMode } from './types.ts';
 import { getNearestFutureSelection } from './zonedWhen.ts';
+import { isJoinableAttendanceMode } from './eventAvailability.ts';
 
 export interface WhatsOnNowControls {
   nowWindowMinutes: number;
@@ -23,6 +24,7 @@ export type WhatsOnNowExclusionReason =
   | 'CANCELLED'
   | 'EXPIRED'
   | 'NEARLY_FINISHED'
+  | 'ALREADY_STARTED'
   | 'TOO_LATE'
   | 'INVALID_SCHEDULE';
 
@@ -47,6 +49,7 @@ export interface WhatsOnNowTrace {
   excludedUnknownOpen: number;
   excludedExpired: number;
   excludedNearlyFinished: number;
+  excludedAlreadyStarted: number;
   excludedTooLate: number;
   excludedInvalidSchedule: number;
   eligibleCount: number;
@@ -136,6 +139,9 @@ export const assessWhatsOnNowCandidate = (
     return { eligible: false, exclusionReason: 'EXPIRED' };
   }
   if (startsAt <= nowMs) {
+    if (!isJoinableAttendanceMode(candidate.attendanceMode) && startsAt < nowMs) {
+      return { eligible: false, exclusionReason: 'ALREADY_STARTED' };
+    }
     if (endsAt === undefined) {
       return { eligible: false, exclusionReason: 'INVALID_SCHEDULE' };
     }
@@ -185,6 +191,7 @@ export const createWhatsOnNowTrace = (
     excludedUnknownOpen: countReason('UNKNOWN_OPEN_STATUS'),
     excludedExpired: countReason('EXPIRED'),
     excludedNearlyFinished: countReason('NEARLY_FINISHED'),
+    excludedAlreadyStarted: countReason('ALREADY_STARTED'),
     excludedTooLate: countReason('TOO_LATE'),
     excludedInvalidSchedule: countReason('INVALID_SCHEDULE'),
     eligibleCount: assessments.filter((assessment) => assessment.eligible).length,

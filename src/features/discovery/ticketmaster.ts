@@ -3,6 +3,8 @@ import { distanceInKm, MAX_CANDIDATES, MAX_QUERY_LENGTH, MAX_RADIUS_METERS, MIN_
 import type { DiscoveryTimeMode } from './types.ts';
 import { DEFAULT_WHATS_ON_NOW_CONTROLS } from './whatsOnNow.ts';
 
+export { eventOverlapsAvailability } from './eventAvailability.ts';
+
 export const TICKETMASTER_DISCOVERY_URL = 'https://app.ticketmaster.com/discovery/v2/events.json';
 export const MIN_AVAILABILITY_MINUTES = 60;
 export const MAX_AVAILABILITY_MINUTES = 4_320;
@@ -166,21 +168,6 @@ const collectClassification = (event: Record<string, unknown>): TicketmasterClas
   return { ...(segment ? { segment } : {}), ...(genre ? { genre } : {}), ...(subGenre ? { subGenre } : {}), tags };
 };
 
-export const eventOverlapsAvailability = (
-  event: Pick<EventCandidate, 'startsAt' | 'endsAt' | 'eventStatus'>,
-  requestedDateTime: string,
-  availabilityMinutes: number,
-  now: Date = new Date(),
-): boolean => {
-  const starts = Date.parse(event.startsAt);
-  const ends = event.endsAt ? Date.parse(event.endsAt) : starts;
-  const windowStart = Date.parse(requestedDateTime);
-  const windowEnd = windowStart + availabilityMinutes * 60_000;
-  return Number.isFinite(starts) && Number.isFinite(ends) &&
-    !/cancel/i.test(event.eventStatus ?? '') && ends >= now.getTime() &&
-    starts <= windowEnd && ends >= windowStart;
-};
-
 export const normalizeTicketmasterResponse = (
   payload: unknown,
   request: EventProviderRequest,
@@ -228,7 +215,7 @@ export const normalizeTicketmasterResponse = (
       latitude, longitude, distanceKm: distanceInKm(request.latitude, request.longitude, latitude, longitude),
       category: classification.subGenre ?? classification.genre ?? classification.segment ?? 'Event',
       tags: [...new Set(['event', 'entertainment', ...classification.tags])],
-      startsAt, timeZone, opportunityScarcity: endsAt && Date.parse(endsAt) - Date.parse(startsAt) > 12 * 60 * 60_000 ? 0.65 : 0.9,
+      startsAt, timeZone, attendanceMode: 'FIXED_START', opportunityScarcity: endsAt && Date.parse(endsAt) - Date.parse(startsAt) > 12 * 60 * 60_000 ? 0.65 : 0.9,
       verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
       ...(endsAt ? { endsAt } : {}), ...(status ? { eventStatus: status } : {}),
       ...(venueName ? { venueName } : {}), ...(address || city ? { address: [address, city].filter(Boolean).join(', ') } : {}),

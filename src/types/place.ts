@@ -1,5 +1,6 @@
 export type DiscoveryCandidateKind = 'PLACE' | 'EVENT' | 'ACTIVITY';
 export type CandidateSourceType = 'place' | 'ticketing' | 'official_site' | 'event_feed' | 'activity' | 'demo';
+export type EventAttendanceMode = 'FIXED_START' | 'CONTINUOUS' | 'DROP_IN' | 'UNKNOWN';
 
 export interface PlaceOpeningHoursDate {
   year: number;
@@ -82,6 +83,7 @@ export interface EventCandidate extends CandidateBase {
   endsAt?: string;
   timeZone?: string;
   eventStatus?: string;
+  attendanceMode?: EventAttendanceMode;
   venueName?: string;
   eventSegment?: string;
   eventGenre?: string;
