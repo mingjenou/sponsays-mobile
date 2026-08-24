@@ -141,12 +141,48 @@ export const interleaveNearbyCandidateGroups = (
   return interleaved;
 };
 
+export type NearbyBalanceGroup =
+  | 'restaurant'
+  | 'dessert_bakery'
+  | 'cafe'
+  | 'drink'
+  | 'entertainment'
+  | 'culture'
+  | 'outdoors'
+  | 'attraction'
+  | 'other';
+
+export const getNearbyBalanceGroup = (candidate: PlaceCandidate): NearbyBalanceGroup => {
+  const types = new Set([candidate.primaryType, ...(candidate.types ?? [])].filter(Boolean));
+  if ([...types].some((type) => type === 'restaurant' || type?.endsWith('_restaurant'))) return 'restaurant';
+  if (['bakery', 'dessert_shop', 'ice_cream_shop', 'candy_store'].some((type) => types.has(type))) return 'dessert_bakery';
+  if (['cafe', 'coffee_shop'].some((type) => types.has(type))) return 'cafe';
+  if (['bar', 'pub', 'night_club', 'cocktail_bar', 'brewpub'].some((type) => types.has(type))) return 'drink';
+  if (['movie_theater', 'performing_arts_theater', 'amusement_center'].some((type) => types.has(type))) return 'entertainment';
+  if (['museum', 'art_gallery'].some((type) => types.has(type))) return 'culture';
+  if (['park', 'hiking_area', 'national_park', 'botanical_garden', 'beach'].some((type) => types.has(type))) return 'outdoors';
+  if (types.has('tourist_attraction')) return 'attraction';
+  return 'other';
+};
+
+export const balanceNearbyCandidateTypes = (
+  candidates: readonly PlaceCandidate[],
+): PlaceCandidate[] => {
+  const groups = new Map<NearbyBalanceGroup, PlaceCandidate[]>();
+  candidates.forEach((candidate) => {
+    const group = getNearbyBalanceGroup(candidate);
+    groups.set(group, [...(groups.get(group) ?? []), candidate]);
+  });
+  return interleaveNearbyCandidateGroups([...groups.values()]);
+};
+
 export const normalizeGoogleNearbyResponses = (
   payloads: GoogleTextSearchPayload[],
   request: NearbyRequest,
 ) => ({
   candidates: dedupeNearbyCandidates(
-    interleaveNearbyCandidateGroups(payloads.map((payload) => normalizePayload(payload, request))),
+    interleaveNearbyCandidateGroups(payloads.map((payload) =>
+      balanceNearbyCandidateTypes(normalizePayload(payload, request)))),
     boundedCandidateCount(request),
     request.requireConfirmedOpenNow === true,
   ),

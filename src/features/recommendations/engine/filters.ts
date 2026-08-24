@@ -6,6 +6,7 @@ import {
   assessWhatsOnNowCandidate,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
 } from '@/src/features/discovery/whatsOnNow';
+import { isEmptySurpriseTemporallyEligible } from '../temporalSuitability';
 import type { RecommendationContext } from './types';
 
 export const applyHardFilters = (
@@ -53,12 +54,16 @@ export const applyHardFilters = (
     const fitsFutureOpeningHours = isEventCandidate(place) || context.timeMode !== 'FUTURE'
       ? true
       : Boolean(context.timeZone && isPlaceOpenAt(place, context.requestedDateTime, context.timeZone));
+    const fitsTemporalSuitability = context.discoveryIntent.normalizedQuery
+      ? true
+      : isEmptySurpriseTemporallyEligible(place, context.requestedDateTime, context.timeZone);
 
     return (
       (!isEventCandidate(place) ? place.businessStatus !== 'CLOSED_PERMANENTLY' : true) &&
       (!context.requireOpenNow || context.timeMode === 'NOW' || isEventCandidate(place) || place.isOpen !== false) &&
       fitsDiscoveryTime &&
       fitsFutureOpeningHours &&
+      fitsTemporalSuitability &&
       isExplorationSuitable(place, context.discoveryIntent.normalizedQuery) &&
       hasValidCoordinates &&
       fitsDistance &&

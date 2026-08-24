@@ -6,6 +6,7 @@ import {
   getExperienceActionabilityScore,
   getLocalDistinctivenessScore,
 } from '@/src/features/recommendations/experienceQuality';
+import { getTemporalSuitability } from '@/src/features/recommendations/temporalSuitability';
 import { BASE_WEIGHTS, SPONTANEOUS_CONFIG } from './weights';
 import type { RecommendationContext, ScoredCandidate } from './types';
 
@@ -52,6 +53,9 @@ export const scoreCandidate = (
     : remainingOpenMinutes === undefined
       ? 0.55
       : clamp01(remainingOpenMinutes / SPONTANEOUS_CONFIG.remainingOpenWindowTargetMinutes);
+  const temporalSuitability = emptySurprise && context.timeZone
+    ? getTemporalSuitability(place, context.requestedDateTime, context.timeZone)
+    : undefined;
 
   const score =
     intentMatchScore * BASE_WEIGHTS.discoveryIntent +
@@ -72,7 +76,9 @@ export const scoreCandidate = (
   const emptySurpriseQualityScore = emptySurprise
     ? actionabilityScore * BASE_WEIGHTS.actionability +
       localDistinctivenessScore * BASE_WEIGHTS.localDistinctiveness +
-      (context.timeMode === 'NOW' ? remainingOpenWindowScore * BASE_WEIGHTS.remainingOpenWindow : 0)
+      (context.timeMode === 'NOW' ? remainingOpenWindowScore * BASE_WEIGHTS.remainingOpenWindow : 0) +
+      (temporalSuitability?.score ?? 0) * BASE_WEIGHTS.temporalSuitability +
+      (temporalSuitability?.twentyFourHourReliability ?? 0) * BASE_WEIGHTS.twentyFourHourReliability
     : 0;
 
   return {
@@ -83,5 +89,7 @@ export const scoreCandidate = (
     actionabilityScore,
     localDistinctivenessScore,
     remainingOpenWindowScore,
+    temporalSuitabilityScore: temporalSuitability?.score,
+    twentyFourHourReliabilityScore: temporalSuitability?.twentyFourHourReliability,
   };
 };

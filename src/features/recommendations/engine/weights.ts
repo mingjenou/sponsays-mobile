@@ -11,6 +11,8 @@ export const BASE_WEIGHTS = {
   actionability: 0.18,
   localDistinctiveness: 0.1,
   remainingOpenWindow: 0.08,
+  temporalSuitability: 0.14,
+  twentyFourHourReliability: 0.06,
 } as const;
 
 export const SPONTANEOUS_CONFIG = {
@@ -29,7 +31,7 @@ export const SPONTANEOUS_CONFIG = {
   providerRepeatPenalty: 0.85,
   experienceTypeRepeatPenalty: 0.16,
   eventScarcityBoost: 0.12,
-  emptySurprisePoolSize: 12,
+  emptySurprisePoolSize: 20,
   emptySurpriseScorePower: 1.65,
   typedIntentPoolSize: 7,
   typedIntentScorePower: 2.7,

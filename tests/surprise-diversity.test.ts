@@ -7,6 +7,7 @@ import { createDiscoveryIntent } from '../src/features/discovery/intent';
 import { DEFAULT_DISCOVERY_FILTERS } from '../src/features/discovery/options';
 import {
   BROAD_NEARBY_GROUPS,
+  balanceNearbyCandidateTypes,
   buildBroadNearbySearches,
   interleaveNearbyCandidateGroups,
   normalizeGoogleNearbyResponses,
@@ -27,6 +28,7 @@ import {
 } from '../src/features/recommendations/engine';
 import { scoreCandidate } from '../src/features/recommendations/engine/scoring';
 import { SPONTANEOUS_CONFIG } from '../src/features/recommendations/engine/weights';
+import { classifyExperienceType } from '../src/features/recommendations/experienceQuality';
 import {
   createRecommendationHistoryEntry,
   type RecommendationHistoryEntry,
@@ -191,12 +193,28 @@ test('restaurant volume cannot remove a bakery returned by the balanced bounded 
   assert.equal(Array.from<string>(bakeryProviderGroup ?? []).includes('restaurant'), false);
 });
 
+test('one mixed provider response is balanced by meaningful place type before global truncation', () => {
+  const providerGroup = [
+    ...Array.from({ length: 10 }, (_, index) => place(`cafe-${index}`, 'cafe')),
+    place('bakery-balanced', 'bakery'),
+    place('bar-balanced', 'bar'),
+    place('cinema-balanced', 'movie_theater'),
+  ];
+  const balanced = balanceNearbyCandidateTypes(providerGroup).slice(0, 4);
+  assert.deepEqual(balanced.map(({ id }) => id), [
+    'cafe-0',
+    'bakery-balanced',
+    'bar-balanced',
+    'cinema-balanced',
+  ]);
+});
+
 test('shared spontaneous configuration expands empty and hiking Do discovery without changing call count', () => {
   assert.equal(getDoSearchRadiusMeters(''), SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters);
   assert.equal(getDoSearchRadiusMeters('hike'), SPONTANEOUS_CONFIG.adventureSearchRadiusMeters);
   assert.equal(getDoSearchRadiusMeters('coffee'), SPONTANEOUS_CONFIG.extendedSearchRadiusMeters);
   assert.equal(SPONTANEOUS_CONFIG.spontaneousSearchRadiusMeters, 20_000);
-  assert.equal(SPONTANEOUS_CONFIG.emptySurprisePoolSize, 12);
+  assert.equal(SPONTANEOUS_CONFIG.emptySurprisePoolSize, 20);
   const searches = buildBroadNearbySearches({
     latitude: -34.92,
     longitude: 138.61,
@@ -269,6 +287,45 @@ test('session history produces family, kind, and distance-band variation without
   assert.ok(families.size >= 4);
   assert.ok(bands.size >= 3);
   assert.ok(kinds.size >= 2);
+});
+
+test('twenty-candidate session produces nine unique and type-diverse recommendations without explicit rejection IDs', () => {
+  const types = [
+    'restaurant', 'bar', 'cafe', 'museum', 'park', 'hiking_area', 'amusement_center',
+    'tourist_attraction', 'bakery', 'movie_theater', 'karaoke_bar', 'bowling_alley',
+    'video_arcade', 'escape_room', 'art_gallery', 'performing_arts_theater',
+    'live_music_venue', 'cocktail_bar', 'dessert_shop', 'botanical_garden',
+  ];
+  const candidates = types.map((type, index) => place(`session-${index}`, type));
+  const history: RecommendationHistoryEntry[] = [];
+  const identities: string[] = [];
+  const experienceTypes: string[] = [];
+  for (let index = 0; index < 9; index += 1) {
+    const result = makeRecommendation(candidates, context('', history), seededRandom(index + 41));
+    assert.ok(result);
+    identities.push(`${result.place.provider}:${result.place.providerId}`);
+    experienceTypes.push(classifyExperienceType(result.place));
+    history.push(createRecommendationHistoryEntry(result.place));
+  }
+  assert.equal(new Set(identities).size, 9);
+  assert.ok(new Set(experienceTypes).size >= 6, `expected type variety, received ${experienceTypes.join(', ')}`);
+  for (let index = 1; index < experienceTypes.length; index += 1) {
+    assert.notEqual(experienceTypes[index], experienceTypes[index - 1]);
+  }
+});
+
+test('small Empty Surprise pool shows each candidate once before returning no result', () => {
+  const candidates = [place('small-food', 'restaurant'), place('small-cafe', 'cafe'), place('small-park', 'park')];
+  const history: RecommendationHistoryEntry[] = [];
+  const shown: string[] = [];
+  for (let index = 0; index < candidates.length; index += 1) {
+    const result = makeRecommendation(candidates, context('', history), seededRandom(index + 81));
+    assert.ok(result);
+    shown.push(result.place.providerId);
+    history.push(createRecommendationHistoryEntry(result.place));
+  }
+  assert.equal(new Set(shown).size, 3);
+  assert.equal(makeRecommendation(candidates, context('', history), () => 0.5), undefined);
 });
 
 test('event scarcity adds a measurable boost without forcing every event selection', () => {

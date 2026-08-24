@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -11,22 +11,17 @@ import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
   AROUND_ME_EVENT_HORIZON_MINUTES,
-  AROUND_ME_MARKER_ANCHOR,
   createAroundMeOpportunityDiagnostics,
-  findReusableViewport,
   getAroundMeMarkerZIndex,
-  hasMeaningfulViewportChange,
   mapMarkerClass,
   mergeAroundMeCandidates,
   toNearbyViewportRequest,
-  type ViewportCacheEntry,
 } from '@/src/features/discovery/aroundMeViewport';
 import {
-  getAroundMeMarkerImage,
-  preloadAroundMeMarkerAssets,
-} from '@/src/features/discovery/aroundMeMarkerAssets';
+  aroundMeReducer,
+  createAroundMeState,
+} from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
-import { getCandidateMapPresentation } from '@/src/features/discovery/candidateMapPresentation';
 import { createMapViewportDiscoveryContext } from '@/src/features/discovery/context';
 import { googleMapsIntelligenceProvider } from '@/src/features/discovery/mapIntelligence';
 import { ticketmasterEventIntelligenceProvider } from '@/src/features/discovery/eventIntelligence';
@@ -45,7 +40,6 @@ import {
 } from '@/src/features/discovery/zonedWhen';
 import { createTimeOptions } from '@/src/features/discovery/when';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
-import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZoneResolution';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import {
   createWhatsOnNowTrace,
@@ -97,72 +91,37 @@ export default function AroundMeScreen() {
   const map = useRef<MapView>(null);
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
-  const generation = useRef(0);
-  const viewportRequestGeneration = useRef(0);
+  const authGeneration = useRef(0);
+  const loadGeneration = useRef(0);
   const deviceTimeZone = useRef(getDeviceTimeZone());
-  const cache = useRef<ViewportCacheEntry[]>([]);
-  const candidatesRef = useRef<DiscoveryCandidate[]>([]);
-  const lastLoadedViewport = useRef<Region | undefined>(undefined);
-  const settledViewport = useRef<Region>(initialRegion);
-  const markerAssetsReadyRef = useRef(false);
-  const [region, setRegion] = useState<Region>(initialRegion);
-  const [location, setLocation] = useState<DiscoveryLocation>();
-  const [candidates, setCandidates] = useState<DiscoveryCandidate[]>([]);
-  const [selectedIdentity, setSelectedIdentity] = useState<string>();
-  const [loading, setLoading] = useState(false);
-  const [mapSearchDirty, setMapSearchDirty] = useState(false);
-  const [refreshFailed, setRefreshFailed] = useState(false);
-  const [message, setMessage] = useState<string>();
+  const [mapState, dispatchMap] = useReducer(
+    aroundMeReducer,
+    createAroundMeState(initialRegion, deviceTimeZone.current),
+  );
   const [planningCandidate, setPlanningCandidate] = useState<DiscoveryCandidate>();
   const [planningSelection, setPlanningSelection] = useState<PlanningWheelSelection>(() => createPlanningWheelSelection(getDeviceTimeZone()));
-  const [locationTimeZone, setLocationTimeZone] = useState<string | undefined>(() => getDeviceTimeZone());
   const [planningTimeZone, setPlanningTimeZone] = useState(() => getDeviceTimeZone());
   const [planningAnchor, setPlanningAnchor] = useState(() => new Date());
   const [planningMessage, setPlanningMessage] = useState<string>();
   const [plannedConfirmation, setPlannedConfirmation] = useState<{ id: string; name: string }>();
   const [savingPlan, setSavingPlan] = useState(false);
-  const [markerAssetsReady, setMarkerAssetsReady] = useState(false);
   const initialMarkerRenderLogged = useRef(false);
 
-  const selectMarker = (nextIdentity?: string) => setSelectedIdentity(nextIdentity);
-
-  const updateCandidates = (next: DiscoveryCandidate[]) => {
-    candidatesRef.current = next;
-    setCandidates(next);
-    setSelectedIdentity((current) => current && next.some((candidate) => identityFor(candidate) === current)
-      ? current
-      : undefined);
-  };
+  const selectMarker = (candidateId?: string) =>
+    dispatchMap({ type: 'select-candidate', candidateId });
 
   const loadViewport = async (
     viewport: Region,
-    requestedLocation = location,
-    force = false,
-    token = generation.current,
+    requestedLocation: DiscoveryLocation,
+    phase: 'initial' | 'refresh',
+    authToken = authGeneration.current,
   ) => {
     if (getAroundMeProviderMode(authIdentity) === 'demo') return;
-    const requestGeneration = viewportRequestGeneration.current + 1;
-    viewportRequestGeneration.current = requestGeneration;
-    const requestIsStale = () => token !== generation.current ||
-      requestGeneration !== viewportRequestGeneration.current;
-    const cached = force ? undefined : findReusableViewport(cache.current, viewport);
-    if (cached) {
-      if (requestIsStale()) return;
-      updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates, new Date(), cached.timeZone));
-      setLocationTimeZone(cached.timeZone);
-      lastLoadedViewport.current = cached.viewport;
-      setMapSearchDirty(false);
-      setRefreshFailed(false);
-      setLoading(false);
-      return;
-    }
-
-    // Mark the viewport as requested before I/O so the map's initial/animated
-    // completion callbacks cannot enqueue the same provider work twice.
-    lastLoadedViewport.current = viewport;
-    setLoading(true);
-    setRefreshFailed(false);
-    setMessage(requestedLocation?.source === 'adelaide_fallback' ? requestedLocation.message : undefined);
+    const requestId = loadGeneration.current + 1;
+    loadGeneration.current = requestId;
+    const requestIsStale = () => authToken !== authGeneration.current ||
+      requestId !== loadGeneration.current;
+    dispatchMap({ type: 'load-started', phase });
     const nearbyRequest = toNearbyViewportRequest(viewport);
     const requestedAt = new Date();
     const requestedDateTime = requestedAt.toISOString();
@@ -192,7 +151,6 @@ export default function AroundMeScreen() {
     const activeDiscoveryContext = searchContext
       ? createMapViewportDiscoveryContext(searchContext, requestedDateTime)
       : undefined;
-    setLocationTimeZone(activeDiscoveryContext?.timeZone);
     const intelligenceOptions = {
       radiusMeters: nearbyRequest.radiusMeters!,
       availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
@@ -230,7 +188,6 @@ export default function AroundMeScreen() {
           rawCandidates,
           refreshedAt,
           resolvedTimeZone,
-          markerAssetsReadyRef.current,
         ),
         resolvedTimeZone,
         locationMode: 'map_viewport',
@@ -242,137 +199,88 @@ export default function AroundMeScreen() {
       })}`);
     }
     if (incoming.length) {
-      const merged = mergeAroundMeCandidates(candidatesRef.current, incoming, refreshedAt, resolvedTimeZone);
-      updateCandidates(merged);
-      cache.current = [{ viewport, candidates: incoming, timeZone: activeDiscoveryContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
-      lastLoadedViewport.current = viewport;
-      setMapSearchDirty(false);
-      setRefreshFailed(false);
+      dispatchMap({
+        type: 'load-committed',
+        viewport,
+        candidates: incoming,
+        timeZone: activeDiscoveryContext?.timeZone,
+        message: requestedLocation.source === 'adelaide_fallback' ? requestedLocation.message : undefined,
+      });
     } else if (providerHealth === 'HEALTHY') {
-      updateCandidates([]);
-      lastLoadedViewport.current = viewport;
-      setMapSearchDirty(false);
-      setRefreshFailed(false);
+      dispatchMap({
+        type: 'load-committed',
+        viewport,
+        candidates: [],
+        timeZone: activeDiscoveryContext?.timeZone,
+        message: requestedLocation.source === 'adelaide_fallback' ? requestedLocation.message : undefined,
+      });
     } else {
-      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, refreshedAt, resolvedTimeZone));
-      setMapSearchDirty(true);
-      setRefreshFailed(true);
+      dispatchMap({ type: 'load-failed' });
     }
-    setLoading(false);
   };
 
   useEffect(() => {
-    let active = true;
-    void preloadAroundMeMarkerAssets()
-      .then(() => {
-        if (!active) return;
-        markerAssetsReadyRef.current = true;
-        setMarkerAssetsReady(true);
-        if (__DEV__) console.info(`[SponSays map markers] ${JSON.stringify({
-          markerAssetsReady: true,
-          markerCandidateCount: candidatesRef.current.length,
-        })}`);
-      })
-      .catch(() => {
-        if (!active) return;
-        markerAssetsReadyRef.current = false;
-        setMarkerAssetsReady(false);
-        if (__DEV__) console.info('[SponSays map markers] optional asset preload unavailable; bundled marker resources remain active');
-      });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    generation.current += 1;
-    viewportRequestGeneration.current += 1;
-    const token = generation.current;
-    cache.current = [];
-    lastLoadedViewport.current = undefined;
-    settledViewport.current = initialRegion;
-    updateCandidates([]);
-    setLoading(false);
-    setMapSearchDirty(false);
-    setRefreshFailed(false);
-    setMessage(undefined);
+    authGeneration.current += 1;
+    loadGeneration.current += 1;
+    const token = authGeneration.current;
 
     if (!authIdentity) {
       const demoLocation: DiscoveryLocation = { ...ADELAIDE_FALLBACK_LOCATION, source: 'adelaide_fallback', label: 'Adelaide Demo' };
-      setLocation(demoLocation);
-      setRegion(initialRegion);
-      updateCandidates(demoCandidates);
+      dispatchMap({
+        type: 'set-demo',
+        viewport: initialRegion,
+        location: demoLocation,
+        candidates: demoCandidates,
+        timeZone: 'Australia/Adelaide',
+      });
       map.current?.animateToRegion(initialRegion, 300);
       return;
     }
 
-    setLoading(true);
+    dispatchMap({ type: 'reset-live', viewport: initialRegion, timeZone: deviceTimeZone.current });
     void getDiscoveryLocation().then((nextLocation) => {
-      if (token !== generation.current) return;
+      if (token !== authGeneration.current) return;
       const nextRegion = { latitude: nextLocation.latitude, longitude: nextLocation.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
-      setLocation(nextLocation);
-      setRegion(nextRegion);
-      settledViewport.current = nextRegion;
+      dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
       map.current?.animateToRegion(nextRegion, 350);
-      void loadViewport(nextRegion, nextLocation, false, token);
+      return loadViewport(nextRegion, nextLocation, 'initial', token);
+    }).catch(() => {
+      if (token === authGeneration.current) dispatchMap({ type: 'load-failed' });
     });
-  // Identity changes reset provider data; later map motion is user-refreshed explicitly.
+  // Identity changes create one new map session. The initial map callback cannot invalidate its load token.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authIdentity]);
 
-  useEffect(() => {
-    if (!location) return;
-    if (!authIdentity) {
-      setLocationTimeZone(getDeviceTimeZone());
-      return;
-    }
-    let active = true;
-    void resolveCurrentLocationTimeZone(location.latitude, location.longitude, {
-      resolveServerTimeZone: async (latitude, longitude) => {
-        const result = await resolveLocationTimeZone(latitude, longitude);
-        return result.ok ? result.value : undefined;
-      },
-    }).then((resolution) => {
-      if (active && resolution) setLocationTimeZone(resolution.timeZone);
-    });
-    return () => { active = false; };
-  }, [authIdentity, location]);
+  const selected = useMemo(
+    () => mapState.candidates.find((candidate) => identityFor(candidate) === mapState.selectedCandidateId),
+    [mapState.candidates, mapState.selectedCandidateId],
+  );
 
   useEffect(() => {
-    const temporalFilter = setInterval(() => {
-      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, new Date(), locationTimeZone));
-    }, 60_000);
-    return () => clearInterval(temporalFilter);
-  }, [locationTimeZone]);
-
-  const selected = useMemo(() => candidates.find((candidate) => identityFor(candidate) === selectedIdentity), [candidates, selectedIdentity]);
-
-  useEffect(() => {
-    if (!__DEV__ || candidates.length === 0) return;
-    const initialMarkerRenderComplete = initialMarkerRenderLogged.current || candidates.length > 0;
+    if (!__DEV__ || mapState.candidates.length === 0) return;
+    const initialMarkerRenderComplete = initialMarkerRenderLogged.current || mapState.candidates.length > 0;
     initialMarkerRenderLogged.current = initialMarkerRenderComplete;
     console.info(`[SponSays map marker lifecycle] ${JSON.stringify({
-      aroundMeCandidateCount: candidates.length,
-      markerComponentCount: candidates.length,
-      markerAssetsReady,
+      aroundMeCandidateCount: mapState.candidates.length,
+      markerComponentCount: mapState.candidates.length,
+      nativePins: true,
       initialMarkerRenderComplete,
-      selectedMarkerId: selectedIdentity,
-      selected24HourCandidateCount: selected && locationTimeZone && !isEventCandidate(selected) &&
-        isTwentyFourHourPlace(selected, new Date().toISOString(), locationTimeZone) ? 1 : 0,
+      selectedMarkerId: mapState.selectedCandidateId,
+      selected24HourCandidateCount: selected && mapState.timeZone && !isEventCandidate(selected) &&
+        isTwentyFourHourPlace(selected, new Date().toISOString(), mapState.timeZone) ? 1 : 0,
     })}`);
-  }, [candidates, locationTimeZone, markerAssetsReady, selected, selectedIdentity]);
+  }, [mapState.candidates, mapState.selectedCandidateId, mapState.timeZone, selected]);
 
   const onRegionSettled = (next: Region) => {
-    setRegion(next);
-    settledViewport.current = next;
-    if (getAroundMeProviderMode(authIdentity) === 'demo' || !hasMeaningfulViewportChange(lastLoadedViewport.current, next)) return;
-    viewportRequestGeneration.current += 1;
-    setLoading(false);
-    setMapSearchDirty(true);
-    setRefreshFailed(false);
+    dispatchMap({ type: 'viewport-settled', viewport: next, live: Boolean(authIdentity) });
   };
 
   const refreshCurrentViewport = () => {
-    if (loading) return;
-    void loadViewport(settledViewport.current, location, true);
+    if (!mapState.location || mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing') return;
+    const token = authGeneration.current;
+    void loadViewport(mapState.viewport, mapState.location, 'refresh', token).catch(() => {
+      if (token === authGeneration.current) dispatchMap({ type: 'load-failed' });
+    });
   };
 
   const planningDateOptions = useMemo(
@@ -433,9 +341,9 @@ export default function AroundMeScreen() {
     if (!selected) return;
     const nextTimeZone = isEventCandidate(selected) && selected.timeZone
       ? selected.timeZone
-      : locationTimeZone;
+      : mapState.timeZone;
     if (!nextTimeZone) {
-      setMessage("Couldn't confirm the map's local time. Try this area again.");
+      dispatchMap({ type: 'set-message', message: "Couldn't confirm the map's local time. Try this area again." });
       return;
     }
     const now = new Date();
@@ -448,14 +356,21 @@ export default function AroundMeScreen() {
     setPlanningCandidate(selected);
   };
 
-  const viewingPhysicalLocation = location
-    ? distanceInKm(region.latitude, region.longitude, location.latitude, location.longitude) <= 1
+  const viewingPhysicalLocation = mapState.location
+    ? distanceInKm(
+        mapState.viewport.latitude,
+        mapState.viewport.longitude,
+        mapState.location.latitude,
+        mapState.location.longitude,
+      ) <= 1
     : false;
   const locationLabel = !authIdentity
     ? 'ADELAIDE DEMO'
     : !viewingPhysicalLocation ? 'MAP AREA'
-      : location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE DEMO FALLBACK';
+      : mapState.location?.source === 'device' ? 'CURRENT LOCATION' : 'ADELAIDE DEMO FALLBACK';
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
+  const mapLoading = mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing';
+  const refreshFailed = mapState.loadStatus === 'retry';
 
   return (
     <ScreenContainer scroll={false} contentStyle={styles.page}>
@@ -466,25 +381,24 @@ export default function AroundMeScreen() {
           style={styles.map}
           customMapStyle={SPONSAYS_AROUND_ME_MAP_STYLE}
           initialRegion={initialRegion}
-          showsUserLocation={location?.source === 'device'}
-          showsMyLocationButton={location?.source === 'device'}
+          showsUserLocation={mapState.location?.source === 'device'}
+          showsMyLocationButton={mapState.location?.source === 'device'}
+          onPress={(event) => {
+            if (event.nativeEvent.action !== 'marker-press') selectMarker();
+          }}
           onRegionChangeComplete={onRegionSettled}
         >
-          {candidates.map((candidate) => {
+          {mapState.candidates.map((candidate) => {
             const identity = identityFor(candidate);
             const markerClass = mapMarkerClass(candidate);
-            const markerPresentation = getCandidateMapPresentation(candidate);
-            const selectedMarker = selectedIdentity === identity;
+            const selectedMarker = mapState.selectedCandidateId === identity;
             return (
               <Marker
                 key={identity}
                 identifier={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
-                anchor={AROUND_ME_MARKER_ANCHOR}
-                image={getAroundMeMarkerImage(markerPresentation.icon)}
+                pinColor={colors.blue}
                 zIndex={getAroundMeMarkerZIndex(selectedMarker)}
-                title={candidate.name}
-                description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 accessibilityState={{ selected: selectedMarker }}
                 onPress={() => selectMarker(identity)}
@@ -500,15 +414,15 @@ export default function AroundMeScreen() {
           <Text style={styles.nowLabel}>Open or happening now</Text>
         </View>
 
-        {authIdentity && (loading || mapSearchDirty || refreshFailed) ? (
+        {authIdentity && (mapLoading || mapState.searchAreaDirty || refreshFailed) ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
-            disabled={loading}
+            disabled={mapLoading}
             onPress={refreshCurrentViewport}
             style={[styles.refreshButton, refreshFailed && styles.refreshButtonRetry]}
           >
-            {loading
+            {mapLoading
               ? <ActivityIndicator size="small" color={colors.blueDark} />
               : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coral : colors.blueDark} />}
           </Pressable>
@@ -524,19 +438,19 @@ export default function AroundMeScreen() {
               <Text style={styles.viewPlannedText}>View Planned</Text>
             </Pressable>
           </View>
-        ) : message ? (
+        ) : mapState.message ? (
           <View style={styles.messageBar}>
-            <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.message}>{mapState.message}</Text>
           </View>
         ) : null}
 
         <View style={styles.attributionRow}>
-          {candidates.some((candidate) => candidate.provider === 'google_places') ? (
+          {mapState.candidates.some((candidate) => candidate.provider === 'google_places') ? (
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://maps.google.com')}>
               <Text style={styles.attribution}>Places · Google Maps</Text>
             </Pressable>
           ) : null}
-          {candidates.some(isEventCandidate) ? <Text style={styles.attribution}>Events · Ticketmaster</Text> : null}
+          {mapState.candidates.some(isEventCandidate) ? <Text style={styles.attribution}>Events · Ticketmaster</Text> : null}
         </View>
 
         {selected ? (

@@ -270,8 +270,8 @@ test('stabilization keeps zero-result, provider failure, and Deno-safe provider 
   assert.match(doScreen, /filters\.timeMode === 'NOW'[\s\S]*Nothing suitable is available right now\./);
   assert.match(doScreen, /status === 'provider-error'[\s\S]*Live discovery needs another go\./);
   assert.match(doScreen, /resolvedTimeZone:[\s\S]*providerHealth:[\s\S]*rawCandidateCount/);
-  assert.match(aroundMe, /providerHealth === 'HEALTHY'[\s\S]*updateCandidates\(\[\]\)/);
-  assert.match(aroundMe, /else \{[\s\S]*setMapSearchDirty\(true\)[\s\S]*setRefreshFailed\(true\)/);
+  assert.match(aroundMe, /providerHealth === 'HEALTHY'[\s\S]*type: 'load-committed'[\s\S]*candidates: \[\]/);
+  assert.match(aroundMe, /else \{[\s\S]*type: 'load-failed'/);
   assert.doesNotMatch(aroundMe, /Some nearby discoveries could not be refreshed|Couldn't refresh nearby places|Nothing suitable is available right now/);
   assert.match(discoveryService, /candidates: \[\], health: response\.health, message: 'No live places matched that search\.'/);
   assert.doesNotMatch(`${googlePlaces}\n${nearbyPlaces}`, /from ['"]@\//);

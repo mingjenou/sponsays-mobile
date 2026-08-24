@@ -18,9 +18,10 @@ import {
 import { colors, radius, spacing, typography } from '@/src/theme';
 
 export const DATE_TIME_WHEEL_ROW_HEIGHT = 44;
-const WHEEL_VISIBLE_ROWS = 5;
+export const DATE_TIME_WHEEL_VISIBLE_ROWS = 3;
+const WHEEL_VISIBLE_ROWS = DATE_TIME_WHEEL_VISIBLE_ROWS;
 const WHEEL_HEIGHT = DATE_TIME_WHEEL_ROW_HEIGHT * WHEEL_VISIBLE_ROWS;
-const WHEEL_VERTICAL_PADDING = DATE_TIME_WHEEL_ROW_HEIGHT * 2;
+const WHEEL_VERTICAL_PADDING = DATE_TIME_WHEEL_ROW_HEIGHT;
 
 interface WheelOption {
   key: string;
@@ -191,7 +192,7 @@ function WheelColumn({
 
 const styles = StyleSheet.create({
   picker: { width: '100%', overflow: 'hidden', borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.cream },
-  headers: { flexDirection: 'row', paddingTop: spacing.sm, paddingHorizontal: spacing.md },
+  headers: { flexDirection: 'row', paddingTop: spacing.xxs, paddingHorizontal: spacing.md },
   header: { ...typography.caption, flex: 1, color: colors.charcoalMuted, fontSize: 11, lineHeight: 14, textAlign: 'center' },
   viewport: { height: WHEEL_HEIGHT, flexDirection: 'row', position: 'relative' },
   selectionRegion: { position: 'absolute', top: WHEEL_VERTICAL_PADDING, left: spacing.xs, right: spacing.xs, height: DATE_TIME_WHEEL_ROW_HEIGHT, borderWidth: 1, borderColor: colors.blue, borderRadius: radius.md, backgroundColor: colors.blueSoft },

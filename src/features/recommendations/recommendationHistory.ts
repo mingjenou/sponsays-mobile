@@ -13,6 +13,10 @@ export interface RecommendationHistoryEntry {
   source: string;
 }
 
+export const getCandidateProviderIdentity = (
+  candidate: DiscoveryCandidate,
+): string => `${candidate.provider}:${candidate.providerId ?? candidate.id}`;
+
 export const createRecommendationHistoryEntry = (
   candidate: DiscoveryCandidate,
 ): RecommendationHistoryEntry => ({
@@ -24,6 +28,14 @@ export const createRecommendationHistoryEntry = (
   provider: candidate.provider,
   source: candidate.source,
 });
+
+export const excludePreviouslyShownCandidates = (
+  candidates: readonly DiscoveryCandidate[],
+  history: readonly RecommendationHistoryEntry[],
+): DiscoveryCandidate[] => {
+  const shown = new Set(history.map((entry) => `${entry.provider}:${entry.providerId}`));
+  return candidates.filter((candidate) => !shown.has(getCandidateProviderIdentity(candidate)));
+};
 
 export const countDistanceBands = (
   candidates: readonly DiscoveryCandidate[],

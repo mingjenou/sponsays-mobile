@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AROUND_ME_MARKER_ANCHOR,
   createAroundMeOpportunityDiagnostics,
-  findReusableViewport,
-  getAroundMeMarkerAnchor,
   getAroundMeMarkerZIndex,
   hasMeaningfulViewportChange,
   mapMarkerClass,
@@ -16,7 +12,6 @@ import {
   toNearbyViewportRequest,
   type MapViewport,
 } from '../src/features/discovery/aroundMeViewport';
-import { CANDIDATE_MAP_ICONS } from '../src/features/discovery/candidateMapPresentation';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '../src/features/discovery/aroundMeMapStyle';
 import { dedupeDiscoveryCandidates } from '../src/features/discovery/deduplication';
 import { getAroundMeProviderMode } from '../src/features/discovery/nearbyPlaces';
@@ -49,7 +44,7 @@ test('Around Me is map-first with no search, category controls, or Search this a
 test('authenticated map load combines places and events while demo mode stays local', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /createMapViewportDiscoveryContext[\s\S]*googleMapsIntelligenceProvider\.discoverStructured[\s\S]*ticketmasterEventIntelligenceProvider\.discover[\s\S]*Promise\.all\(\[placesPromise, eventsPromise\]\)/);
-  assert.match(screen, /if \(!authIdentity\)[\s\S]*updateCandidates\(demoCandidates\)/);
+  assert.match(screen, /if \(!authIdentity\)[\s\S]*type: 'set-demo'[\s\S]*candidates: demoCandidates/);
   assert.equal(getAroundMeProviderMode('user-1'), 'live');
   assert.equal(getAroundMeProviderMode(null), 'demo');
 });
@@ -60,19 +55,18 @@ test('settled map movement distinguishes tiny motion from a material refresh are
   assert.equal(hasMeaningfulViewportChange(viewport, { ...viewport, latitudeDelta: 0.04, longitudeDelta: 0.04 }), true);
 });
 
-test('latest panned viewport owns provider results and fallback timezone stays at its labelled center', async () => {
+test('only auth or a new load can invalidate provider results and fallback timezone stays labelled', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /viewportRequestGeneration/);
-  assert.match(screen, /requestGeneration !== viewportRequestGeneration\.current/);
+  assert.match(screen, /authToken !== authGeneration\.current[\s\S]*requestId !== loadGeneration\.current/);
+  assert.doesNotMatch(screen, /viewportRequestGeneration/);
   assert.match(screen, /source === 'adelaide_fallback' && matchesRequestedCenter/);
 });
 
-test('viewport request is bounded and a recent nearby cache entry is reusable', () => {
+test('viewport request remains bounded without a competing screen cache', async () => {
   const request = toNearbyViewportRequest(viewport);
   assert.equal(request.radiusMeters! >= 500 && request.radiusMeters! <= 20_000, true);
-  const entry = { viewport, candidates: [place], loadedAt: 1_000 };
-  assert.equal(findReusableViewport([entry], { ...viewport, longitude: viewport.longitude + 0.0001 }, 2_000), entry);
-  assert.equal(findReusableViewport([entry], { ...viewport, longitude: viewport.longitude + 0.05 }, 2_000), undefined);
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.doesNotMatch(screen, /ViewportCacheEntry|findReusableViewport|cache\.current/);
 });
 
 test('cached pins survive empty or failed refreshes and expired events are excluded', () => {
@@ -98,66 +92,31 @@ test('marker selection opens a sourced preview without immediate navigation', as
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
 });
 
-test('selected marker keeps stable identity, image resource, and bottom-aligned native geometry', async () => {
-  assert.deepEqual(AROUND_ME_MARKER_ANCHOR, { x: 0.5, y: 0.84375 });
-  assert.deepEqual(getAroundMeMarkerAnchor(), AROUND_ME_MARKER_ANCHOR);
+test('selected marker keeps stable identity and native pin geometry', async () => {
   assert.equal(getAroundMeMarkerZIndex(false), 1);
   assert.equal(getAroundMeMarkerZIndex(true), 3);
 
-  const [screen, assets] = await Promise.all([
-    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
-    readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
-  ]);
-  assert.match(screen, /anchor=\{AROUND_ME_MARKER_ANCHOR\}/);
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /key=\{identity\}/);
   assert.match(screen, /identifier=\{identity\}/);
-  assert.match(screen, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon\)\}/);
+  assert.match(screen, /pinColor=\{colors\.blue\}/);
   assert.match(screen, /accessibilityState=\{\{ selected: selectedMarker \}\}/);
-  assert.doesNotMatch(assets, /-selected\.png/);
+  assert.doesNotMatch(screen, /anchor=|image=/);
 });
 
-test('iOS markers use native static images without React child snapshots or tracking hacks', async () => {
+test('iOS markers use native pins without image snapshots or tracking hacks', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /<Marker[\s\S]*image=\{getAroundMeMarkerImage/);
+  assert.match(screen, /<Marker[\s\S]*pinColor=\{colors\.blue\}/);
   assert.doesNotMatch(screen, /tracksViewChanges|markerWrapper|getAroundMeMarkerSnapshotKey|selectedMarker:\s*\{/);
   assert.doesNotMatch(screen, /<Marker[^/]*>\s*<View/);
-  assert.match(screen, /const selectMarker = \(nextIdentity\?: string\) => setSelectedIdentity\(nextIdentity\)/);
-  assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find[\s\S]*selectedIdentity/);
+  assert.match(screen, /const selectMarker = \(candidateId\?: string\)[\s\S]*type: 'select-candidate'/);
+  assert.match(screen, /mapState\.candidates\.find[\s\S]*mapState\.selectedCandidateId/);
 });
 
-test('every marker icon has matching normal, selected, 2x, and 3x bundled assets', async () => {
-  for (const icon of CANDIDATE_MAP_ICONS) {
-    for (const selected of ['', '-selected']) {
-      const normalPath = resolve(directory, `../assets/markers/${icon}${selected}.png`);
-      const doublePath = resolve(directory, `../assets/markers/${icon}${selected}@2x.png`);
-      const triplePath = resolve(directory, `../assets/markers/${icon}${selected}@3x.png`);
-      assert.equal(existsSync(normalPath), true, normalPath);
-      assert.equal(existsSync(doublePath), true, doublePath);
-      assert.equal(existsSync(triplePath), true, triplePath);
-      const [normal, double, triple] = await Promise.all([
-        readFile(normalPath), readFile(doublePath), readFile(triplePath),
-      ]);
-      assert.deepEqual([normal.readUInt32BE(16), normal.readUInt32BE(20)], [64, 64]);
-      assert.deepEqual([double.readUInt32BE(16), double.readUInt32BE(20)], [128, 128]);
-      assert.deepEqual([triple.readUInt32BE(16), triple.readUInt32BE(20)], [192, 192]);
-    }
-  }
-});
-
-test('optional marker preload never gates initial native marker mounting and fallback is bundled', async () => {
-  const [screen, assets, generator] = await Promise.all([
-    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
-    readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
-    readFile(resolve(directory, '../scripts/generate-marker-assets.mjs'), 'utf8'),
-  ]);
-  assert.match(assets, /Asset\.loadAsync\(AROUND_ME_MARKER_ASSET_MODULES\)/);
-  assert.match(assets, /FALLBACK_NORMAL_MARKER/);
-  assert.match(screen, /preloadAroundMeMarkerAssets\(\)/);
-  assert.match(screen, /\{candidates\.map\(\(candidate\) =>/);
-  assert.doesNotMatch(screen, /markerAssetsReady \? candidates\.map/);
-  assert.match(screen, /markerAssetsReadyRef\.current = true/);
-  assert.doesNotMatch(generator, /for \(let dy = 0; dy < scale/);
-  assert.match(generator, /scaledRadius = radius \* scale/);
+test('Around Me has no marker image or asset preload dependency', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /\{mapState\.candidates\.map\(\(candidate\) =>/);
+  assert.doesNotMatch(screen, /aroundMeMarkerAssets|preloadAroundMeMarkerAssets|markerAssetsReady|image=/);
 });
 
 test('24-hour experiences survive Around Me while airports and utilities never become pins', () => {
@@ -177,7 +136,7 @@ test('24-hour experiences survive Around Me while airports and utilities never b
   const now = new Date('2030-08-20T10:00:00.000Z');
   assert.deepEqual(mergeAroundMeCandidates([], [bakery, airport, supermarket], now), [bakery]);
   assert.deepEqual(createAroundMeOpportunityDiagnostics(
-    [bakery, airport, supermarket], now, 'Australia/Adelaide', true,
+    [bakery, airport, supermarket], now, 'Australia/Adelaide',
   ), {
     rawCandidateCount: 3,
     aroundMeCandidateCount: 1,
@@ -186,22 +145,21 @@ test('24-hour experiences survive Around Me while airports and utilities never b
     twentyFourHourEligibleCount: 1,
     raw24HourCandidateCount: 3,
     eligible24HourCandidateCount: 1,
-    markerAssetsReady: true,
     markerCandidateCount: 1,
     markerComponentCount: 1,
+    nativePinCount: 1,
     initialMarkerRenderComplete: true,
   });
 });
 
-test('eligible candidates mount regardless of marker preload readiness', () => {
+test('eligible candidates map directly to native pin counts', () => {
   const now = new Date('2030-08-20T10:00:00.000Z');
-  const before = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', false);
-  const after = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', true);
-  assert.equal(before.rawCandidateCount, 1);
-  assert.equal(before.markerCandidateCount, 1);
-  assert.equal(before.markerComponentCount, 1);
-  assert.equal(before.initialMarkerRenderComplete, true);
-  assert.equal(after.markerCandidateCount, 1);
+  const diagnostics = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide');
+  assert.equal(diagnostics.rawCandidateCount, 1);
+  assert.equal(diagnostics.markerCandidateCount, 1);
+  assert.equal(diagnostics.markerComponentCount, 1);
+  assert.equal(diagnostics.nativePinCount, 1);
+  assert.equal(diagnostics.initialMarkerRenderComplete, true);
 });
 
 test('selection changes never alter the stable marker tree or underlying image resource', async () => {
@@ -209,23 +167,22 @@ test('selection changes never alter the stable marker tree or underlying image r
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
   assert.match(marker, /key=\{identity\}/);
   assert.match(marker, /identifier=\{identity\}/);
-  assert.match(marker, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon\)\}/);
-  assert.doesNotMatch(marker, /image=\{[^}]*selectedMarker/);
+  assert.match(marker, /pinColor=\{colors\.blue\}/);
+  assert.doesNotMatch(marker, /image=/);
   assert.match(marker, /zIndex=\{getAroundMeMarkerZIndex\(selectedMarker\)\}/);
-  assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find/);
-  assert.doesNotMatch(screen, /filter\([^\n]*selectedIdentity|key=\{[^}]*selectedMarker/);
+  assert.match(screen, /mapState\.candidates\.find/);
+  assert.doesNotMatch(screen, /filter\([^\n]*selectedCandidateId|key=\{[^}]*selectedMarker/);
 });
 
 test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert.match(screen, /void loadViewport\(nextRegion, nextLocation, false, token\)/);
-  assert.match(settledHandler, /hasMeaningfulViewportChange/);
-  assert.match(settledHandler, /setMapSearchDirty\(true\)/);
+  assert.match(screen, /return loadViewport\(nextRegion, nextLocation, 'initial', token\)/);
+  assert.match(settledHandler, /type: 'viewport-settled'/);
   assert.doesNotMatch(settledHandler, /loadViewport/);
   assert.match(screen, /onPress=\{refreshCurrentViewport\}/);
-  assert.match(screen, /void loadViewport\(settledViewport\.current, location, true\)/);
-  assert.match(screen, /setRefreshFailed\(true\)/);
+  assert.match(screen, /loadViewport\(mapState\.viewport, mapState\.location, 'refresh', token\)/);
+  assert.match(screen, /type: 'load-failed'/);
   assert.doesNotMatch(screen, /Some nearby discoveries could not be refreshed/);
 });
 
@@ -241,7 +198,7 @@ test('Around Me map style hides Google POI clutter while preserving navigation c
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /customMapStyle=\{SPONSAYS_AROUND_ME_MAP_STYLE\}/);
-  assert.match(screen, /showsUserLocation=\{location\?\.source === 'device'\}/);
+  assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
 });
 
 test('place planning requires the shared wheel while events retain verified time', async () => {

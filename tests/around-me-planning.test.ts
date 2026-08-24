@@ -118,6 +118,8 @@ test('Discovery and Around Me reuse one accessible paired wheel component', asyn
   assert.match(wheel, /accessibilityRole="adjustable"/);
   assert.match(wheel, /accessibilityValue=\{\{ text: selected\.accessibilityLabel \}\}/);
   assert.match(wheel, /DATE_TIME_WHEEL_ROW_HEIGHT = 44/);
+  assert.match(wheel, /DATE_TIME_WHEEL_VISIBLE_ROWS = 3/);
+  assert.match(wheel, /WHEEL_VERTICAL_PADDING = DATE_TIME_WHEEL_ROW_HEIGHT;/);
 });
 
 test('Me exposes Planned and the signed-in service enforces active ascending query semantics', async () => {
@@ -130,7 +132,7 @@ test('Me exposes Planned and the signed-in service enforces active ascending que
   assert.match(me, /accessibilityLabel="View Planned experiences"[\s\S]*router\.push\('\/planned'\)/);
   assert.match(service, /\.eq\('status', 'planned'\)[\s\S]*\.gte\('planned_for', nowIso\)[\s\S]*\.order\('planned_for', \{ ascending: true \}\)/);
   assert.match(service, /\.upsert\(values, \{ onConflict: 'id' \}\)/);
-  assert.match(around, /resolveCurrentLocationTimeZone[\s\S]*resolveServerTimeZone: async[\s\S]*resolveLocationTimeZone/);
+  assert.match(around, /resolveLocationTimeZone\(viewport\.latitude, viewport\.longitude\)[\s\S]*selectMapViewportTimeZone/);
   assert.match(around, /saveInFlight\.current/);
   assert.match(around, /Demo plans stay on this device/);
   assert.match(planned, /getPlannedExperienceAction/);

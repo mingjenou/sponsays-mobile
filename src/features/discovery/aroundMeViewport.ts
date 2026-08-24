@@ -88,7 +88,6 @@ export const createAroundMeOpportunityDiagnostics = (
   candidates: readonly DiscoveryCandidate[],
   requestedAt: Date,
   timeZone: string | undefined,
-  markerAssetsReady: boolean,
 ) => {
   const visible = candidates.filter((candidate) => isAroundMeCandidateVisible(candidate, requestedAt, timeZone));
   const raw24HourCandidateCount = timeZone
@@ -108,9 +107,9 @@ export const createAroundMeOpportunityDiagnostics = (
     twentyFourHourEligibleCount: eligible24HourCandidateCount,
     raw24HourCandidateCount,
     eligible24HourCandidateCount,
-    markerAssetsReady,
     markerCandidateCount: visible.length,
     markerComponentCount: visible.length,
+    nativePinCount: visible.length,
     initialMarkerRenderComplete: visible.length > 0,
   };
 };

@@ -104,7 +104,8 @@ test('Around Me uses explicit settled-map refresh while Do still renders one rec
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'), readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'), readFile(resolve(directory, '../supabase/migrations/20260822_planned_experiences.sql'), 'utf8'),
   ]);
   assert.match(around, /onRegionChangeComplete=\{onRegionSettled\}/);
-  assert.match(around, /setMapSearchDirty\(true\)/);
+  assert.match(around, /type: 'viewport-settled'/);
+  assert.match(around, /mapState\.searchAreaDirty/);
   assert.match(around, /onPress=\{refreshCurrentViewport\}/);
   assert.doesNotMatch(around, /AROUND_ME_DEBOUNCE_MS/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);

@@ -2,7 +2,10 @@ import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { preferDiscoveryIntentMatches } from '@/src/features/discovery/matching';
 import { classifyDistanceBand } from '@/src/features/recommendations/distanceStrategy';
 import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
-import { countDistanceBands } from '@/src/features/recommendations/recommendationHistory';
+import {
+  countDistanceBands,
+  excludePreviouslyShownCandidates,
+} from '@/src/features/recommendations/recommendationHistory';
 import { classifyExperienceType } from '@/src/features/recommendations/experienceQuality';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import { buildExplanation } from './explanations';
@@ -24,7 +27,10 @@ export const makeRecommendation = (
   context: RecommendationContext,
   random: () => number = Math.random,
 ): RecommendationResult | undefined => {
-  const eligible = applyHardFilters(candidates, context);
+  const eligible = excludePreviouslyShownCandidates(
+    applyHardFilters(candidates, context),
+    context.recentRecommendations ?? [],
+  );
   const discoveryPool = preferDiscoveryIntentMatches(eligible, context.discoveryIntent);
   const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));
   const selected = context.discoveryIntent.normalizedQuery
@@ -49,7 +55,10 @@ export const getEmptySurpriseDiagnostics = (
   rawCandidateCount = candidates.length,
 ) => {
   if (context.discoveryIntent.normalizedQuery) return undefined;
-  const eligible = applyHardFilters(candidates, context);
+  const eligible = excludePreviouslyShownCandidates(
+    applyHardFilters(candidates, context),
+    context.recentRecommendations ?? [],
+  );
   const recentRecommendations = context.recentRecommendations ?? [];
   const raw24HourCandidateCount = context.timeZone
     ? candidates.filter((candidate) => !isEventCandidate(candidate) &&
@@ -81,7 +90,10 @@ export const getEmptySurpriseDiagnostics = (
     actionabilityScore: selected?.actionabilityScore,
     localDistinctivenessScore: selected?.localDistinctivenessScore,
     remainingOpenWindowScore: selected?.remainingOpenWindowScore,
+    temporalSuitabilityScore: selected?.temporalSuitabilityScore,
+    twentyFourHourReliabilityScore: selected?.twentyFourHourReliabilityScore,
     selectedProviderId: selected?.place.providerId ?? selected?.place.id,
+    recentProviderIds: recentRecommendations.map((entry) => entry.providerId),
     recommendation_family: selected?.recommendationFamily,
     distance_band: selected ? classifyDistanceBand(selected.place.distanceKm) : undefined,
     candidate_kind: selected

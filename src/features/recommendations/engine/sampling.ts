@@ -119,6 +119,22 @@ const buildDiversePool = (
   return pool;
 };
 
+export const applyRecentExperienceTypeCooldown = (
+  candidates: readonly ScoredCandidate[],
+  history: readonly RecommendationHistoryEntry[],
+): ScoredCandidate[] => {
+  if (candidates.length < 2 || history.length === 0) return [...candidates];
+  const recentTypes = [...new Set(history.slice(-2).map((entry) => entry.experienceType))];
+  const outsideTwoResultCooldown = candidates.filter((candidate) =>
+    !recentTypes.includes(classifyExperienceType(candidate.place)));
+  if (outsideTwoResultCooldown.length > 0) return outsideTwoResultCooldown;
+
+  const immediatelyPreviousType = history.at(-1)?.experienceType;
+  const outsideImmediateCooldown = candidates.filter((candidate) =>
+    classifyExperienceType(candidate.place) !== immediatelyPreviousType);
+  return outsideImmediateCooldown.length > 0 ? outsideImmediateCooldown : [...candidates];
+};
+
 const familyWeight = (
   family: ExperienceFamily,
   candidates: readonly ScoredCandidate[],
@@ -137,7 +153,8 @@ export const diverseEmptySurpriseSample = (
   recentRecommendations: readonly RecommendationHistoryEntry[] = [],
   random: () => number = Math.random,
 ): ScoredCandidate | undefined => {
-  const diversePool = buildDiversePool(scoredCandidates);
+  const cooledCandidates = applyRecentExperienceTypeCooldown(scoredCandidates, recentRecommendations);
+  const diversePool = buildDiversePool(cooledCandidates);
   const grouped = new Map<ExperienceFamily, ScoredCandidate[]>();
   diversePool.forEach((candidate) => {
     const family = classifyExperienceFamily(candidate.place);

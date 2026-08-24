@@ -33,6 +33,8 @@ export interface ScoredCandidate {
   actionabilityScore?: number;
   localDistinctivenessScore?: number;
   remainingOpenWindowScore?: number;
+  temporalSuitabilityScore?: number;
+  twentyFourHourReliabilityScore?: number;
 }
 
 export interface RecommendationResult extends ScoredCandidate {
