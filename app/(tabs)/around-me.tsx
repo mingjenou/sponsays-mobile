@@ -46,6 +46,7 @@ import {
 import { createTimeOptions } from '@/src/features/discovery/when';
 import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
 import { resolveCurrentLocationTimeZone } from '@/src/features/discovery/timeZoneResolution';
+import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import {
   createWhatsOnNowTrace,
   DEFAULT_WHATS_ON_NOW_CONTROLS,
@@ -121,6 +122,7 @@ export default function AroundMeScreen() {
   const [plannedConfirmation, setPlannedConfirmation] = useState<{ id: string; name: string }>();
   const [savingPlan, setSavingPlan] = useState(false);
   const [markerAssetsReady, setMarkerAssetsReady] = useState(false);
+  const initialMarkerRenderLogged = useRef(false);
 
   const selectMarker = (nextIdentity?: string) => setSelectedIdentity(nextIdentity);
 
@@ -275,7 +277,7 @@ export default function AroundMeScreen() {
         if (!active) return;
         markerAssetsReadyRef.current = false;
         setMarkerAssetsReady(false);
-        setMessage("Map icons couldn't load. Reopen Around Me to try again.");
+        if (__DEV__) console.info('[SponSays map markers] optional asset preload unavailable; bundled marker resources remain active');
       });
     return () => { active = false; };
   }, []);
@@ -342,6 +344,21 @@ export default function AroundMeScreen() {
   }, [locationTimeZone]);
 
   const selected = useMemo(() => candidates.find((candidate) => identityFor(candidate) === selectedIdentity), [candidates, selectedIdentity]);
+
+  useEffect(() => {
+    if (!__DEV__ || candidates.length === 0) return;
+    const initialMarkerRenderComplete = initialMarkerRenderLogged.current || candidates.length > 0;
+    initialMarkerRenderLogged.current = initialMarkerRenderComplete;
+    console.info(`[SponSays map marker lifecycle] ${JSON.stringify({
+      aroundMeCandidateCount: candidates.length,
+      markerComponentCount: candidates.length,
+      markerAssetsReady,
+      initialMarkerRenderComplete,
+      selectedMarkerId: selectedIdentity,
+      selected24HourCandidateCount: selected && locationTimeZone && !isEventCandidate(selected) &&
+        isTwentyFourHourPlace(selected, new Date().toISOString(), locationTimeZone) ? 1 : 0,
+    })}`);
+  }, [candidates, locationTimeZone, markerAssetsReady, selected, selectedIdentity]);
 
   const onRegionSettled = (next: Region) => {
     setRegion(next);
@@ -453,7 +470,7 @@ export default function AroundMeScreen() {
           showsMyLocationButton={location?.source === 'device'}
           onRegionChangeComplete={onRegionSettled}
         >
-          {markerAssetsReady ? candidates.map((candidate) => {
+          {candidates.map((candidate) => {
             const identity = identityFor(candidate);
             const markerClass = mapMarkerClass(candidate);
             const markerPresentation = getCandidateMapPresentation(candidate);
@@ -464,15 +481,16 @@ export default function AroundMeScreen() {
                 identifier={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 anchor={AROUND_ME_MARKER_ANCHOR}
-                image={getAroundMeMarkerImage(markerPresentation.icon, selectedMarker)}
+                image={getAroundMeMarkerImage(markerPresentation.icon)}
                 zIndex={getAroundMeMarkerZIndex(selectedMarker)}
                 title={candidate.name}
                 description={isEventCandidate(candidate) ? eventDateLabel(candidate) : candidate.category}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
+                accessibilityState={{ selected: selectedMarker }}
                 onPress={() => selectMarker(identity)}
               />
             );
-          }) : null}
+          })}
         </MapView>
 
         <View pointerEvents="none" style={styles.headerOverlay}>
@@ -482,11 +500,7 @@ export default function AroundMeScreen() {
           <Text style={styles.nowLabel}>Open or happening now</Text>
         </View>
 
-        {!markerAssetsReady ? (
-          <View accessibilityLabel="Loading map icons" style={styles.markerAssetLoading}>
-            <ActivityIndicator size="small" color={colors.blueDark} />
-          </View>
-        ) : authIdentity && (loading || mapSearchDirty || refreshFailed) ? (
+        {authIdentity && (loading || mapSearchDirty || refreshFailed) ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
@@ -608,7 +622,6 @@ const styles = StyleSheet.create({
   locationLabel: { ...typography.eyebrow, color: colors.coral, fontSize: 10, lineHeight: 14 },
   nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
   refreshButton: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
-  markerAssetLoading: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
   refreshButtonRetry: { borderColor: colors.coral },
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },

@@ -17,14 +17,19 @@ import {
   createDefaultRequestedDateTime,
   createTimeOptions,
   ensureRequestedDateTimeIsFuture,
+  getRollingTimeMiddleIndex,
   getLocalDateKey,
   getLocalTimeKey,
   getNearestFutureHalfHour,
   isLocalDateTimeBeforeNextSlot,
+  normalizeRollingTimeIndex,
+  ROLLING_TIME_CYCLE_COUNT,
   replaceRequestedDate,
   replaceRequestedTime,
+  TIME_OPTION_COUNT,
 } from '@/src/features/discovery/when';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
+import { getNearestFutureSelection } from '@/src/features/discovery/zonedWhen';
 import { MAX_REPLACEMENTS_PER_SESSION } from '@/src/constants/recommendations';
 import {
   makeRecommendation,
@@ -105,7 +110,7 @@ test('When, Budget and Who filters map to typed constraints and summary copy', (
   });
 });
 
-test('date and time selectors use 14 local dates and 30-minute times from 6 AM to 11:30 PM', () => {
+test('date and time selectors use 14 local dates and all 48 canonical half-hour times', () => {
   const now = new Date(2026, 7, 22, 16, 46, 7);
   const dates = createDateOptions(now);
   const times = createTimeOptions();
@@ -114,9 +119,46 @@ test('date and time selectors use 14 local dates and 30-minute times from 6 AM t
   assert.equal(dates[1]?.label, 'Tomorrow 23 Aug');
   assert.equal(dates[2]?.label, 'Mon 24 Aug');
   assert.match(dates[0]?.accessibilityLabel ?? '', /^Today, Saturday 22 August$/);
-  assert.equal(times.length, 36);
-  assert.equal(times[0]?.timeKey, '06:00');
+  assert.equal(times.length, 48);
+  assert.equal(times.length, TIME_OPTION_COUNT);
+  assert.equal(new Set(times.map(({ timeKey }) => timeKey)).size, 48);
+  assert.equal(times[0]?.timeKey, '00:00');
   assert.equal(times.at(-1)?.timeKey, '23:30');
+});
+
+test('rolling time wheel repeats virtual cycles while normalizing to canonical HH:mm values', async () => {
+  const times = createTimeOptions();
+  const virtualCount = times.length * ROLLING_TIME_CYCLE_COUNT;
+  for (let index = 0; index < virtualCount; index += 1) {
+    const canonical = times[normalizeRollingTimeIndex(index, times.length)];
+    assert.match(canonical?.timeKey ?? '', /^\d{2}:\d{2}$/);
+  }
+  assert.equal(getRollingTimeMiddleIndex(3, times.length), times.length * 2 + 3);
+  const wheel = await readFile(resolve(dirname(fileURLToPath(import.meta.url)), '../src/components/pickers/DateTimeWheelPicker.tsx'), 'utf8');
+  assert.match(wheel, /accessibilityLabel="Time" circular/);
+  assert.match(wheel, /ROLLING_TIME_CYCLE_COUNT/);
+  assert.match(wheel, /normalizeRollingTimeIndex/);
+});
+
+test('all-day nearest-half-hour defaults work at 1 AM and roll the date at midnight', () => {
+  const early = getNearestFutureHalfHour(new Date(2026, 7, 22, 1, 12));
+  assert.equal(getLocalTimeKey(early), '01:30');
+  const midnight = getNearestFutureHalfHour(new Date(2026, 7, 22, 23, 50));
+  assert.equal(getLocalDateKey(midnight), '2026-08-23');
+  assert.equal(getLocalTimeKey(midnight), '00:00');
+
+  const adelaideEarly = getNearestFutureSelection(
+    'Australia/Adelaide',
+    new Date('2030-08-19T15:42:00.000Z'),
+  );
+  assert.equal(adelaideEarly.dateKey, '2030-08-20');
+  assert.equal(adelaideEarly.timeKey, '01:30');
+  const adelaideMidnight = getNearestFutureSelection(
+    'Australia/Adelaide',
+    new Date('2030-08-20T14:20:00.000Z'),
+  );
+  assert.equal(adelaideMidnight.dateKey, '2030-08-21');
+  assert.equal(adelaideMidnight.timeKey, '00:00');
 });
 
 test('selected local date and time map to one canonical ISO datetime', () => {
@@ -166,7 +208,7 @@ test('default requested time is the nearest future half hour and rolls late nigh
 
   const late = new Date(2026, 7, 22, 23, 45);
   const rolled = getNearestFutureHalfHour(late);
-  assert.equal(getLocalTimeKey(rolled), '06:00');
+  assert.equal(getLocalTimeKey(rolled), '00:00');
   assert.notEqual(getLocalDateKey(rolled), getLocalDateKey(late));
 });
 

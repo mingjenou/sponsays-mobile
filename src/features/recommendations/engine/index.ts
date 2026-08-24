@@ -4,6 +4,7 @@ import { classifyDistanceBand } from '@/src/features/recommendations/distanceStr
 import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
 import { countDistanceBands } from '@/src/features/recommendations/recommendationHistory';
 import { classifyExperienceType } from '@/src/features/recommendations/experienceQuality';
+import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import { buildExplanation } from './explanations';
 import { applyHardFilters } from './filters';
 import { diverseEmptySurpriseSample, weightedSample } from './sampling';
@@ -50,6 +51,16 @@ export const getEmptySurpriseDiagnostics = (
   if (context.discoveryIntent.normalizedQuery) return undefined;
   const eligible = applyHardFilters(candidates, context);
   const recentRecommendations = context.recentRecommendations ?? [];
+  const raw24HourCandidateCount = context.timeZone
+    ? candidates.filter((candidate) => !isEventCandidate(candidate) &&
+        isTwentyFourHourPlace(candidate, context.requestedDateTime, context.timeZone!)).length
+    : 0;
+  const eligible24HourCandidateCount = context.timeZone
+    ? eligible.filter((candidate) => !isEventCandidate(candidate) &&
+        isTwentyFourHourPlace(candidate, context.requestedDateTime, context.timeZone!)).length
+    : 0;
+  const selected24HourCandidateCount = selected && context.timeZone && !isEventCandidate(selected.place) &&
+    isTwentyFourHourPlace(selected.place, context.requestedDateTime, context.timeZone) ? 1 : 0;
   return {
     rawCandidateCount,
     eligibleCandidateCount: eligible.length,
@@ -58,6 +69,9 @@ export const getEmptySurpriseDiagnostics = (
     eventCount: eligible.filter(isEventCandidate).length,
     limitedTimeCount: eligible.filter((candidate) =>
       isEventCandidate(candidate) && candidate.opportunityScarcity > 0).length,
+    raw24HourCandidateCount,
+    eligible24HourCandidateCount,
+    selected24HourCandidateCount,
     recentFamilies: recentRecommendations.map((entry) => entry.family),
     recentDistanceBands: recentRecommendations.map((entry) => entry.distanceBand),
     recentExperienceTypes: recentRecommendations.map((entry) => entry.experienceType),

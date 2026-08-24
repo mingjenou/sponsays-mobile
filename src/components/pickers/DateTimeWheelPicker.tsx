@@ -8,7 +8,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import type { DiscoveryDateOption, DiscoveryTimeOption } from '@/src/features/discovery/when';
+import {
+  getRollingTimeMiddleIndex,
+  normalizeRollingTimeIndex,
+  ROLLING_TIME_CYCLE_COUNT,
+  type DiscoveryDateOption,
+  type DiscoveryTimeOption,
+} from '@/src/features/discovery/when';
 import { colors, radius, spacing, typography } from '@/src/theme';
 
 export const DATE_TIME_WHEEL_ROW_HEIGHT = 44;
@@ -20,6 +26,10 @@ interface WheelOption {
   key: string;
   label: string;
   accessibilityLabel: string;
+}
+
+interface RenderedWheelOption extends WheelOption {
+  renderKey: string;
 }
 
 export interface DateTimeWheelPickerProps {
@@ -54,6 +64,10 @@ export function DateTimeWheelPicker({
     accessibilityLabel: option.label,
   }));
 
+  useEffect(() => {
+    if (__DEV__) console.info(`[SponSays time wheel] ${JSON.stringify({ timeOptionCount: timeOptions.length })}`);
+  }, [timeOptions.length]);
+
   return (
     <View style={styles.picker}>
       <View style={styles.headers}>
@@ -64,7 +78,7 @@ export function DateTimeWheelPicker({
         <View pointerEvents="none" style={styles.selectionRegion} />
         <WheelColumn accessibilityLabel="Date" disabledKeys={disabledDateKeys} onChange={onDateChange} options={dates} selectedKey={selectedDateKey} />
         <View pointerEvents="none" style={styles.divider} />
-        <WheelColumn accessibilityLabel="Time" disabledKeys={disabledTimeKeys} onChange={onTimeChange} options={times} selectedKey={selectedTimeKey} />
+        <WheelColumn accessibilityLabel="Time" circular disabledKeys={disabledTimeKeys} onChange={onTimeChange} options={times} selectedKey={selectedTimeKey} />
       </View>
     </View>
   );
@@ -72,43 +86,58 @@ export function DateTimeWheelPicker({
 
 function WheelColumn({
   accessibilityLabel,
+  circular = false,
   disabledKeys,
   onChange,
   options,
   selectedKey,
 }: {
   accessibilityLabel: 'Date' | 'Time';
+  circular?: boolean;
   disabledKeys: Set<string>;
   onChange: (key: string) => void;
   options: WheelOption[];
   selectedKey: string;
 }) {
   const scrollRef = useRef<ScrollView>(null);
-  const selectedIndex = Math.max(0, options.findIndex((option) => option.key === selectedKey));
-  const selected = options[selectedIndex] ?? options[0]!;
+  const canonicalSelectedIndex = Math.max(0, options.findIndex((option) => option.key === selectedKey));
+  const selectedIndex = circular
+    ? getRollingTimeMiddleIndex(canonicalSelectedIndex, options.length)
+    : canonicalSelectedIndex;
+  const selected = options[canonicalSelectedIndex] ?? options[0]!;
+  const renderedOptions: RenderedWheelOption[] = circular
+    ? Array.from({ length: ROLLING_TIME_CYCLE_COUNT }, (_unused, cycle) =>
+        options.map((option) => ({ ...option, renderKey: `${cycle}:${option.key}` }))).flat()
+    : options.map((option) => ({ ...option, renderKey: option.key }));
 
   const scrollToIndex = (index: number, animated: boolean) => {
     scrollRef.current?.scrollTo({ y: index * DATE_TIME_WHEEL_ROW_HEIGHT, animated });
   };
   const selectIndex = (index: number) => {
-    const boundedIndex = Math.max(0, Math.min(options.length - 1, index));
-    const option = options[boundedIndex];
+    const canonicalIndex = circular
+      ? normalizeRollingTimeIndex(index, options.length)
+      : Math.max(0, Math.min(options.length - 1, index));
+    const option = options[canonicalIndex];
     if (!option || disabledKeys.has(option.key)) {
       scrollToIndex(selectedIndex, true);
       return;
     }
     onChange(option.key);
-    scrollToIndex(boundedIndex, true);
+    scrollToIndex(circular ? getRollingTimeMiddleIndex(canonicalIndex, options.length) : canonicalIndex, !circular);
   };
   const move = (direction: -1 | 1) => {
-    let nextIndex = selectedIndex + direction;
-    while (nextIndex >= 0 && nextIndex < options.length) {
-      const option = options[nextIndex];
+    let nextIndex = canonicalSelectedIndex + direction;
+    let visited = 0;
+    while (visited < options.length) {
+      const canonicalIndex = circular ? normalizeRollingTimeIndex(nextIndex, options.length) : nextIndex;
+      if (canonicalIndex < 0 || canonicalIndex >= options.length) return;
+      const option = options[canonicalIndex];
       if (option && !disabledKeys.has(option.key)) {
-        selectIndex(nextIndex);
+        selectIndex(circular ? getRollingTimeMiddleIndex(canonicalIndex, options.length) : canonicalIndex);
         return;
       }
       nextIndex += direction;
+      visited += 1;
     }
   };
 
@@ -139,13 +168,13 @@ function WheelColumn({
         showsVerticalScrollIndicator={false}
         snapToInterval={DATE_TIME_WHEEL_ROW_HEIGHT}
       >
-        {options.map((option, index) => {
+        {renderedOptions.map((option, index) => {
           const distance = Math.abs(index - selectedIndex);
           const disabled = disabledKeys.has(option.key);
           const opacity = disabled ? 0.1 : distance === 0 ? 1 : distance === 1 ? 0.55 : distance === 2 ? 0.22 : 0.08;
           return (
             <Pressable
-              key={option.key}
+              key={option.renderKey}
               accessible={false}
               disabled={disabled}
               onPress={() => selectIndex(index)}

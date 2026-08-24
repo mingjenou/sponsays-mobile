@@ -89,6 +89,18 @@ test('Google translator preserves Live Music as venue discovery, not an event cl
   assert.equal(body.openNow, undefined);
 });
 
+test('Google translator gives explicit Bakery NOW intent a bakery provider type', () => {
+  const body = translateToGoogleTextSearch({
+    ...request,
+    query: 'bakery',
+    timeMode: 'NOW',
+    requestedDateTime: '2026-08-22T02:00:00.000Z',
+  }, new Date('2026-08-22T02:00:00.000Z'));
+  assert.equal(body.textQuery, 'bakery');
+  assert.equal(body.includedType, 'bakery');
+  assert.equal(body.openNow, true);
+});
+
 test('Google translator uses openNow only near now and keeps Free as recommendation intent', () => {
   const now = new Date('2026-08-22T02:00:00.000Z');
   const nearNow = translateToGoogleTextSearch({

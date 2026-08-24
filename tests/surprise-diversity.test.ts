@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createDiscoveryIntent } from '../src/features/discovery/intent';
 import { DEFAULT_DISCOVERY_FILTERS } from '../src/features/discovery/options';
 import {
+  BROAD_NEARBY_GROUPS,
   buildBroadNearbySearches,
   interleaveNearbyCandidateGroups,
   normalizeGoogleNearbyResponses,
@@ -161,6 +162,33 @@ test('bounded Nearby normalization round-robins healthy provider groups before t
     normalized.candidates.map((candidate) => classifyExperienceFamily(candidate)),
     ['FOOD', 'CULTURE', 'ACTIVE', 'FOOD', 'CULTURE', 'ACTIVE'],
   );
+});
+
+test('restaurant volume cannot remove a bakery returned by the balanced bounded group', () => {
+  const restaurantGroup = Array.from({ length: 12 }, (_, index) => place(`restaurant-${index}`, 'restaurant'));
+  const bakeryGroup = [place('all-hours-bakery', 'bakery')];
+  const cultureGroup = [place('museum-result', 'museum')];
+  const payloads = [restaurantGroup, bakeryGroup, cultureGroup].map((group) => ({
+    places: group.map((candidate) => ({
+      id: candidate.id,
+      displayName: { text: candidate.name },
+      location: { latitude: candidate.latitude, longitude: candidate.longitude },
+      primaryType: candidate.primaryType,
+      types: candidate.types,
+      currentOpeningHours: { openNow: true, periods: [{ open: { day: 0, hour: 0, minute: 0 } }] },
+      regularOpeningHours: { periods: [{ open: { day: 0, hour: 0, minute: 0 } }] },
+    })),
+  }));
+  const normalized = normalizeGoogleNearbyResponses(payloads, {
+    latitude: -34.92,
+    longitude: 138.61,
+    maxCandidates: 3,
+    requireConfirmedOpenNow: true,
+  });
+  assert.deepEqual(normalized.candidates.map(({ id }) => id), ['restaurant-0', 'all-hours-bakery', 'museum-result']);
+  const bakeryProviderGroup = BROAD_NEARBY_GROUPS.find((group) =>
+    Array.from<string>(group).includes('bakery'));
+  assert.equal(Array.from<string>(bakeryProviderGroup ?? []).includes('restaurant'), false);
 });
 
 test('shared spontaneous configuration expands empty and hiking Do discovery without changing call count', () => {

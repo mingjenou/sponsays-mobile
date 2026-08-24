@@ -76,9 +76,17 @@ test('Nearby broad discovery uses a bounded internal provider strategy', () => {
   const bodies = buildBroadNearbySearches({ latitude: -34.9, longitude: 138.6, maxCandidates: MAX_NEARBY_RESULTS });
   assert.equal(bodies.length, MAX_NEARBY_PROVIDER_CALLS);
   assert.equal(BROAD_NEARBY_GROUPS.flat().includes('restaurant'), true);
+  assert.equal(BROAD_NEARBY_GROUPS.flat().includes('bakery'), true);
   assert.equal(BROAD_NEARBY_GROUPS.flat().includes('museum'), true);
   assert.equal(BROAD_NEARBY_GROUPS.flat().includes('park'), true);
   assert.equal(bodies.every((body) => body.maxResultCount <= 20), true);
+  const bakeryGroup = BROAD_NEARBY_GROUPS.find((group) => Array.from<string>(group).includes('bakery'))!;
+  assert.equal(
+    Array.from<string>(bakeryGroup).includes('restaurant'),
+    false,
+    'restaurant popularity must not crowd bakery collection',
+  );
+  assert.equal(MAX_NEARBY_PROVIDER_CALLS, 3);
   assert.equal(validateNearbyRequest({ latitude: -34.9, longitude: 138.6, maxCandidates: MAX_NEARBY_RESULTS + 1 }).ok, false);
 });
 

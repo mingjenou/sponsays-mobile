@@ -24,7 +24,7 @@ const KEYWORD_RULES: KeywordRule[] = [
     candidateTerms: ['live music', 'music', 'concert', 'nightlife', 'entertainment', 'culture'],
   },
   {
-    patterns: ['coffee', 'cafe', 'café'],
+    patterns: ['coffee', 'cafe', 'café', 'bakery', 'bakeries', 'pastry', 'pastries'],
     candidateTerms: ['coffee', 'cafe', 'bakery'],
   },
   {

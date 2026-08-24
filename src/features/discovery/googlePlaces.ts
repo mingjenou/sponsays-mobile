@@ -185,6 +185,9 @@ const classifyQuery = (query: string) => {
   if (/\b(live music|concert|gig)\b/.test(normalized)) {
     return { textQuery: normalized || 'live music venues', includedType: 'live_music_venue' };
   }
+  if (/\b(bakery|bakeries|baked goods|pastry|pastries)\b/.test(normalized)) {
+    return { textQuery: normalized || 'bakery', includedType: 'bakery' };
+  }
   return { textQuery: normalized || 'interesting places and activities' };
 };
 

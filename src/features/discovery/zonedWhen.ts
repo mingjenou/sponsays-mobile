@@ -1,8 +1,6 @@
 import type { DiscoveryDateOption } from './when.ts';
 import {
   DATE_OPTION_COUNT,
-  FIRST_TIME_MINUTES,
-  LAST_TIME_MINUTES,
   TIME_INTERVAL_MINUTES,
 } from './when.ts';
 
@@ -142,15 +140,8 @@ export const getNearestFutureSelection = (
   now: Date = new Date(),
 ): { dateKey: string; timeKey: string; requestedDateTime: string } => {
   const rounded = new Date(Math.ceil((now.getTime() + 1) / (TIME_INTERVAL_MINUTES * 60_000)) * TIME_INTERVAL_MINUTES * 60_000);
-  let dateKey = getZonedDateKey(rounded, timeZone);
-  let timeKey = getZonedTimeKey(rounded, timeZone);
-  const [hours, minutes] = timeKey.split(':').map(Number);
-  const total = hours! * 60 + minutes!;
-  if (total < FIRST_TIME_MINUTES) timeKey = '06:00';
-  if (total > LAST_TIME_MINUTES) {
-    dateKey = addCalendarDays(dateKey, 1);
-    timeKey = '06:00';
-  }
+  const dateKey = getZonedDateKey(rounded, timeZone);
+  const timeKey = getZonedTimeKey(rounded, timeZone);
   return { dateKey, timeKey, requestedDateTime: resolveZonedDateTime(dateKey, timeKey, timeZone) };
 };
 

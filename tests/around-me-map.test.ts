@@ -98,25 +98,22 @@ test('marker selection opens a sourced preview without immediate navigation', as
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
 });
 
-test('selected marker keeps stable bottom-aligned native image geometry and remains visible', async () => {
+test('selected marker keeps stable identity, image resource, and bottom-aligned native geometry', async () => {
   assert.deepEqual(AROUND_ME_MARKER_ANCHOR, { x: 0.5, y: 0.84375 });
   assert.deepEqual(getAroundMeMarkerAnchor(), AROUND_ME_MARKER_ANCHOR);
   assert.equal(getAroundMeMarkerZIndex(false), 1);
   assert.equal(getAroundMeMarkerZIndex(true), 3);
 
-  const [screen, assets, normalAsset, selectedAsset] = await Promise.all([
+  const [screen, assets] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
-    readFile(resolve(directory, '../assets/markers/restaurant.png')),
-    readFile(resolve(directory, '../assets/markers/restaurant-selected.png')),
   ]);
   assert.match(screen, /anchor=\{AROUND_ME_MARKER_ANCHOR\}/);
-  assert.match(screen, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon, selectedMarker\)\}/);
-  assert.match(assets, /restaurant-selected\.png/);
-  assert.match(assets, /calendar-selected\.png/);
-  assert.match(assets, /location-selected\.png/);
-  assert.equal(normalAsset.readUInt32BE(16), selectedAsset.readUInt32BE(16));
-  assert.equal(normalAsset.readUInt32BE(20), selectedAsset.readUInt32BE(20));
+  assert.match(screen, /key=\{identity\}/);
+  assert.match(screen, /identifier=\{identity\}/);
+  assert.match(screen, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon\)\}/);
+  assert.match(screen, /accessibilityState=\{\{ selected: selectedMarker \}\}/);
+  assert.doesNotMatch(assets, /-selected\.png/);
 });
 
 test('iOS markers use native static images without React child snapshots or tracking hacks', async () => {
@@ -147,7 +144,7 @@ test('every marker icon has matching normal, selected, 2x, and 3x bundled assets
   }
 });
 
-test('marker assets preload before native markers render and fallback is always bundled', async () => {
+test('optional marker preload never gates initial native marker mounting and fallback is bundled', async () => {
   const [screen, assets, generator] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/features/discovery/aroundMeMarkerAssets.ts'), 'utf8'),
@@ -155,9 +152,9 @@ test('marker assets preload before native markers render and fallback is always 
   ]);
   assert.match(assets, /Asset\.loadAsync\(AROUND_ME_MARKER_ASSET_MODULES\)/);
   assert.match(assets, /FALLBACK_NORMAL_MARKER/);
-  assert.match(assets, /FALLBACK_SELECTED_MARKER/);
   assert.match(screen, /preloadAroundMeMarkerAssets\(\)/);
-  assert.match(screen, /markerAssetsReady \? candidates\.map/);
+  assert.match(screen, /\{candidates\.map\(\(candidate\) =>/);
+  assert.doesNotMatch(screen, /markerAssetsReady \? candidates\.map/);
   assert.match(screen, /markerAssetsReadyRef\.current = true/);
   assert.doesNotMatch(generator, /for \(let dy = 0; dy < scale/);
   assert.match(generator, /scaledRadius = radius \* scale/);
@@ -183,21 +180,40 @@ test('24-hour experiences survive Around Me while airports and utilities never b
     [bakery, airport, supermarket], now, 'Australia/Adelaide', true,
   ), {
     rawCandidateCount: 3,
+    aroundMeCandidateCount: 1,
     excludedNonExperiential: 2,
     excludedTransportInfrastructure: 1,
     twentyFourHourEligibleCount: 1,
+    raw24HourCandidateCount: 3,
+    eligible24HourCandidateCount: 1,
     markerAssetsReady: true,
     markerCandidateCount: 1,
+    markerComponentCount: 1,
+    initialMarkerRenderComplete: true,
   });
 });
 
-test('cached candidates remain independent from marker preload readiness', () => {
+test('eligible candidates mount regardless of marker preload readiness', () => {
   const now = new Date('2030-08-20T10:00:00.000Z');
   const before = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', false);
   const after = createAroundMeOpportunityDiagnostics([place], now, 'Australia/Adelaide', true);
   assert.equal(before.rawCandidateCount, 1);
-  assert.equal(before.markerCandidateCount, 0);
+  assert.equal(before.markerCandidateCount, 1);
+  assert.equal(before.markerComponentCount, 1);
+  assert.equal(before.initialMarkerRenderComplete, true);
   assert.equal(after.markerCandidateCount, 1);
+});
+
+test('selection changes never alter the stable marker tree or underlying image resource', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.match(marker, /key=\{identity\}/);
+  assert.match(marker, /identifier=\{identity\}/);
+  assert.match(marker, /image=\{getAroundMeMarkerImage\(markerPresentation\.icon\)\}/);
+  assert.doesNotMatch(marker, /image=\{[^}]*selectedMarker/);
+  assert.match(marker, /zIndex=\{getAroundMeMarkerZIndex\(selectedMarker\)\}/);
+  assert.match(screen, /const selected = useMemo\(\(\) => candidates\.find/);
+  assert.doesNotMatch(screen, /filter\([^\n]*selectedIdentity|key=\{[^}]*selectedMarker/);
 });
 
 test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {

@@ -1,7 +1,15 @@
 export const DATE_OPTION_COUNT = 14;
 export const TIME_INTERVAL_MINUTES = 30;
-export const FIRST_TIME_MINUTES = 6 * 60;
+export const FIRST_TIME_MINUTES = 0;
 export const LAST_TIME_MINUTES = 23 * 60 + 30;
+export const TIME_OPTION_COUNT = 24 * 60 / TIME_INTERVAL_MINUTES;
+export const ROLLING_TIME_CYCLE_COUNT = 5;
+
+export const normalizeRollingTimeIndex = (index: number, optionCount = TIME_OPTION_COUNT): number =>
+  ((index % optionCount) + optionCount) % optionCount;
+
+export const getRollingTimeMiddleIndex = (canonicalIndex: number, optionCount = TIME_OPTION_COUNT): number =>
+  Math.floor(ROLLING_TIME_CYCLE_COUNT / 2) * optionCount + canonicalIndex;
 
 export interface DiscoveryDateOption {
   dateKey: string;
@@ -51,12 +59,6 @@ export const getNearestFutureHalfHour = (now: Date = new Date()): Date => {
     next.setMinutes(minutes + (TIME_INTERVAL_MINUTES - remainder));
   }
 
-  const minutesSinceMidnight = next.getHours() * 60 + next.getMinutes();
-  if (minutesSinceMidnight < FIRST_TIME_MINUTES) next.setHours(6, 0, 0, 0);
-  if (minutesSinceMidnight > LAST_TIME_MINUTES) {
-    next.setDate(next.getDate() + 1);
-    next.setHours(6, 0, 0, 0);
-  }
   return next;
 };
 
@@ -134,7 +136,7 @@ export const createDateOptions = (now: Date = new Date()): DiscoveryDateOption[]
 
 export const createTimeOptions = (): DiscoveryTimeOption[] =>
   Array.from(
-    { length: (LAST_TIME_MINUTES - FIRST_TIME_MINUTES) / TIME_INTERVAL_MINUTES + 1 },
+    { length: TIME_OPTION_COUNT },
     (_unused, index) => {
       const minutesSinceMidnight = FIRST_TIME_MINUTES + index * TIME_INTERVAL_MINUTES;
       const hours = Math.floor(minutesSinceMidnight / 60);

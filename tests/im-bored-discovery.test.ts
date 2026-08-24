@@ -10,7 +10,11 @@ import {
   getExperienceActionabilityScore,
   getLocalDistinctivenessScore,
 } from '../src/features/recommendations/experienceQuality';
-import { makeRecommendation, type RecommendationContext } from '../src/features/recommendations/engine';
+import {
+  getEmptySurpriseDiagnostics,
+  makeRecommendation,
+  type RecommendationContext,
+} from '../src/features/recommendations/engine';
 import { applyHardFilters } from '../src/features/recommendations/engine/filters';
 import { scoreCandidate } from '../src/features/recommendations/engine/scoring';
 import { createRecommendationHistoryEntry } from '../src/features/recommendations/recommendationHistory';
@@ -121,6 +125,16 @@ test('controlled Empty Surprise sampling gives stronger experiences credible pro
   assert.equal(counts.has(supermarket.id), false);
   assert.equal(counts.has(airport.id), false);
   assert.equal(counts.has(nearlyClosed.id), false);
+});
+
+test('24-hour diagnostics trace the bakery from the raw pool through eligibility and selection', () => {
+  const selected = makeRecommendation([bakery], context(), () => 0.5);
+  assert.ok(selected);
+  const diagnostics = getEmptySurpriseDiagnostics(candidates, context(), selected);
+  assert.ok(diagnostics);
+  assert.equal(diagnostics.raw24HourCandidateCount, 3);
+  assert.equal(diagnostics.eligible24HourCandidateCount, 1);
+  assert.equal(diagnostics.selected24HourCandidateCount, 1);
 });
 
 test('recent rejection history penalizes the same experience type within an otherwise shared family', () => {

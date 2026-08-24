@@ -7,7 +7,7 @@ export const getPlaceDiscoveryStrategy = (query: string): PlaceDiscoveryStrategy
 export const getDiscoverySourceStrategy = (query: string): DiscoverySourceStrategy => {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return 'events_and_places';
-  if (/\b(food|eat|restaurant|vegetarian|vegan|coffee|cafe|hike|hiking|trail|walk|park|outdoors)\b/.test(normalized)) {
+  if (/\b(food|eat|restaurant|vegetarian|vegan|coffee|cafe|bakery|bakeries|hike|hiking|trail|walk|park|outdoors)\b/.test(normalized)) {
     return 'places';
   }
   return /\b(event|concert|gig|live music|music|festival|show|theatre|theater|comedy|sport|exhibition|art|market)\b/.test(normalized)

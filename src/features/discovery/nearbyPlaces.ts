@@ -35,9 +35,9 @@ export interface NearbyBody {
 // These groups are provider implementation details, never user-facing filters.
 // Three bounded calls provide variety without a large provider fan-out.
 export const BROAD_NEARBY_GROUPS = [
-  ['restaurant', 'vegetarian_restaurant', 'cafe', 'bakery', 'bar'],
-  ['museum', 'art_gallery', 'tourist_attraction', 'movie_theater', 'performing_arts_theater'],
-  ['park', 'hiking_area', 'national_park', 'botanical_garden', 'amusement_center'],
+  ['restaurant', 'vegetarian_restaurant'],
+  ['cafe', 'bakery', 'bar', 'movie_theater', 'performing_arts_theater', 'amusement_center'],
+  ['museum', 'art_gallery', 'tourist_attraction', 'park', 'hiking_area', 'national_park', 'botanical_garden'],
 ] as const;
 
 const boundedRadius = (request: NearbyRequest): number =>

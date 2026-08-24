@@ -91,17 +91,27 @@ export const createAroundMeOpportunityDiagnostics = (
   markerAssetsReady: boolean,
 ) => {
   const visible = candidates.filter((candidate) => isAroundMeCandidateVisible(candidate, requestedAt, timeZone));
+  const raw24HourCandidateCount = timeZone
+    ? candidates.filter((candidate) => !isEventCandidate(candidate) &&
+        isTwentyFourHourPlace(candidate, requestedAt.toISOString(), timeZone)).length
+    : 0;
+  const eligible24HourCandidateCount = timeZone
+    ? visible.filter((candidate) => !isEventCandidate(candidate) &&
+        isTwentyFourHourPlace(candidate, requestedAt.toISOString(), timeZone)).length
+    : 0;
   return {
     rawCandidateCount: candidates.length,
+    aroundMeCandidateCount: visible.length,
     excludedNonExperiential: candidates.filter((candidate) => !isExplorationSuitable(candidate)).length,
     excludedTransportInfrastructure: candidates.filter((candidate) =>
       !isEventCandidate(candidate) && isTransportInfrastructure(candidate)).length,
-    twentyFourHourEligibleCount: timeZone
-      ? visible.filter((candidate) => !isEventCandidate(candidate) &&
-          isTwentyFourHourPlace(candidate, requestedAt.toISOString(), timeZone)).length
-      : 0,
+    twentyFourHourEligibleCount: eligible24HourCandidateCount,
+    raw24HourCandidateCount,
+    eligible24HourCandidateCount,
     markerAssetsReady,
-    markerCandidateCount: markerAssetsReady ? visible.length : 0,
+    markerCandidateCount: visible.length,
+    markerComponentCount: visible.length,
+    initialMarkerRenderComplete: visible.length > 0,
   };
 };
 
