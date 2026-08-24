@@ -146,7 +146,7 @@ export default function AroundMeScreen() {
     const cached = force ? undefined : findReusableViewport(cache.current, viewport);
     if (cached) {
       if (requestIsStale()) return;
-      updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates));
+      updateCandidates(mergeAroundMeCandidates(candidatesRef.current, cached.candidates, new Date(), cached.timeZone));
       setLocationTimeZone(cached.timeZone);
       lastLoadedViewport.current = cached.viewport;
       setMapSearchDirty(false);
@@ -215,7 +215,7 @@ export default function AroundMeScreen() {
 
     const rawCandidates = [...places.candidates, ...events.candidates];
     const refreshedAt = new Date();
-    const incoming = mergeAroundMeCandidates([], rawCandidates, refreshedAt);
+    const incoming = mergeAroundMeCandidates([], rawCandidates, refreshedAt, resolvedTimeZone);
     const providerHealth = places.health === 'HEALTHY' && events.health === 'HEALTHY'
       ? 'HEALTHY'
       : places.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE'
@@ -240,7 +240,7 @@ export default function AroundMeScreen() {
       })}`);
     }
     if (incoming.length) {
-      const merged = mergeAroundMeCandidates(candidatesRef.current, incoming);
+      const merged = mergeAroundMeCandidates(candidatesRef.current, incoming, refreshedAt, resolvedTimeZone);
       updateCandidates(merged);
       cache.current = [{ viewport, candidates: incoming, timeZone: activeDiscoveryContext?.timeZone, loadedAt: Date.now() }, ...cache.current].slice(0, 8);
       lastLoadedViewport.current = viewport;
@@ -252,7 +252,7 @@ export default function AroundMeScreen() {
       setMapSearchDirty(false);
       setRefreshFailed(false);
     } else {
-      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, refreshedAt));
+      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, refreshedAt, resolvedTimeZone));
       setMapSearchDirty(true);
       setRefreshFailed(true);
     }
@@ -336,10 +336,10 @@ export default function AroundMeScreen() {
 
   useEffect(() => {
     const temporalFilter = setInterval(() => {
-      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, new Date()));
+      updateCandidates(mergeAroundMeCandidates([], candidatesRef.current, new Date(), locationTimeZone));
     }, 60_000);
     return () => clearInterval(temporalFilter);
-  }, []);
+  }, [locationTimeZone]);
 
   const selected = useMemo(() => candidates.find((candidate) => identityFor(candidate) === selectedIdentity), [candidates, selectedIdentity]);
 

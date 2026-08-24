@@ -130,6 +130,67 @@ export const isTwentyFourHourPlace = (
     weeklyPeriodsCoverWholeWeek(candidate.regularOpeningPeriods!);
 };
 
+const remainingWeeklyOpenMinutes = (
+  periods: readonly PlaceOpeningHoursPeriod[],
+  requested: LocalDateTimeParts,
+): number | undefined => {
+  const requestedMinute = requested.weekday * 24 * 60 + requested.hour * 60 + requested.minute;
+  const remaining = periods.flatMap((period) => {
+    if (!validPoint(period.open)) return [];
+    if (isAlwaysOpen(period)) return [Number.POSITIVE_INFINITY];
+    if (!validPoint(period.close)) return [];
+    const open = weekMinute(period.open);
+    let close = weekMinute(period.close);
+    if (close <= open) close += WEEK_MINUTES;
+    const adjustedRequested = requestedMinute < open ? requestedMinute + WEEK_MINUTES : requestedMinute;
+    return adjustedRequested >= open && adjustedRequested < close
+      ? [close - adjustedRequested]
+      : [];
+  });
+  return remaining.length ? Math.max(...remaining) : undefined;
+};
+
+const remainingDatedOpenMinutes = (
+  periods: readonly PlaceOpeningHoursPeriod[],
+  requested: LocalDateTimeParts,
+): number | undefined => {
+  const requestedMinute = Date.UTC(requested.year, requested.month - 1, requested.day) / 60_000 +
+    requested.hour * 60 + requested.minute;
+  const remaining = periods.flatMap((period) => {
+    const open = civilMinute(period.open);
+    const close = period.close ? civilMinute(period.close) : undefined;
+    if (open === undefined || close === undefined) return [];
+    return requestedMinute >= open && requestedMinute < close ? [close - requestedMinute] : [];
+  });
+  return remaining.length ? Math.max(...remaining) : undefined;
+};
+
+/** Verified remaining place availability at the requested local moment. */
+export const getPlaceRemainingOpenMinutes = (
+  candidate: PlaceCandidate,
+  requestedDateTime: string,
+  timeZone: string,
+): number | undefined => {
+  const requested = localParts(new Date(requestedDateTime), timeZone);
+  if (!requested) return undefined;
+  if (isTwentyFourHourPlace(candidate, requestedDateTime, timeZone)) return Number.POSITIVE_INFINITY;
+
+  const datedCurrentPeriods = candidate.currentOpeningPeriods?.filter((period) =>
+    Boolean(period.open.date || period.close?.date));
+  if (datedCurrentPeriods?.length) {
+    const remaining = remainingDatedOpenMinutes(datedCurrentPeriods, requested);
+    if (remaining !== undefined || isSpecialDay(candidate.currentOpeningSpecialDays, requested)) return remaining;
+  }
+  if (isSpecialDay(candidate.currentOpeningSpecialDays, requested)) {
+    return candidate.currentOpeningPeriods
+      ? remainingWeeklyOpenMinutes(candidate.currentOpeningPeriods, requested)
+      : undefined;
+  }
+  return candidate.regularOpeningPeriods
+    ? remainingWeeklyOpenMinutes(candidate.regularOpeningPeriods, requested)
+    : undefined;
+};
+
 export const getPlaceOpeningStatusAt = (
   candidate: PlaceCandidate,
   requestedDateTime: string,

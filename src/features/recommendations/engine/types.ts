@@ -30,6 +30,9 @@ export interface ScoredCandidate {
   score: number;
   intentMatchScore: number;
   noveltyScore: number;
+  actionabilityScore?: number;
+  localDistinctivenessScore?: number;
+  remainingOpenWindowScore?: number;
 }
 
 export interface RecommendationResult extends ScoredCandidate {

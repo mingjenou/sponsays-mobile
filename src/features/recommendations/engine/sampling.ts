@@ -3,6 +3,7 @@ import { classifyExperienceFamily, type ExperienceFamily } from '@/src/features/
 import type { RecommendationHistoryEntry } from '@/src/features/recommendations/recommendationHistory';
 import { isEventCandidate, type DiscoveryCandidateKind } from '@/src/types/place';
 import { SPONTANEOUS_CONFIG } from './weights';
+import { classifyExperienceType } from '../experienceQuality';
 import type { ScoredCandidate } from './types';
 
 interface WeightedValue<T> {
@@ -72,12 +73,17 @@ const candidateHistoryMultiplier = (
   const distanceRepeats = recentCount(history.map((entry) => entry.distanceBand), distanceBand);
   const kindRepeats = recentCount(history.map((entry) => entry.candidateKind), kind);
   const providerRepeats = recentCount(history.map((entry) => entry.provider), candidate.place.provider);
+  const experienceTypeRepeats = recentCount(
+    history.map((entry) => entry.experienceType),
+    classifyExperienceType(candidate.place),
+  );
   const distanceMultiplier = distanceBand === 'UNKNOWN'
     ? 1
     : repeatMultiplier(distanceRepeats, SPONTANEOUS_CONFIG.distanceBandRepeatPenalty);
   return distanceMultiplier *
     repeatMultiplier(kindRepeats, SPONTANEOUS_CONFIG.kindRepeatPenalty) *
     repeatMultiplier(providerRepeats, SPONTANEOUS_CONFIG.providerRepeatPenalty) *
+    repeatMultiplier(experienceTypeRepeats, SPONTANEOUS_CONFIG.experienceTypeRepeatPenalty) *
     (isEventCandidate(candidate.place)
       ? 1 + candidate.place.opportunityScarcity * SPONTANEOUS_CONFIG.eventScarcityBoost
       : 1);

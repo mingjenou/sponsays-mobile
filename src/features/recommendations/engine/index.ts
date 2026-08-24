@@ -3,6 +3,7 @@ import { preferDiscoveryIntentMatches } from '@/src/features/discovery/matching'
 import { classifyDistanceBand } from '@/src/features/recommendations/distanceStrategy';
 import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
 import { countDistanceBands } from '@/src/features/recommendations/recommendationHistory';
+import { classifyExperienceType } from '@/src/features/recommendations/experienceQuality';
 import { buildExplanation } from './explanations';
 import { applyHardFilters } from './filters';
 import { diverseEmptySurpriseSample, weightedSample } from './sampling';
@@ -59,8 +60,13 @@ export const getEmptySurpriseDiagnostics = (
       isEventCandidate(candidate) && candidate.opportunityScarcity > 0).length,
     recentFamilies: recentRecommendations.map((entry) => entry.family),
     recentDistanceBands: recentRecommendations.map((entry) => entry.distanceBand),
+    recentExperienceTypes: recentRecommendations.map((entry) => entry.experienceType),
     chosenFamily: selected?.recommendationFamily,
     chosenDistanceBand: selected ? classifyDistanceBand(selected.place.distanceKm) : undefined,
+    chosenExperienceType: selected ? classifyExperienceType(selected.place) : undefined,
+    actionabilityScore: selected?.actionabilityScore,
+    localDistinctivenessScore: selected?.localDistinctivenessScore,
+    remainingOpenWindowScore: selected?.remainingOpenWindowScore,
     selectedProviderId: selected?.place.providerId ?? selected?.place.id,
     recommendation_family: selected?.recommendationFamily,
     distance_band: selected ? classifyDistanceBand(selected.place.distanceKm) : undefined,

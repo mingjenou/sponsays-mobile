@@ -43,7 +43,11 @@ export const applyHardFilters = (
           {
             ...DEFAULT_WHATS_ON_NOW_CONTROLS,
             nowWindowMinutes: context.nowWindowMinutes ?? DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+            minimumRemainingPlaceMinutes: context.discoveryIntent.normalizedQuery
+              ? 0
+              : DEFAULT_WHATS_ON_NOW_CONTROLS.minimumRemainingPlaceMinutes,
           },
+          context.timeZone,
         ).eligible
       : true;
     const fitsFutureOpeningHours = isEventCandidate(place) || context.timeMode !== 'FUTURE'

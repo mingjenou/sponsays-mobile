@@ -85,7 +85,30 @@ export const isTransportInfrastructure = (
 ): boolean => [...getVerifiedProviderPlaceTypes(candidate)]
   .some((type) => TRANSPORT_INFRASTRUCTURE_PLACE_TYPES.has(type));
 
+const EXPLICIT_UTILITY_INTENTS: readonly { patterns: RegExp; types: readonly string[] }[] = [
+  { patterns: /\b(supermarket|grocery|groceries)\b/, types: ['supermarket', 'grocery_store'] },
+  { patterns: /\b(convenience store)\b/, types: ['convenience_store'] },
+  { patterns: /\b(petrol|gas station|fuel)\b/, types: ['gas_station'] },
+  { patterns: /\b(pharmacy|chemist|drugstore)\b/, types: ['pharmacy', 'drugstore'] },
+  { patterns: /\b(bank|atm)\b/, types: ['bank', 'atm'] },
+  { patterns: /\b(post office)\b/, types: ['post_office'] },
+  { patterns: /\b(airport|airstrip)\b/, types: ['airport', 'international_airport', 'regional_airport', 'airstrip'] },
+  { patterns: /\b(train station|bus station|transit station|ferry terminal)\b/, types: ['train_station', 'bus_station', 'transit_station', 'ferry_terminal'] },
+  { patterns: /\b(parking|car park)\b/, types: ['parking', 'parking_garage', 'parking_lot', 'park_and_ride'] },
+  { patterns: /\b(hospital|medical clinic|doctor|dentist)\b/, types: ['hospital', 'medical_clinic', 'doctor', 'dentist', 'dental_clinic'] },
+];
+
+const hasExplicitUtilityIntent = (
+  candidate: Pick<PlaceCandidate, 'primaryType' | 'types'>,
+  query: string,
+): boolean => {
+  const types = getVerifiedProviderPlaceTypes(candidate);
+  const normalizedQuery = query.trim().toLowerCase();
+  return EXPLICIT_UTILITY_INTENTS.some(({ patterns, types: allowedTypes }) =>
+    patterns.test(normalizedQuery) && allowedTypes.some((type) => types.has(type)));
+};
+
 export const isExplorationSuitable = (
   candidate: DiscoveryCandidate,
-  _query = '',
-): boolean => isEventCandidate(candidate) || !isNonExperientialPlace(candidate);
+  query = '',
+): boolean => isEventCandidate(candidate) || !isNonExperientialPlace(candidate) || hasExplicitUtilityIntent(candidate, query);

@@ -2,16 +2,19 @@ import { isEventCandidate, type DiscoveryCandidate } from '../../types/place.ts'
 import type { DiscoveryFilters, DiscoveryTimeMode } from './types.ts';
 import { getNearestFutureSelection } from './zonedWhen.ts';
 import { isJoinableAttendanceMode } from './eventAvailability.ts';
+import { getPlaceRemainingOpenMinutes } from './placeAvailability.ts';
 
 export interface WhatsOnNowControls {
   nowWindowMinutes: number;
   minimumRemainingEventMinutes: number;
+  minimumRemainingPlaceMinutes: number;
 }
 
 /** Future Task 4E result controls can replace this single MVP profile. */
 export const DEFAULT_WHATS_ON_NOW_CONTROLS: Readonly<WhatsOnNowControls> = Object.freeze({
   nowWindowMinutes: 180,
   minimumRemainingEventMinutes: 30,
+  minimumRemainingPlaceMinutes: 30,
 });
 
 export type DiscoveryIntentMode = 'EMPTY_SURPRISE' | 'TYPED_INTENT';
@@ -107,6 +110,7 @@ export const assessWhatsOnNowCandidate = (
   candidate: DiscoveryCandidate,
   now: Date = new Date(),
   controls: WhatsOnNowControls = DEFAULT_WHATS_ON_NOW_CONTROLS,
+  timeZone?: string,
 ): WhatsOnNowAssessment => {
   if (!isEventCandidate(candidate)) {
     if (candidate.businessStatus === 'CLOSED_PERMANENTLY' || candidate.isOpen === false) {
@@ -118,9 +122,14 @@ export const assessWhatsOnNowCandidate = (
     ) {
       return { eligible: false, exclusionReason: 'TOO_LATE' };
     }
-    return candidate.isOpen === true
-      ? { eligible: true, state: 'OPEN_NOW' }
-      : { eligible: false, exclusionReason: 'UNKNOWN_OPEN_STATUS' };
+    if (candidate.isOpen !== true) return { eligible: false, exclusionReason: 'UNKNOWN_OPEN_STATUS' };
+    const remainingOpenMinutes = timeZone
+      ? getPlaceRemainingOpenMinutes(candidate, now.toISOString(), timeZone)
+      : undefined;
+    return remainingOpenMinutes !== undefined &&
+      remainingOpenMinutes < controls.minimumRemainingPlaceMinutes
+      ? { eligible: false, exclusionReason: 'NEARLY_FINISHED' }
+      : { eligible: true, state: 'OPEN_NOW' };
   }
 
   if (/cancel/i.test(candidate.eventStatus ?? '')) {
@@ -159,8 +168,9 @@ export const filterWhatsOnNowCandidates = (
   candidates: readonly DiscoveryCandidate[],
   now: Date = new Date(),
   controls: WhatsOnNowControls = DEFAULT_WHATS_ON_NOW_CONTROLS,
+  timeZone?: string,
 ): DiscoveryCandidate[] => candidates.filter(
-  (candidate) => assessWhatsOnNowCandidate(candidate, now, controls).eligible,
+  (candidate) => assessWhatsOnNowCandidate(candidate, now, controls, timeZone).eligible,
 );
 
 export const createWhatsOnNowTrace = (

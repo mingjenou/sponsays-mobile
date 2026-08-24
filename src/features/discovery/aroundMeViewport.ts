@@ -77,8 +77,12 @@ export const isExpiredMapEvent = (candidate: DiscoveryCandidate, now = new Date(
   return !Number.isFinite(lastRelevantTime) || lastRelevantTime < now.getTime();
 };
 
-export const isAroundMeCandidateVisible = (candidate: DiscoveryCandidate, now = new Date()): boolean =>
-  isExplorationSuitable(candidate) && assessWhatsOnNowCandidate(candidate, now).eligible;
+export const isAroundMeCandidateVisible = (
+  candidate: DiscoveryCandidate,
+  now = new Date(),
+  timeZone?: string,
+): boolean => isExplorationSuitable(candidate) &&
+  assessWhatsOnNowCandidate(candidate, now, DEFAULT_WHATS_ON_NOW_CONTROLS, timeZone).eligible;
 
 export const createAroundMeOpportunityDiagnostics = (
   candidates: readonly DiscoveryCandidate[],
@@ -86,7 +90,7 @@ export const createAroundMeOpportunityDiagnostics = (
   timeZone: string | undefined,
   markerAssetsReady: boolean,
 ) => {
-  const visible = candidates.filter((candidate) => isAroundMeCandidateVisible(candidate, requestedAt));
+  const visible = candidates.filter((candidate) => isAroundMeCandidateVisible(candidate, requestedAt, timeZone));
   return {
     rawCandidateCount: candidates.length,
     excludedNonExperiential: candidates.filter((candidate) => !isExplorationSuitable(candidate)).length,
@@ -105,8 +109,9 @@ export const mergeAroundMeCandidates = (
   existing: DiscoveryCandidate[],
   incoming: DiscoveryCandidate[],
   now = new Date(),
+  timeZone?: string,
 ): DiscoveryCandidate[] => dedupeDiscoveryCandidates([...incoming, ...existing])
-  .filter((candidate) => isAroundMeCandidateVisible(candidate, now))
+  .filter((candidate) => isAroundMeCandidateVisible(candidate, now, timeZone))
   .slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES);
 
 export const mapMarkerClass = (candidate: DiscoveryCandidate): 'place' | 'event' | 'activity' =>

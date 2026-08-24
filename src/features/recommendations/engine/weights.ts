@@ -8,6 +8,9 @@ export const BASE_WEIGHTS = {
   novelty: 0.1,
   spontaneity: 0.07,
   opportunityScarcity: 0.08,
+  actionability: 0.18,
+  localDistinctiveness: 0.1,
+  remainingOpenWindow: 0.08,
 } as const;
 
 export const SPONTANEOUS_CONFIG = {
@@ -24,6 +27,7 @@ export const SPONTANEOUS_CONFIG = {
   distanceBandRepeatPenalty: 0.42,
   kindRepeatPenalty: 0.58,
   providerRepeatPenalty: 0.85,
+  experienceTypeRepeatPenalty: 0.16,
   eventScarcityBoost: 0.12,
   emptySurprisePoolSize: 12,
   emptySurpriseScorePower: 1.65,
@@ -34,4 +38,5 @@ export const SPONTANEOUS_CONFIG = {
   adventureIntentDistanceWeight: 0.08,
   typedIntentDistanceWeight: 0.12,
   noveltyMultiplier: 1,
+  remainingOpenWindowTargetMinutes: 120,
 } as const;

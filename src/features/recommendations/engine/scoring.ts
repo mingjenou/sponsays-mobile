@@ -1,6 +1,11 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { matchDiscoveryIntent } from '@/src/features/discovery/matching';
 import { getDistanceScoreWeight } from '@/src/features/recommendations/distanceStrategy';
+import { getPlaceRemainingOpenMinutes } from '@/src/features/discovery/placeAvailability';
+import {
+  getExperienceActionabilityScore,
+  getLocalDistinctivenessScore,
+} from '@/src/features/recommendations/experienceQuality';
 import { BASE_WEIGHTS, SPONTANEOUS_CONFIG } from './weights';
 import type { RecommendationContext, ScoredCandidate } from './types';
 
@@ -36,6 +41,17 @@ export const scoreCandidate = (
   const behaviour = interest * 0.75 + 0.2;
   const controlledSpontaneity = random();
   const intentMatchScore = matchDiscoveryIntent(place, context.discoveryIntent);
+  const emptySurprise = !context.discoveryIntent.normalizedQuery;
+  const actionabilityScore = getExperienceActionabilityScore(place);
+  const localDistinctivenessScore = getLocalDistinctivenessScore(place);
+  const remainingOpenMinutes = !isEventCandidate(place) && context.timeMode === 'NOW' && context.timeZone
+    ? getPlaceRemainingOpenMinutes(place, context.requestedDateTime, context.timeZone)
+    : undefined;
+  const remainingOpenWindowScore = remainingOpenMinutes === Number.POSITIVE_INFINITY
+    ? 1
+    : remainingOpenMinutes === undefined
+      ? 0.55
+      : clamp01(remainingOpenMinutes / SPONTANEOUS_CONFIG.remainingOpenWindowTargetMinutes);
 
   const score =
     intentMatchScore * BASE_WEIGHTS.discoveryIntent +
@@ -53,5 +69,19 @@ export const scoreCandidate = (
         )
       : 0);
 
-  return { place, score, intentMatchScore, noveltyScore };
+  const emptySurpriseQualityScore = emptySurprise
+    ? actionabilityScore * BASE_WEIGHTS.actionability +
+      localDistinctivenessScore * BASE_WEIGHTS.localDistinctiveness +
+      (context.timeMode === 'NOW' ? remainingOpenWindowScore * BASE_WEIGHTS.remainingOpenWindow : 0)
+    : 0;
+
+  return {
+    place,
+    score: score + emptySurpriseQualityScore,
+    intentMatchScore,
+    noveltyScore,
+    actionabilityScore,
+    localDistinctivenessScore,
+    remainingOpenWindowScore,
+  };
 };
