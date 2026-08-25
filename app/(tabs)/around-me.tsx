@@ -410,7 +410,7 @@ export default function AroundMeScreen() {
               <Marker
                 key={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
-                pinColor={colors.blue}
+                pinColor={mapState.selectedCandidateId === identity ? colors.coral : colors.blue}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 onPress={() => selectMarker(identity)}
               />

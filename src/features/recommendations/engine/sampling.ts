@@ -77,6 +77,11 @@ const candidateHistoryMultiplier = (
     history.map((entry) => entry.experienceType),
     classifyExperienceType(candidate.place),
   );
+  const candidateIdentity = `${candidate.place.provider}:${candidate.place.providerId ?? candidate.place.id}`;
+  const venueRepeats = recentCount(
+    history.map((entry) => `${entry.provider}:${entry.providerId}`),
+    candidateIdentity,
+  );
   const currentFamily = classifyExperienceFamily(candidate.place);
   const previousFamily = history.at(-1)?.family;
   const penultimateFamily = history.at(-2)?.family;
@@ -92,6 +97,7 @@ const candidateHistoryMultiplier = (
     repeatMultiplier(kindRepeats, SPONTANEOUS_CONFIG.kindRepeatPenalty) *
     repeatMultiplier(providerRepeats, SPONTANEOUS_CONFIG.providerRepeatPenalty) *
     repeatMultiplier(experienceTypeRepeats, SPONTANEOUS_CONFIG.experienceTypeRepeatPenalty) *
+    repeatMultiplier(venueRepeats, SPONTANEOUS_CONFIG.recentVenueRepeatPenalty) *
     (isEventCandidate(candidate.place)
       ? 1 + candidate.place.opportunityScarcity * SPONTANEOUS_CONFIG.eventScarcityBoost
       : 1);
@@ -238,6 +244,9 @@ export const getEmptySurpriseSamplingDistribution = (
     grouped.set(family, [...(grouped.get(family) ?? []), candidate]);
   });
   const families = [...grouped];
+  const candidateProbabilityCapApplies = diversePool.length >= Math.ceil(
+    1 / SPONTANEOUS_CONFIG.maximumCandidateProbability,
+  );
   const familyRawWeights = families.map(([family, candidates]) => {
     const strongest = candidates
       .map((candidate) => Math.pow(
@@ -264,7 +273,9 @@ export const getEmptySurpriseSamplingDistribution = (
     const candidateShares = boundedShares(
       rawCandidateWeights,
       familyShare > 0
-        ? Math.min(1, SPONTANEOUS_CONFIG.maximumCandidateProbability / familyShare)
+        ? candidateProbabilityCapApplies
+          ? Math.min(1, SPONTANEOUS_CONFIG.maximumCandidateProbability / familyShare)
+          : 1
         : 1,
       familyShare > 0
         ? Math.min(1, SPONTANEOUS_CONFIG.minimumMeaningfulProbability / familyShare)

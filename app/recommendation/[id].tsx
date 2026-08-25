@@ -92,7 +92,7 @@ export default function RecommendationActionScreen() {
   return (
     <ScreenContainer contentStyle={styles.page}>
       <View style={styles.hero}>
-        <CandidateHeroImage candidate={place} />
+        <CandidateHeroImage candidate={place} showProviderAttribution={false} />
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.floatingButton, styles.backButton]}>
           <Ionicons name="chevron-back" size={23} color={colors.charcoal} />
         </Pressable>
@@ -112,7 +112,7 @@ export default function RecommendationActionScreen() {
         <Text style={styles.commitment}>YOU’RE GOING.</Text>
         <Text style={styles.title}>{place.name}</Text>
         <Text style={styles.subtitle}>{place.address ?? 'Address not provided'}</Text>
-        <CandidateSourceSummary candidate={place} />
+        <CandidateSourceSummary candidate={place} presentationContext={cachedRecommendation?.presentationContext} />
         <View style={styles.tags}>
           <View style={styles.tag}><Text style={styles.tagText}>{isEventCandidate(place) ? 'Scheduled event' : place.category ?? 'Place'}</Text></View>
         </View>

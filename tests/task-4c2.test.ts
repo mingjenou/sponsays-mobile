@@ -202,10 +202,18 @@ test('Ticketmaster selects a non-fallback 16:9 event image without an extra requ
 test('result blurbs use provider copy first and factual deterministic fallbacks', () => {
   const provider = place('provider-copy', 'museum', { description: '<p>Provider Copy presents a focused exhibition of ceramic work.</p> Terms and conditions apply.' });
   assert.equal(getCandidateDescription(provider), 'A focused exhibition of ceramic work.');
-  assert.match(getCandidateDescription(place('bakery', 'bakery')), /Open around the clock/);
+  assert.match(getCandidateDescription(place('bakery', 'bakery'), {
+    requestedDateTime: threeAm,
+    timeZone,
+    timeMode: 'NOW',
+  }), /Open around the clock/);
   assert.match(getCandidateDescription(place('restaurant', 'japanese_restaurant')), /Japanese food/);
   assert.match(getCandidateDescription(place('activity', 'escape_room')), /escape room/);
-  for (const copy of [getCandidateDescription(provider), getCandidateDescription(place('bakery', 'bakery'))]) {
+  for (const copy of [getCandidateDescription(provider), getCandidateDescription(place('bakery', 'bakery'), {
+    requestedDateTime: threeAm,
+    timeZone,
+    timeMode: 'NOW',
+  })]) {
     assert.doesNotMatch(copy, /best|iconic|hidden gem|locals love|award-winning|must-see/i);
     assert.ok(copy.length <= 220);
   }
@@ -219,10 +227,10 @@ test('result UI uses provider hero media and stable native pins with coral selec
     readFile(resolve(directory, '../supabase/functions/resolve-place-photo/index.ts'), 'utf8'),
   ]);
   assert.doesNotMatch(doScreen, /ExperienceArtwork/);
-  assert.match(doScreen, /CandidateSourceSummary candidate=\{place\} compact showLocation showHeroImage/);
-  assert.match(aroundScreen, /pinColor=\{colors\.blue\}/);
+  assert.match(doScreen, /CandidateSourceSummary[\s\S]*candidate=\{place\}[\s\S]*showHeroImage/);
+  assert.match(aroundScreen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(aroundScreen, /borderColor: colors\.coral/);
-  assert.doesNotMatch(aroundScreen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '', /selected|image=|tracksViewChanges/);
+  assert.doesNotMatch(aroundScreen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '', /image=|tracksViewChanges/);
   assert.match(hero, /resolveGooglePlacePhoto/);
   assert.match(hero, /authorAttributions/);
   assert.match(resolver, /authClient\.auth\.getUser\(\)/);

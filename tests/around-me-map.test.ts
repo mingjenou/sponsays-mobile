@@ -96,14 +96,14 @@ test('marker selection opens a sourced preview without immediate navigation', as
 test('selected marker keeps stable identity and native pin geometry', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /key=\{identity\}/);
-  assert.match(screen, /pinColor=\{colors\.blue\}/);
+  assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=|anchor=|image=/);
 });
 
 test('iOS markers use native pins without image snapshots or tracking hacks', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /<Marker[\s\S]*pinColor=\{colors\.blue\}/);
+  assert.match(screen, /<Marker[\s\S]*pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.doesNotMatch(screen, /tracksViewChanges|markerWrapper|getAroundMeMarkerSnapshotKey|selectedMarker:\s*\{/);
   assert.doesNotMatch(screen, /<Marker[^/]*>\s*<View/);
   assert.match(screen, /const selectMarker = \(candidateId\?: string\)[\s\S]*type: 'select-candidate'/);
@@ -163,7 +163,7 @@ test('selection changes never alter the stable marker tree or underlying image r
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
   assert.match(marker, /key=\{identity\}/);
-  assert.match(marker, /pinColor=\{colors\.blue\}/);
+  assert.match(marker, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.doesNotMatch(marker, /identifier=|image=|zIndex=|accessibilityState=|selectedMarker/);
   assert.match(screen, /mapState\.candidates\.find/);

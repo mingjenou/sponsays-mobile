@@ -26,6 +26,11 @@ import {
   mapDiscoveryContextToSessionFields,
 } from '@/src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
+import {
+  EMPTY_SURPRISE_NEARBY_CANDIDATES,
+  EVENT_CANDIDATES,
+  TYPED_PLACE_CANDIDATES,
+} from '@/src/features/discovery/candidateLimits';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
 import {
   createDoDiscoveryContext,
@@ -66,11 +71,19 @@ import {
 import { createRecommendationContext } from '@/src/features/recommendations/recommendationContext';
 import { getDoProviderSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
 import { createEligibilityContextFromRecommendation } from '@/src/features/recommendations/engine/filters';
-import { buildEligibleCandidatePool } from '@/src/features/recommendations/eligibility';
+import {
+  buildEligibleCandidatePool,
+  isEligibilityEvidenceStale,
+} from '@/src/features/recommendations/eligibility';
 import {
   createRecommendationHistoryEntry,
   type RecommendationHistoryEntry,
 } from '@/src/features/recommendations/recommendationHistory';
+import {
+  buildRecentDiversityContextKey,
+  getRecentContextDiversityHistory,
+  rememberRecentContextRecommendation,
+} from '@/src/features/recommendations/recentContextDiversity';
 import {
   createRecommendationSession,
   markRecommendationAccepted,
@@ -88,8 +101,6 @@ import { colors, controlHeights, radius, shadows, spacing, typography } from '@/
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
-
-const DISCOVERY_CANDIDATE_COUNT = 20;
 
 const replacementCopy = (count: number): string => {
   if (count === 1) return 'Okay, another one.';
@@ -124,6 +135,10 @@ export default function DoScreen() {
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
   const recommendationHistory = useRef<RecommendationHistoryEntry[]>([]);
+  const recentContextSnapshot = useRef<{
+    key: string;
+    entries: RecommendationHistoryEntry[];
+  } | null>(null);
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
 
@@ -140,6 +155,7 @@ export default function DoScreen() {
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
     recommendationHistory.current = [];
+    recentContextSnapshot.current = null;
     persistenceQueue.current = Promise.resolve();
     setRejectedIds(reset.rejectedIds);
     setReplacementCount(reset.replacementCount);
@@ -167,6 +183,7 @@ export default function DoScreen() {
     persistenceSession.current = null;
     currentRecommendationId.current = null;
     recommendationHistory.current = [];
+    recentContextSnapshot.current = null;
     setRejectedIds([]);
     setReplacementCount(0);
     setProviderMessage(undefined);
@@ -194,6 +211,13 @@ export default function DoScreen() {
       authGeneration.current !== decisionGeneration ||
       activeAuthIdentity.current !== decisionAuthIdentity;
     const discoveryNow = new Date();
+    if (candidatePool.current && isEligibilityEvidenceStale(candidatePoolObservedAt.current, discoveryNow)) {
+      candidatePool.current = null;
+      candidatePoolKey.current = null;
+      candidatePoolObservedAt.current = null;
+      discoveryContext.current = null;
+      setProviderMessage(undefined);
+    }
     let activeFilters = candidatePool.current
       ? filters
       : materializeDiscoveryTime(filters, discoveryNow);
@@ -218,6 +242,7 @@ export default function DoScreen() {
       persistenceSession.current = null;
       currentRecommendationId.current = null;
       recommendationHistory.current = [];
+      recentContextSnapshot.current = null;
       effectiveRejections = [];
       effectiveRankPosition = 1;
       setRejectedIds([]);
@@ -342,19 +367,27 @@ export default function DoScreen() {
         ) ?? 360;
         const intelligenceOptions = {
           radiusMeters: searchRadiusKm * 1_000,
-          maxCandidates: DISCOVERY_CANDIDATE_COUNT,
           availabilityMinutes,
           nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
         };
         const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
+        const placeOptions = {
+          ...intelligenceOptions,
+          maxCandidates: placeDiscoveryStrategy === 'broad_nearby'
+            ? EMPTY_SURPRISE_NEARBY_CANDIDATES
+            : TYPED_PLACE_CANDIDATES,
+        };
         const placePromise = googleMapsIntelligenceProvider.discoverStructured(
           activeDiscoveryContext,
-          { ...intelligenceOptions, strategy: placeDiscoveryStrategy === 'broad_nearby' ? 'broad_nearby' : 'text_search' },
+          { ...placeOptions, strategy: placeDiscoveryStrategy === 'broad_nearby' ? 'broad_nearby' : 'text_search' },
         );
         const sourceStrategy = getDiscoverySourceStrategy(query);
         const includesEvents = sourceStrategy === 'events_and_places';
         const eventPromise = includesEvents
-          ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, intelligenceOptions)
+          ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, {
+              ...intelligenceOptions,
+              maxCandidates: EVENT_CANDIDATES,
+            })
           : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
         const [places, events] = await Promise.all([placePromise, eventPromise]);
         if (authChanged()) return;
@@ -434,11 +467,19 @@ export default function DoScreen() {
       setStatus('provider-error');
       return;
     }
+    const recentContextKey = buildRecentDiversityContextKey(decisionAuthIdentity, activeDiscoveryContext);
+    if (recentContextSnapshot.current?.key !== recentContextKey) {
+      recentContextSnapshot.current = {
+        key: recentContextKey,
+        entries: getRecentContextDiversityHistory(recentContextKey, discoveryNow),
+      };
+    }
     const recommendationContext = createRecommendationContext({
       discoveryContext: activeDiscoveryContext,
       maximumDistanceKm: searchRadiusKm,
       rejectedPlaceIds: effectiveRejections,
       recentRecommendations: [...recommendationHistory.current],
+      recentContextRecommendations: [...recentContextSnapshot.current.entries],
       evidenceObservedAt: candidatePoolObservedAt.current ?? undefined,
     });
     const sessionFields = mapDiscoveryContextToSessionFields(activeDiscoveryContext, searchRadiusKm);
@@ -515,10 +556,12 @@ export default function DoScreen() {
           rawCandidateCount,
         );
         if (__DEV__ && diversityTrace) console.info(`[SponSays empty surprise] ${JSON.stringify(diversityTrace)}`);
+        const historyEntry = createRecommendationHistoryEntry(next.place);
         recommendationHistory.current = [
           ...recommendationHistory.current,
-          createRecommendationHistoryEntry(next.place),
+          historyEntry,
         ];
+        rememberRecentContextRecommendation(recentContextKey, historyEntry);
         if (__DEV__) console.info(`[SponSays discovery] source=${next.place.provider ?? 'mock'} providerPlaceId=${next.place.providerId ?? next.place.id} health=${providerHealth.current}`);
         if (__DEV__ && lastDiscoveryTrace.current) {
           console.info(`[SponSays discovery] ${JSON.stringify({
@@ -611,6 +654,7 @@ export default function DoScreen() {
     persistenceSession.current = null;
     currentRecommendationId.current = null;
     recommendationHistory.current = [];
+    recentContextSnapshot.current = null;
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
@@ -802,7 +846,13 @@ function RevealCard({
           <Text style={styles.categoryText}>{isEventCandidate(place) ? 'EVENT' : place.category ?? 'Place'}</Text>
         </View>
         <Text style={styles.cardTitle}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} compact showLocation showHeroImage />
+        <CandidateSourceSummary
+          candidate={place}
+          compact
+          presentationContext={recommendation.presentationContext}
+          showLocation
+          showHeroImage
+        />
         <PrimaryButton
           label="I’M IN"
           onPress={onAccept}

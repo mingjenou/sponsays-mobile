@@ -9,7 +9,13 @@ import type { DiscoveryCandidate } from '@/src/types/place';
 
 type HeroState = 'loading' | 'ready' | 'fallback';
 
-export function CandidateHeroImage({ candidate }: { candidate: DiscoveryCandidate }) {
+export function CandidateHeroImage({
+  candidate,
+  showProviderAttribution = true,
+}: {
+  candidate: DiscoveryCandidate;
+  showProviderAttribution?: boolean;
+}) {
   const googleResource = candidate.provider === 'google_places'
     ? candidate.placePhoto?.resourceName
     : undefined;
@@ -65,6 +71,9 @@ export function CandidateHeroImage({ candidate }: { candidate: DiscoveryCandidat
           </View>
         )}
       </View>
+      {candidate.provider === 'google_places' && showProviderAttribution ? (
+        <Text accessibilityLabel="Provided by Google Maps" style={styles.googleMapsAttribution}>Google Maps</Text>
+      ) : null}
       {attributions.length ? (
         <View accessibilityLabel="Google photo attribution" style={styles.attributions}>
           <Text style={styles.attributionLead}>Photo by </Text>
@@ -90,6 +99,10 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, backgroundColor: colors.creamDeep },
   fallbackText: { ...typography.caption, color: colors.charcoalSoft },
+  googleMapsAttribution: {
+    ...typography.providerAttribution,
+    color: colors.charcoalMuted,
+  },
   attributions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   author: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   avatar: { width: 16, height: 16, borderRadius: radius.pill },

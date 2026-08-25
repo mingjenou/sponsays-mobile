@@ -37,7 +37,12 @@ export function SponsayCard({
           </View>
         </View>
         <Text style={styles.title}>{place.name}</Text>
-        <CandidateSourceSummary candidate={place} compact showHeroImage />
+        <CandidateSourceSummary
+          candidate={place}
+          compact
+          presentationContext={recommendation.presentationContext}
+          showHeroImage
+        />
 
         <View style={styles.actions}>
           <PrimaryButton

@@ -134,7 +134,7 @@ test('Around Me screen uses one reducer state and native pinColor markers only',
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /useReducer\([\s\S]*aroundMeReducer/);
   assert.match(screen, /mapState\.candidates\.map/);
-  assert.match(screen, /pinColor=\{colors\.blue\}/);
+  assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /key=\{identity\}[\s\S]*coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=/);
   assert.doesNotMatch(screen, /image=|tracksViewChanges|preloadAroundMeMarkerAssets|markerAssetsReady/);

@@ -42,6 +42,7 @@ export const SPONTANEOUS_CONFIG = {
   kindRepeatPenalty: 0.58,
   providerRepeatPenalty: 0.85,
   experienceTypeRepeatPenalty: 0.16,
+  recentVenueRepeatPenalty: 0.05,
   eventScarcityBoost: 0.12,
   emptySurprisePoolSize: 20,
   emptySurpriseScorePower: 1.65,

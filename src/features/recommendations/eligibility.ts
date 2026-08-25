@@ -103,6 +103,16 @@ export interface EligibleCandidatePool {
 
 export const ELIGIBILITY_EVIDENCE_MAX_AGE_MS = 10 * 60_000;
 
+export const isEligibilityEvidenceStale = (
+  evidenceObservedAt: string | null | undefined,
+  now: Date = new Date(),
+): boolean => {
+  if (!evidenceObservedAt) return false;
+  const observedAt = Date.parse(evidenceObservedAt);
+  return !Number.isFinite(observedAt) ||
+    now.getTime() - observedAt >= ELIGIBILITY_EVIDENCE_MAX_AGE_MS;
+};
+
 const MINIMUM_USEFUL_MINUTES: Readonly<Partial<Record<ExperienceType, number>>> = {
   DESSERT_BAKERY: 20,
   CAFE: 20,
@@ -181,9 +191,8 @@ export const evaluateCandidateEligibility = (
       : 'TOO_FAR_FOR_AVAILABLE_TIME');
   }
 
-  // Utility and transport infrastructure remain hard exclusions at the
-  // recommendation layer, even when a provider returned them for typed text.
-  if (!isExplorationSuitable(candidate)) addReason(reasons, 'NON_EXPERIENTIAL');
+  // Explicit utility intent may pass suitability; empty Surprise remains strict.
+  if (!isExplorationSuitable(candidate, context.query)) addReason(reasons, 'NON_EXPERIENTIAL');
 
   const temporalSuitability = context.timeZone
     ? getTemporalSuitability(candidate, context.requestedDateTime, context.timeZone)
@@ -255,8 +264,7 @@ export const evaluateCandidateEligibility = (
   if (rejectedIdentity || alreadyShown) addReason(reasons, 'ALREADY_SHOWN');
 
   if (context.enforceFreshness && context.evidenceObservedAt) {
-    const observedAt = Date.parse(context.evidenceObservedAt);
-    if (!Number.isFinite(observedAt) || context.now.getTime() - observedAt > ELIGIBILITY_EVIDENCE_MAX_AGE_MS) {
+    if (isEligibilityEvidenceStale(context.evidenceObservedAt, context.now)) {
       addReason(reasons, 'PROVIDER_UNVERIFIED');
     }
   }

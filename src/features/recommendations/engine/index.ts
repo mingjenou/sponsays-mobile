@@ -11,7 +11,11 @@ import { classifyExperienceType } from '@/src/features/recommendations/experienc
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
 import { buildExplanation } from './explanations';
 import { applyHardFilters, createEligibilityContextFromRecommendation } from './filters';
-import { validateFinalRecommendation } from '@/src/features/recommendations/eligibility';
+import {
+  validateFinalRecommendation,
+  type EligibilityContext,
+  type EligibilityDecision,
+} from '@/src/features/recommendations/eligibility';
 import {
   diverseEmptySurpriseSample,
   getEmptySurpriseSamplingDistribution,
@@ -28,29 +32,46 @@ export const normalizeLegacySpontaneityMode = (
   _legacyValue?: string | null,
 ): typeof CURRENT_RECOMMENDATION_BEHAVIOUR => CURRENT_RECOMMENDATION_BEHAVIOUR;
 
+export type RecommendationFinalValidator = (
+  candidate: DiscoveryCandidate,
+  context: EligibilityContext,
+) => EligibilityDecision;
+
 export const makeRecommendation = (
   candidates: DiscoveryCandidate[],
   context: RecommendationContext,
   random: () => number = Math.random,
+  finalValidator: RecommendationFinalValidator = validateFinalRecommendation,
 ): RecommendationResult | undefined => {
   const eligible = applyHardFilters(candidates, context);
-  const discoveryPool = preferDiscoveryIntentMatches(eligible, context.discoveryIntent);
+  const finalContext = createEligibilityContextFromRecommendation(context);
+  const finalValid = eligible.filter((candidate) => finalValidator(candidate, finalContext).eligible);
+  const discoveryPool = preferDiscoveryIntentMatches(finalValid, context.discoveryIntent);
   const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));
+  const diversityHistory = [
+    ...(context.recentContextRecommendations ?? []),
+    ...(context.recentRecommendations ?? []),
+  ];
   const selected = context.discoveryIntent.normalizedQuery
     ? weightedSample(scoredCandidates, random)
-    : diverseEmptySurpriseSample(scoredCandidates, context.recentRecommendations, random);
+    : diverseEmptySurpriseSample(scoredCandidates, diversityHistory, random);
 
   if (!selected) return undefined;
-  if (!validateFinalRecommendation(
-    selected.place,
-    createEligibilityContextFromRecommendation(context),
-  ).eligible) return undefined;
 
   return {
     ...selected,
     reason: buildExplanation(selected),
     confidenceLabel: 'Good hunch',
     recommendationFamily: classifyExperienceFamily(selected.place),
+    ...(context.timeZone && context.timeMode
+      ? {
+          presentationContext: {
+            requestedDateTime: context.requestedDateTime,
+            timeZone: context.timeZone,
+            timeMode: context.timeMode,
+          },
+        }
+      : {}),
   };
 };
 

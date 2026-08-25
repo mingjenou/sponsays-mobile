@@ -1,6 +1,7 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { isSafeReadMoreUrl } from '@/src/utils/safeSourceUrl';
-import { hasVerifiedTwentyFourHourSchedule } from '@/src/features/discovery/placeAvailability';
+import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
+import type { CandidatePresentationContext } from './candidatePresentation';
 import { getVerifiedCandidateTypes } from './candidateAction';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
@@ -87,7 +88,10 @@ const eventContextLabel = (candidate: Extract<DiscoveryCandidate, { kind: 'EVENT
   return category && !/^event$/i.test(category) ? `${category} event` : 'Event';
 };
 
-export const getCandidateDescription = (candidate: DiscoveryCandidate): string => {
+export const getCandidateDescription = (
+  candidate: DiscoveryCandidate,
+  presentation?: CandidatePresentationContext,
+): string => {
   const verified = usefulProviderProse(candidate);
   if (isEventCandidate(candidate)) {
     const venue = candidate.venueName?.trim();
@@ -97,7 +101,9 @@ export const getCandidateDescription = (candidate: DiscoveryCandidate): string =
   }
   if (verified) return truncateCandidateDescription(verified);
   const types = getVerifiedCandidateTypes(candidate);
-  const twentyFourHour = hasVerifiedTwentyFourHourSchedule(candidate);
+  const twentyFourHour = presentation
+    ? isTwentyFourHourPlace(candidate, presentation.requestedDateTime, presentation.timeZone)
+    : false;
   if (types.has('bakery')) {
     return twentyFourHour
       ? 'Open around the clock, this bakery gives you a late-night stop for something baked when many nearby venues have closed.'
@@ -107,7 +113,7 @@ export const getCandidateDescription = (candidate: DiscoveryCandidate): string =
     types.has(`${value}_restaurant`));
   if (cuisine) {
     const label = cuisine.charAt(0).toUpperCase() + cuisine.slice(1);
-    return `${label} food is the focus here${candidate.isOpen === true ? ' while the venue is confirmed open' : ''}. Check the official details before you decide.`;
+    return `${label} food is the focus here. Check the official details before you decide.`;
   }
   if (types.has('escape_room')) {
     return 'Take on an escape room and see whether your group can solve it before time runs out.';

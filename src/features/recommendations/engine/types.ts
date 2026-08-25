@@ -7,6 +7,7 @@ import type {
 import type { RecommendationHistoryEntry } from '@/src/features/recommendations/recommendationHistory';
 import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
 import type { DiscoveryContext } from '@/src/features/discovery/context';
+import type { CandidatePresentationContext } from '@/src/features/recommendations/candidatePresentation';
 
 export interface RecommendationContext {
   discoveryContext?: DiscoveryContext;
@@ -24,7 +25,10 @@ export interface RecommendationContext {
   partySize: DiscoveryPartySize;
   requireOpenNow?: boolean;
   rejectedPlaceIds: string[];
+  /** Exact venues shown during the current initial + replacement session. */
   recentRecommendations?: RecommendationHistoryEntry[];
+  /** Bounded, expiring same-context memory used only for soft diversity. */
+  recentContextRecommendations?: RecommendationHistoryEntry[];
   evidenceObservedAt?: string;
 }
 
@@ -44,4 +48,5 @@ export interface RecommendationResult extends ScoredCandidate {
   reason: string;
   confidenceLabel: 'Strong match' | 'Good hunch' | 'Wild card';
   recommendationFamily: ExperienceFamily;
+  presentationContext?: CandidatePresentationContext;
 }

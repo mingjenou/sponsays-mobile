@@ -170,6 +170,6 @@ test('primary result omits Why we picked this and all result surfaces share sour
   assert.match(recommendationDetail, /CandidateSourceSummary/);
   assert.match(planned, /ResultSourceSummary/);
   assert.match(planned, /getPlannedExperienceAction/);
-  assert.match(doScreen, /CandidateSourceSummary candidate=\{place\} compact showLocation/);
+  assert.match(doScreen, /CandidateSourceSummary[\s\S]*candidate=\{place\}[\s\S]*showLocation/);
   assert.doesNotMatch(aroundMe, /CandidateSourceSummary candidate=\{selected\} compact showLocation/);
 });

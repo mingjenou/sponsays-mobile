@@ -93,7 +93,13 @@ export default function PlannedDetailScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={24} color={colors.charcoal} /></Pressable>
       <Text style={styles.commitment}>{plan.status === 'completed' ? 'YOU DID IT.' : plan.status === 'cancelled' ? 'PLAN CANCELLED' : 'YOU’RE GOING.'}</Text>
       <Text style={styles.title}>{plan.placeName}</Text>
-      <ResultSourceSummary action={getPlannedExperienceAction(plan)} description={plan.description ?? `${plan.category ?? 'Experience'} near the selected location.`} readMoreLabel="Read More" sourceUrl={isSafeReadMoreUrl(plan.sourceUrl) ? plan.sourceUrl : undefined} />
+      <ResultSourceSummary
+        action={getPlannedExperienceAction(plan)}
+        description={plan.description ?? `${plan.category ?? 'Experience'} near the selected location.`}
+        providerAttribution={plan.provider === 'google_places' ? 'Google Maps' : undefined}
+        readMoreLabel="Read More"
+        sourceUrl={isSafeReadMoreUrl(plan.sourceUrl) ? plan.sourceUrl : undefined}
+      />
       <View style={styles.details}>
         <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />

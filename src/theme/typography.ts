@@ -17,6 +17,7 @@ type TypeScale = Record<
   | 'bodyStrong'
   | 'bodySmall'
   | 'caption'
+  | 'providerAttribution'
   | 'eyebrow'
   | 'button',
   TextStyle
@@ -31,6 +32,7 @@ export const typography: TypeScale = {
   bodyStrong: { fontFamily: fontFamilies.semibold, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   bodySmall: { fontFamily: fontFamilies.regular, fontSize: 14, lineHeight: 20, fontWeight: '400' },
   caption: { fontFamily: fontFamilies.semibold, fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  providerAttribution: { fontFamily: fontFamilies.regular, fontSize: 12, lineHeight: 16, fontWeight: '400', fontStyle: 'normal' },
   eyebrow: { fontFamily: fontFamilies.bold, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
   button: { fontFamily: fontFamilies.bold, fontSize: 16, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
 };

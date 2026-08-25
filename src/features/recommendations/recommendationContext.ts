@@ -12,12 +12,14 @@ export const createRecommendationContext = ({
   maximumDistanceKm,
   rejectedPlaceIds,
   recentRecommendations,
+  recentContextRecommendations,
   evidenceObservedAt,
 }: {
   discoveryContext: DiscoveryContext;
   maximumDistanceKm: number;
   rejectedPlaceIds: string[];
   recentRecommendations: RecommendationHistoryEntry[];
+  recentContextRecommendations?: RecommendationHistoryEntry[];
   evidenceObservedAt?: string;
 }): RecommendationContext | undefined => {
   const filters = discoveryContext.filters;
@@ -44,6 +46,7 @@ export const createRecommendationContext = ({
     requireOpenNow: discoveryContext.temporalMode === 'NOW',
     rejectedPlaceIds,
     recentRecommendations,
+    recentContextRecommendations,
     ...(evidenceObservedAt ? { evidenceObservedAt } : {}),
   };
 };

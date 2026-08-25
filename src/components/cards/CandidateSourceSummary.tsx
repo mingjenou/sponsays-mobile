@@ -12,6 +12,7 @@ import {
 import { openCandidateLocation } from '@/src/features/places/placeLinks';
 import { getCandidateMapUrl } from '@/src/features/places/candidateLocation';
 import { getCandidateAction } from '@/src/features/recommendations/candidateAction';
+import type { CandidatePresentationContext } from '@/src/features/recommendations/candidatePresentation';
 import { colors, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { CandidateHeroImage } from './CandidateHeroImage';
@@ -25,6 +26,7 @@ interface ResultSourceSummaryProps {
   showLocationAccessibilityLabel?: string;
   compact?: boolean;
   media?: ReactNode;
+  providerAttribution?: 'Google Maps';
 }
 
 export function ResultSourceSummary({
@@ -32,6 +34,7 @@ export function ResultSourceSummary({
   compact = false,
   description,
   media,
+  providerAttribution,
   readMoreLabel = 'Read More',
   sourceUrl,
   onShowLocation,
@@ -66,6 +69,9 @@ export function ResultSourceSummary({
         </View>
       ) : null}
       {locationError ? <Text accessibilityLiveRegion="polite" style={styles.error}>We couldn’t open Google Maps right now.</Text> : null}
+      {providerAttribution ? (
+        <Text accessibilityLabel="Provided by Google Maps" style={styles.googleMapsAttribution}>{providerAttribution}</Text>
+      ) : null}
     </View>
   );
 }
@@ -75,11 +81,13 @@ export function CandidateSourceSummary({
   compact = false,
   showLocation = false,
   showHeroImage = false,
+  presentationContext,
 }: {
   candidate: DiscoveryCandidate;
   compact?: boolean;
   showLocation?: boolean;
   showHeroImage?: boolean;
+  presentationContext?: CandidatePresentationContext;
 }) {
   const canShowLocation = showLocation && Boolean(getCandidateMapUrl(candidate));
   const locationName = isEventCandidate(candidate) ? candidate.venueName ?? candidate.name : candidate.name;
@@ -87,8 +95,9 @@ export function CandidateSourceSummary({
     <ResultSourceSummary
       action={getCandidateAction(candidate)}
       compact={compact}
-      description={getCandidateDescription(candidate)}
+      description={getCandidateDescription(candidate, presentationContext)}
       media={showHeroImage ? <CandidateHeroImage candidate={candidate} /> : undefined}
+      providerAttribution={!showHeroImage && candidate.provider === 'google_places' ? 'Google Maps' : undefined}
       readMoreLabel={getCandidateReadMoreLabel(candidate)}
       sourceUrl={getCandidateReadMoreUrl(candidate)}
       onShowLocation={canShowLocation ? () => openCandidateLocation(candidate) : undefined}
@@ -110,4 +119,8 @@ const styles = StyleSheet.create({
   locationButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   locationText: { ...typography.bodyStrong, color: colors.blueDark },
   error: { ...typography.caption, color: colors.danger },
+  googleMapsAttribution: {
+    ...typography.providerAttribution,
+    color: colors.charcoalMuted,
+  },
 });
