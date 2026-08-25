@@ -51,15 +51,13 @@ import {
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import {
   applyFinalEmptySurpriseOutdoorInvariant,
-  balanceSurpriseCandidateUniverse,
+  buildSurpriseRecommendationPool,
   createSurpriseCandidateSession,
   createSurpriseDiscoveryTrace,
   discoverSurpriseCandidates,
   expandSurpriseCandidateDiscovery,
   getCandidateProviderIdentity,
-  getNextSurpriseLaneCandidates,
   markSurpriseCandidateShown,
-  prepareSurpriseSessionCoverage,
   recordFinalOutdoorInvariantRejects,
   shouldExpandSurpriseDiscovery,
   type SurpriseCandidateSession,
@@ -601,18 +599,16 @@ export default function DoScreen() {
       );
     }
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
-    const balancedRecommendationCandidates = surpriseSession.current
-      ? balanceSurpriseCandidateUniverse(sharedEligibilityPool.eligibleCandidates)
-      : candidates ?? [];
+    let balancedRecommendationCandidates = candidates ?? [];
     if (surpriseSession.current) {
-      surpriseSession.current = prepareSurpriseSessionCoverage(
+      const recommendationPool = buildSurpriseRecommendationPool(
         surpriseSession.current,
         sharedEligibilityPool.eligibleCandidates,
       );
+      surpriseSession.current = recommendationPool.session;
+      balancedRecommendationCandidates = recommendationPool.candidates;
     }
-    const recommendationCandidates = surpriseSession.current
-      ? getNextSurpriseLaneCandidates(surpriseSession.current, balancedRecommendationCandidates)
-      : balancedRecommendationCandidates;
+    const recommendationCandidates = balancedRecommendationCandidates;
     const eligibilityDiagnostics = createDiscoveryEligibilityDiagnostics({
       candidates: diagnosticCandidates,
       timeMode: activeFilters.timeMode,

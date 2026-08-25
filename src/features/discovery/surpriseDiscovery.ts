@@ -423,6 +423,64 @@ export const getNextSurpriseLaneCandidates = (
   session.shownLaneSequence,
 );
 
+export interface SurpriseRecommendationPool {
+  readonly session: SurpriseCandidateSession;
+  readonly candidates: DiscoveryCandidate[];
+  readonly decisionLane?: SponSaysDecisionLane;
+  readonly skippedDecisionLanes: readonly SponSaysDecisionLane[];
+  readonly coverageComplete: boolean;
+}
+
+/**
+ * Builds the exact candidate pool consumed by Do. Lane coverage is resolved
+ * against the complete hard-eligible, unseen universe before the generic
+ * family cap is allowed to run.
+ */
+export const buildSurpriseRecommendationPool = (
+  session: SurpriseCandidateSession,
+  eligibleCandidates: readonly DiscoveryCandidate[],
+  random: () => number = Math.random,
+): SurpriseRecommendationPool => {
+  let preparedSession = prepareSurpriseSessionCoverage(session, eligibleCandidates, random);
+  const skippedDecisionLanes: SponSaysDecisionLane[] = [];
+
+  while (true) {
+    const decisionLane = preparedSession.plannedLaneOrder.find(
+      (lane) => !preparedSession.shownLaneSequence.includes(lane),
+    );
+    if (!decisionLane) {
+      return {
+        session: preparedSession,
+        candidates: balanceSurpriseCandidateUniverse(eligibleCandidates),
+        skippedDecisionLanes,
+        coverageComplete: true,
+      };
+    }
+
+    const laneCandidates = getNextSurpriseLaneCandidates(preparedSession, eligibleCandidates);
+    if (laneCandidates.length > 0) {
+      return {
+        session: preparedSession,
+        candidates: laneCandidates,
+        decisionLane,
+        skippedDecisionLanes,
+        coverageComplete: false,
+      };
+    }
+
+    skippedDecisionLanes.push(decisionLane);
+    preparedSession = {
+      ...preparedSession,
+      availableDecisionLanes: preparedSession.availableDecisionLanes.filter(
+        (lane) => lane !== decisionLane,
+      ),
+      plannedLaneOrder: preparedSession.plannedLaneOrder.filter(
+        (lane) => lane !== decisionLane,
+      ),
+    };
+  }
+};
+
 export const markSurpriseCandidateShown = (
   session: SurpriseCandidateSession,
   candidate: DiscoveryCandidate,

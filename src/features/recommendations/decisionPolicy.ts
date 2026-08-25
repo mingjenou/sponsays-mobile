@@ -111,6 +111,5 @@ export const candidatesForNextDecisionLane = (
 ): DiscoveryCandidate[] => {
   const nextLane = plannedLaneOrder.find((lane) => !shownLaneSequence.includes(lane));
   if (!nextLane) return [...candidates];
-  const laneCandidates = candidates.filter((candidate) => classifySponSaysDecisionLane(candidate) === nextLane);
-  return laneCandidates.length ? laneCandidates : [...candidates];
+  return candidates.filter((candidate) => classifySponSaysDecisionLane(candidate) === nextLane);
 };
