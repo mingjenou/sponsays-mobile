@@ -1,4 +1,13 @@
 import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
+import { classifyExperienceType } from '@/src/features/recommendations/experienceQuality';
+import {
+  candidatesForNextDecisionLane,
+  classifySponSaysDecisionLane,
+  createRandomizedDecisionLaneOrder,
+  getAvailableDecisionLanes,
+  type SponSaysDecisionLane,
+} from '@/src/features/recommendations/decisionPolicy';
+import { classifyOutdoorNatureEvidence } from '@/src/features/recommendations/outdoorNature';
 import { getTemporalTimeBand } from '@/src/features/recommendations/temporalSuitability';
 import { isTwentyFourHourPlace } from './placeAvailability';
 import type { MapIntelligenceProvider } from './mapIntelligence';
@@ -12,11 +21,15 @@ export const SURPRISE_NEARBY_CANDIDATES = 30;
 export const SURPRISE_EVENT_CANDIDATES = 20;
 export const SURPRISE_RAW_UNIVERSE_LIMIT = 45;
 export const SURPRISE_ELIGIBLE_UNIVERSE_LIMIT = 25;
+export const SURPRISE_DIVERSITY_EXPANSION_CANDIDATES = 20;
+export const SURPRISE_DIVERSITY_MINIMUM_ELIGIBLE = 18;
+export const SURPRISE_DIVERSITY_MINIMUM_LANES = 6;
 
 export type SurpriseCandidateProvenance =
   | 'semantic_search'
   | 'nearby_support'
-  | 'ticketmaster';
+  | 'ticketmaster'
+  | 'diversity_expansion';
 
 export interface SurpriseDiscoveryOptions {
   radiusMeters: number;
@@ -31,6 +44,8 @@ export interface SurpriseDiscoveryDiagnostics {
   mergedRawCount: number;
   uniqueAfterDedupeCount: number;
   sourceDistribution: Record<SurpriseCandidateProvenance, number>;
+  diversityExpansionTriggered: boolean;
+  diversityExpansionCandidateCount: number;
 }
 
 export interface SurpriseDiscoveryResult {
@@ -80,6 +95,17 @@ export const buildSurpriseProviderIntent = (context: DiscoveryContext): string =
         : band === 'EARLY_MORNING'
           ? 'early morning activities, interesting places, breakfast and experiences'
           : 'fun things to do, interesting places, activities, culture and food';
+  return [base, partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
+};
+
+/** One optional provider-only query, used only when initial eligible breadth is genuinely constrained. */
+export const buildSurpriseDiversityExpansionIntent = (context: DiscoveryContext): string => {
+  const band = getTemporalTimeBand(context.requestedDateTime, context.timeZone) ?? 'DAY';
+  const base = band === 'OVERNIGHT'
+    ? 'unusual late night activities, entertainment and verified 24 hour experiences'
+    : band === 'LATE_NIGHT'
+      ? 'interesting late night activities, live entertainment and unusual local experiences'
+      : 'interesting local experiences, active recreation, entertainment and unusual things to do';
   return [base, partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
 };
 
@@ -150,14 +176,16 @@ export const limitSurpriseRawUniverse = (
   const semantic: DiscoveryCandidate[] = [];
   const nearby: DiscoveryCandidate[] = [];
   const events: DiscoveryCandidate[] = [];
+  const expansion: DiscoveryCandidate[] = [];
   candidates.forEach((candidate) => {
     const sources = provenance.get(getCandidateProviderIdentity(candidate)) ?? [];
     if (sources.includes('ticketmaster')) events.push(candidate);
+    else if (sources.includes('diversity_expansion')) expansion.push(candidate);
     else if (sources.includes('semantic_search')) semantic.push(candidate);
     else nearby.push(candidate);
   });
   const result: DiscoveryCandidate[] = [];
-  const buckets = [semantic, nearby, events];
+  const buckets = [semantic, nearby, events, expansion];
   const maximumBucket = Math.max(0, ...buckets.map((bucket) => bucket.length));
   for (let index = 0; index < maximumBucket && result.length < limit; index += 1) {
     buckets.forEach((bucket) => {
@@ -201,6 +229,21 @@ const aggregateProviderHealth = (health: readonly ProviderHealth[]): ProviderHea
   return 'DEGRADED';
 };
 
+const createEmptySourceDistribution = (): Record<SurpriseCandidateProvenance, number> => ({
+  semantic_search: 0,
+  nearby_support: 0,
+  ticketmaster: 0,
+  diversity_expansion: 0,
+});
+
+const countSourceDistribution = (
+  provenance: ReadonlyMap<string, readonly SurpriseCandidateProvenance[]>,
+): Record<SurpriseCandidateProvenance, number> => {
+  const distribution = createEmptySourceDistribution();
+  provenance.forEach((entries) => entries.forEach((entry) => { distribution[entry] += 1; }));
+  return distribution;
+};
+
 export const discoverSurpriseCandidates = async (
   context: DiscoveryContext,
   options: SurpriseDiscoveryOptions,
@@ -242,12 +285,7 @@ export const discoverSurpriseCandidates = async (
     { provenance: 'ticketmaster', candidates: events.candidates },
   ]);
   const candidates = limitSurpriseRawUniverse(merged.candidates, merged.provenance);
-  const sourceDistribution = {
-    semantic_search: 0,
-    nearby_support: 0,
-    ticketmaster: 0,
-  } satisfies Record<SurpriseCandidateProvenance, number>;
-  merged.provenance.forEach((entries) => entries.forEach((entry) => { sourceDistribution[entry] += 1; }));
+  const sourceDistribution = countSourceDistribution(merged.provenance);
   const health = aggregateProviderHealth([semantic.health, nearby.health, events.health]);
   return {
     candidates,
@@ -259,10 +297,66 @@ export const discoverSurpriseCandidates = async (
       mergedRawCount: semantic.candidates.length + nearby.candidates.length + events.candidates.length,
       uniqueAfterDedupeCount: merged.candidates.length,
       sourceDistribution,
+      diversityExpansionTriggered: false,
+      diversityExpansionCandidateCount: 0,
     },
     providerHealth: health,
     semanticGrounding: semantic.semanticGrounding,
     message: semantic.message ?? nearby.message ?? events.message,
+  };
+};
+
+export const shouldExpandSurpriseDiscovery = (
+  eligibleCandidates: readonly DiscoveryCandidate[],
+): boolean => eligibleCandidates.length < SURPRISE_DIVERSITY_MINIMUM_ELIGIBLE ||
+  getAvailableDecisionLanes(eligibleCandidates).length < SURPRISE_DIVERSITY_MINIMUM_LANES;
+
+/** Adds at most one semantic provider operation and never runs for replacements. */
+export const expandSurpriseCandidateDiscovery = async (
+  context: DiscoveryContext,
+  options: SurpriseDiscoveryOptions,
+  providers: SurpriseDiscoveryProviders,
+  initial: SurpriseDiscoveryResult,
+): Promise<SurpriseDiscoveryResult> => {
+  const expansionContext: DiscoveryContext = {
+    ...context,
+    query: buildSurpriseDiversityExpansionIntent(context),
+    searchMode: 'TYPED_INTENT',
+  };
+  const expansion = await providers.maps.discoverStructured(expansionContext, {
+    radiusMeters: options.radiusMeters,
+    availabilityMinutes: options.availabilityMinutes,
+    nowWindowMinutes: options.nowWindowMinutes,
+    strategy: 'text_search',
+    maxCandidates: SURPRISE_DIVERSITY_EXPANSION_CANDIDATES,
+  });
+  const provenanceSources = (['semantic_search', 'nearby_support', 'ticketmaster'] as const)
+    .map((provenance) => ({
+      provenance,
+      candidates: initial.candidates.filter((candidate) =>
+        initial.provenance.get(getCandidateProviderIdentity(candidate))?.includes(provenance)),
+    }));
+  const merged = mergeSurpriseCandidateSources([
+    ...provenanceSources,
+    { provenance: 'diversity_expansion', candidates: expansion.candidates },
+  ]);
+  const candidates = limitSurpriseRawUniverse(merged.candidates, merged.provenance);
+  return {
+    candidates,
+    provenance: merged.provenance,
+    diagnostics: {
+      ...initial.diagnostics,
+      mergedRawCount: initial.diagnostics.mergedRawCount + expansion.candidates.length,
+      uniqueAfterDedupeCount: merged.candidates.length,
+      sourceDistribution: countSourceDistribution(merged.provenance),
+      diversityExpansionTriggered: true,
+      diversityExpansionCandidateCount: expansion.candidates.length,
+    },
+    providerHealth: aggregateProviderHealth([initial.providerHealth, expansion.health]),
+    semanticGrounding: expansion.semanticGrounding === 'available'
+      ? 'available'
+      : initial.semanticGrounding,
+    message: initial.message ?? expansion.message,
   };
 };
 
@@ -273,6 +367,11 @@ export interface SurpriseCandidateSession {
   readonly candidates: readonly DiscoveryCandidate[];
   readonly shownProviderIds: ReadonlySet<string>;
   readonly sourceDiagnostics: SurpriseDiscoveryDiagnostics;
+  readonly availableDecisionLanes: readonly SponSaysDecisionLane[];
+  readonly plannedLaneOrder: readonly SponSaysDecisionLane[];
+  readonly shownLaneSequence: readonly SponSaysDecisionLane[];
+  readonly exactRecentVenueExclusionCount: number;
+  readonly finalOutdoorInvariantRejectCount: number;
 }
 
 export const createSurpriseCandidateSession = (
@@ -281,6 +380,7 @@ export const createSurpriseCandidateSession = (
   generatedAt = new Date(),
   sessionId = `${generatedAt.getTime()}-${Math.random().toString(36).slice(2, 10)}`,
   random: () => number = Math.random,
+  exactRecentVenueExclusionCount = 0,
 ): SurpriseCandidateSession => {
   const candidates = [...result.candidates];
   for (let index = candidates.length - 1; index > 0; index -= 1) {
@@ -294,8 +394,34 @@ export const createSurpriseCandidateSession = (
     candidates: Object.freeze(candidates),
     shownProviderIds: new Set(),
     sourceDiagnostics: result.diagnostics,
+    availableDecisionLanes: getAvailableDecisionLanes(candidates),
+    plannedLaneOrder: createRandomizedDecisionLaneOrder(candidates, random),
+    shownLaneSequence: [],
+    exactRecentVenueExclusionCount,
+    finalOutdoorInvariantRejectCount: 0,
   };
 };
+
+export const prepareSurpriseSessionCoverage = (
+  session: SurpriseCandidateSession,
+  eligibleCandidates: readonly DiscoveryCandidate[],
+  random: () => number = Math.random,
+): SurpriseCandidateSession => session.shownLaneSequence.length > 0
+  ? session
+  : {
+      ...session,
+      availableDecisionLanes: getAvailableDecisionLanes(eligibleCandidates),
+      plannedLaneOrder: createRandomizedDecisionLaneOrder(eligibleCandidates, random),
+    };
+
+export const getNextSurpriseLaneCandidates = (
+  session: SurpriseCandidateSession,
+  candidates: readonly DiscoveryCandidate[],
+): DiscoveryCandidate[] => candidatesForNextDecisionLane(
+  candidates,
+  session.plannedLaneOrder,
+  session.shownLaneSequence,
+);
 
 export const markSurpriseCandidateShown = (
   session: SurpriseCandidateSession,
@@ -303,7 +429,51 @@ export const markSurpriseCandidateShown = (
 ): SurpriseCandidateSession => ({
   ...session,
   shownProviderIds: new Set([...session.shownProviderIds, getCandidateProviderIdentity(candidate)]),
+  shownLaneSequence: [...session.shownLaneSequence, classifySponSaysDecisionLane(candidate)],
 });
+
+export const applyFinalEmptySurpriseOutdoorInvariant = (
+  candidates: readonly DiscoveryCandidate[],
+  context: DiscoveryContext,
+): { candidates: DiscoveryCandidate[]; rejectedCount: number } => {
+  if (context.query.trim() || getTemporalTimeBand(context.requestedDateTime, context.timeZone) !== 'OVERNIGHT') {
+    return { candidates: [...candidates], rejectedCount: 0 };
+  }
+  const allowed: DiscoveryCandidate[] = [];
+  let rejectedCount = 0;
+  candidates.forEach((candidate) => {
+    const outdoor = classifyOutdoorNatureEvidence(candidate);
+    if (!outdoor.isOutdoorNature) {
+      allowed.push(candidate);
+      return;
+    }
+    rejectedCount += 1;
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.info(`[SponSays outdoor classification] ${JSON.stringify({
+        provider: candidate.provider,
+        providerId: candidate.providerId,
+        primaryType: candidate.primaryType,
+        primaryTypeDisplayName: candidate.primaryTypeDisplayName,
+        providerTypeLabel: candidate.providerTypeLabel,
+        types: candidate.types,
+        normalizedVerifiedTypes: outdoor.normalizedVerifiedTypes,
+        experienceType: classifyExperienceType(candidate),
+        experienceFamily: classifyExperienceFamily(candidate),
+        decisionLane: classifySponSaysDecisionLane(candidate),
+        requestedLocalTimeBand: 'OVERNIGHT',
+        evidence: outdoor.evidence,
+      })}`);
+    }
+  });
+  return { candidates: allowed, rejectedCount };
+};
+
+export const recordFinalOutdoorInvariantRejects = (
+  session: SurpriseCandidateSession,
+  rejectedCount: number,
+): SurpriseCandidateSession => rejectedCount > 0
+  ? { ...session, finalOutdoorInvariantRejectCount: session.finalOutdoorInvariantRejectCount + rejectedCount }
+  : session;
 
 export const createSurpriseDiscoveryTrace = (
   session: SurpriseCandidateSession,
@@ -326,5 +496,13 @@ export const createSurpriseDiscoveryTrace = (
       !isEventCandidate(candidate) && isTwentyFourHourPlace(candidate, context.requestedDateTime, context.timeZone)).length,
     shownCount: session.shownProviderIds.size,
     remainingCount: Math.max(0, eligibleCandidates.length - session.shownProviderIds.size),
+    availableDecisionLanes: session.availableDecisionLanes,
+    plannedLaneOrder: session.plannedLaneOrder,
+    shownLaneSequence: session.shownLaneSequence,
+    exactRecentVenueExclusionCount: session.exactRecentVenueExclusionCount,
+    unseenCandidateCount: Math.max(0, eligibleCandidates.length - session.shownProviderIds.size),
+    diversityExpansionTriggered: session.sourceDiagnostics.diversityExpansionTriggered,
+    diversityExpansionCandidateCount: session.sourceDiagnostics.diversityExpansionCandidateCount,
+    finalOutdoorInvariantRejectCount: session.finalOutdoorInvariantRejectCount,
   };
 };

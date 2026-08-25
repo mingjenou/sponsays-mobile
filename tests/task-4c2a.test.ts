@@ -240,10 +240,11 @@ test('off-map Google attribution is exact, provider-specific, and keeps author a
     readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/theme/typography.ts'), 'utf8'),
   ]);
-  assert.match(hero, />Google Maps<\/Text>/);
+  assert.match(hero, /Google Maps\$\{attributions\.length \? ' · Photo by ' : ''\}/);
   assert.match(summary, /candidate\.provider === 'google_places'/);
   assert.match(hero, /authorAttributions/);
   assert.match(hero, /typography\.providerAttribution/);
+  assert.match(hero, /attributionLink: \{[^}]*color: colors\.charcoalMuted/);
   assert.match(typeScale, /providerAttribution: \{[^}]*fontSize: 12[^}]*fontWeight: '400'[^}]*fontStyle: 'normal'/);
   assert.doesNotMatch(hero, /candidate\.provider === 'ticketmaster'[\s\S]{0,100}Google Maps/);
 });

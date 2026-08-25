@@ -151,7 +151,9 @@ test('Empty Surprise combines semantic search, two-group Nearby support, and eve
     eventRawCount: 1,
     mergedRawCount: 3,
     uniqueAfterDedupeCount: 3,
-    sourceDistribution: { semantic_search: 1, nearby_support: 1, ticketmaster: 1 },
+    sourceDistribution: { semantic_search: 1, nearby_support: 1, ticketmaster: 1, diversity_expansion: 0 },
+    diversityExpansionTriggered: false,
+    diversityExpansionCandidateCount: 0,
   });
 });
 
@@ -296,7 +298,9 @@ test('balanced pool preserves alternatives and new sessions accept deterministic
       eventRawCount: 0,
       mergedRawCount: balanced.length,
       uniqueAfterDedupeCount: balanced.length,
-      sourceDistribution: { semantic_search: balanced.length, nearby_support: 0, ticketmaster: 0 },
+      sourceDistribution: { semantic_search: balanced.length, nearby_support: 0, ticketmaster: 0, diversity_expansion: 0 },
+      diversityExpansionTriggered: false,
+      diversityExpansionCandidateCount: 0,
     },
     providerHealth: 'HEALTHY' as const,
     semanticGrounding: 'disabled' as const,

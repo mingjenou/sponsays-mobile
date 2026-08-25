@@ -13,6 +13,7 @@ export const BASE_WEIGHTS = {
   remainingOpenWindow: 0.08,
   temporalSuitability: 0.14,
   twentyFourHourReliability: 0.06,
+  experienceOpportunity: 0.1,
 } as const;
 
 export const RESULT_CONTROL_DEFAULTS = {

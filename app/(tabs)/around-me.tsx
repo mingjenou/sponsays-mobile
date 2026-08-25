@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
@@ -455,14 +454,11 @@ export default function AroundMeScreen() {
           </View>
         ) : null}
 
-        <View style={styles.attributionRow}>
-          {mapState.candidates.some((candidate) => candidate.provider === 'google_places') ? (
-            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://maps.google.com')}>
-              <Text style={styles.attribution}>Places · Google Maps</Text>
-            </Pressable>
-          ) : null}
-          {mapState.candidates.some(isEventCandidate) ? <Text style={styles.attribution}>Events · Ticketmaster</Text> : null}
-        </View>
+        {mapState.candidates.some(isEventCandidate) ? (
+          <View style={styles.attributionRow}>
+            <Text style={styles.attribution}>Events · Ticketmaster</Text>
+          </View>
+        ) : null}
 
         {selected ? (
           <View style={styles.preview}>

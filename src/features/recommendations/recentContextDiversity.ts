@@ -3,6 +3,7 @@ import type { RecommendationHistoryEntry } from './recommendationHistory';
 
 export const RECENT_CONTEXT_DIVERSITY_LIMIT = 16;
 export const RECENT_CONTEXT_DIVERSITY_TTL_MS = 30 * 60_000;
+export const RECENT_SURPRISE_VENUE_LIMIT = 24;
 
 interface RecentContextEntry {
   entries: RecommendationHistoryEntry[];
@@ -10,6 +11,7 @@ interface RecentContextEntry {
 }
 
 const recentContextMemory = new Map<string, RecentContextEntry>();
+const recentSurpriseVenueMemory = new Map<string, { identities: string[]; updatedAt: number }>();
 
 const normalizeQuery = (value: string): string =>
   value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -46,6 +48,43 @@ const pruneExpired = (now: number): void => {
       recentContextMemory.delete(key);
     }
   });
+  recentSurpriseVenueMemory.forEach((value, key) => {
+    if (now - value.updatedAt >= RECENT_CONTEXT_DIVERSITY_TTL_MS) {
+      recentSurpriseVenueMemory.delete(key);
+    }
+  });
+};
+
+export const getRecentSurpriseVenueIdentities = (
+  key: string,
+  now: Date = new Date(),
+): string[] => {
+  const nowMs = now.getTime();
+  pruneExpired(nowMs);
+  return [...(recentSurpriseVenueMemory.get(key)?.identities ?? [])];
+};
+
+export const rememberRecentSurpriseVenueIdentity = (
+  key: string,
+  identity: string,
+  now: Date = new Date(),
+): void => {
+  const nowMs = now.getTime();
+  pruneExpired(nowMs);
+  const current = recentSurpriseVenueMemory.get(key)?.identities ?? [];
+  recentSurpriseVenueMemory.set(key, {
+    identities: [...current.filter((value) => value !== identity), identity]
+      .slice(-RECENT_SURPRISE_VENUE_LIMIT),
+    updatedAt: nowMs,
+  });
+};
+
+export const excludeRecentSurpriseVenues = <T extends { provider: string; providerId: string }>(
+  candidates: readonly T[],
+  identities: readonly string[],
+): T[] => {
+  const excluded = new Set(identities);
+  return candidates.filter((candidate) => !excluded.has(`${candidate.provider}:${candidate.providerId}`));
 };
 
 export const getRecentContextDiversityHistory = (
@@ -74,4 +113,5 @@ export const rememberRecentContextRecommendation = (
 /** Test-only reset for deterministic module-level memory coverage. */
 export const clearRecentContextDiversityHistory = (): void => {
   recentContextMemory.clear();
+  recentSurpriseVenueMemory.clear();
 };

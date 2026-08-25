@@ -71,12 +71,11 @@ export function CandidateHeroImage({
           </View>
         )}
       </View>
-      {candidate.provider === 'google_places' && showProviderAttribution ? (
-        <Text accessibilityLabel="Provided by Google Maps" style={styles.googleMapsAttribution}>Google Maps</Text>
-      ) : null}
-      {attributions.length ? (
-        <View accessibilityLabel="Google photo attribution" style={styles.attributions}>
-          <Text style={styles.attributionLead}>Photo by </Text>
+      {candidate.provider === 'google_places' && (showProviderAttribution || attributions.length) ? (
+        <View accessibilityLabel="Google Maps photo attribution" style={styles.attributions}>
+          <Text style={styles.googleMapsAttribution}>
+            {showProviderAttribution ? `Google Maps${attributions.length ? ' · Photo by ' : ''}` : 'Photo by '}
+          </Text>
           {attributions.map((attribution, index) => (
             <View key={`${attribution.displayName}-${index}`} style={styles.author}>
               {attribution.photoUri ? <Image accessibilityLabel={`${attribution.displayName} profile photo`} source={{ uri: attribution.photoUri }} style={styles.avatar} /> : null}
@@ -107,5 +106,5 @@ const styles = StyleSheet.create({
   author: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   avatar: { width: 16, height: 16, borderRadius: radius.pill },
   attributionLead: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
-  attributionLink: { ...typography.caption, color: colors.blueDark, fontSize: 10, textDecorationLine: 'underline' },
+  attributionLink: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10, textDecorationLine: 'underline' },
 });

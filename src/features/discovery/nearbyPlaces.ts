@@ -48,8 +48,19 @@ export const BROAD_NEARBY_GROUPS = [
 // events. These two groups intentionally complement that semantic source while
 // keeping the initial provider fan-out bounded.
 export const SURPRISE_NEARBY_GROUPS = [
-  ['amusement_center', 'movie_theater', 'performing_arts_theater', 'museum', 'art_gallery', 'tourist_attraction'],
-  ['bakery', 'cafe', 'bar', 'restaurant', 'vegetarian_restaurant'],
+  [
+    'adventure_sports_center', 'amusement_center', 'amusement_park', 'aquarium',
+    'bowling_alley', 'casino', 'comedy_club', 'concert_hall', 'event_venue',
+    'go_karting_venue', 'indoor_playground', 'karaoke', 'live_music_venue',
+    'miniature_golf_course', 'movie_theater', 'paintball_center',
+    'performing_arts_theater', 'video_arcade',
+  ],
+  [
+    'art_gallery', 'bakery', 'bar', 'botanical_garden', 'cafe', 'cultural_center',
+    'historical_landmark', 'museum', 'observation_deck', 'opera_house',
+    'philharmonic_hall', 'planetarium', 'restaurant', 'tourist_attraction',
+    'vegetarian_restaurant', 'vineyard', 'visitor_center', 'zoo',
+  ],
 ] as const;
 
 const boundedRadius = (request: NearbyRequest): number =>
@@ -100,16 +111,40 @@ export const validateNearbyRequest = (
 };
 
 const activityTypes = new Set([
+  'adventure_sports_center',
   'amusement_center',
+  'amusement_park',
+  'aquarium',
   'art_gallery',
   'botanical_garden',
+  'bowling_alley',
+  'casino',
+  'comedy_club',
+  'concert_hall',
+  'cultural_center',
+  'event_venue',
+  'go_karting_venue',
+  'historical_landmark',
   'hiking_area',
+  'indoor_playground',
+  'karaoke',
+  'live_music_venue',
+  'miniature_golf_course',
   'movie_theater',
   'museum',
   'national_park',
+  'observation_deck',
+  'opera_house',
+  'paintball_center',
   'park',
   'performing_arts_theater',
+  'philharmonic_hall',
+  'planetarium',
   'tourist_attraction',
+  'video_arcade',
+  'vineyard',
+  'visitor_center',
+  'zoo',
 ]);
 
 export const classifyNearbyCandidate = (candidate: PlaceCandidate): Exclude<DiscoveryCandidateKind, 'EVENT'> =>
@@ -176,10 +211,10 @@ export const getNearbyBalanceGroup = (candidate: PlaceCandidate): NearbyBalanceG
   if (['bakery', 'dessert_shop', 'ice_cream_shop', 'candy_store'].some((type) => types.has(type))) return 'dessert_bakery';
   if (['cafe', 'coffee_shop'].some((type) => types.has(type))) return 'cafe';
   if (['bar', 'pub', 'night_club', 'cocktail_bar', 'brewpub'].some((type) => types.has(type))) return 'drink';
-  if (['movie_theater', 'performing_arts_theater', 'amusement_center'].some((type) => types.has(type))) return 'entertainment';
-  if (['museum', 'art_gallery'].some((type) => types.has(type))) return 'culture';
+  if (['adventure_sports_center', 'amusement_center', 'amusement_park', 'bowling_alley', 'casino', 'comedy_club', 'concert_hall', 'event_venue', 'go_karting_venue', 'indoor_playground', 'karaoke', 'live_music_venue', 'miniature_golf_course', 'movie_theater', 'paintball_center', 'performing_arts_theater', 'philharmonic_hall', 'video_arcade'].some((type) => types.has(type))) return 'entertainment';
+  if (['museum', 'art_gallery', 'cultural_center', 'historical_landmark', 'observation_deck', 'opera_house', 'planetarium'].some((type) => types.has(type))) return 'culture';
   if (['park', 'hiking_area', 'national_park', 'botanical_garden', 'beach'].some((type) => types.has(type))) return 'outdoors';
-  if (types.has('tourist_attraction')) return 'attraction';
+  if (['aquarium', 'tourist_attraction', 'vineyard', 'visitor_center', 'zoo'].some((type) => types.has(type))) return 'attraction';
   return 'other';
 };
 

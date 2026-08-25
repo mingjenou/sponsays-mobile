@@ -50,12 +50,20 @@ import {
 } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
 import {
+  applyFinalEmptySurpriseOutdoorInvariant,
   balanceSurpriseCandidateUniverse,
   createSurpriseCandidateSession,
   createSurpriseDiscoveryTrace,
   discoverSurpriseCandidates,
+  expandSurpriseCandidateDiscovery,
+  getCandidateProviderIdentity,
+  getNextSurpriseLaneCandidates,
   markSurpriseCandidateShown,
+  prepareSurpriseSessionCoverage,
+  recordFinalOutdoorInvariantRejects,
+  shouldExpandSurpriseDiscovery,
   type SurpriseCandidateSession,
+  type SurpriseDiscoveryOptions,
   type SurpriseDiscoveryResult,
 } from '@/src/features/discovery/surpriseDiscovery';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
@@ -89,8 +97,11 @@ import {
 } from '@/src/features/recommendations/recommendationHistory';
 import {
   buildRecentDiversityContextKey,
+  excludeRecentSurpriseVenues,
   getRecentContextDiversityHistory,
+  getRecentSurpriseVenueIdentities,
   rememberRecentContextRecommendation,
+  rememberRecentSurpriseVenueIdentity,
 } from '@/src/features/recommendations/recentContextDiversity';
 import {
   createRecommendationSession,
@@ -147,6 +158,7 @@ export default function DoScreen() {
   const recentContextSnapshot = useRef<{
     key: string;
     entries: RecommendationHistoryEntry[];
+    exactProviderIdentities: string[];
   } | null>(null);
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
@@ -306,6 +318,7 @@ export default function DoScreen() {
 
     let candidates = candidatePool.current;
     let acquiredSurprise: SurpriseDiscoveryResult | undefined;
+    let surpriseDiscoveryOptions: SurpriseDiscoveryOptions | undefined;
     let diagnosticCandidates: readonly DiscoveryCandidate[] = candidates ?? [];
     if (!candidates) {
       lastDiscoveryTrace.current = undefined;
@@ -384,6 +397,7 @@ export default function DoScreen() {
           availabilityMinutes,
           nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
         };
+        surpriseDiscoveryOptions = intelligenceOptions;
         let rawCandidates: DiscoveryCandidate[];
         let discoveryMessage: string | undefined;
         if (!query.trim()) {
@@ -490,7 +504,27 @@ export default function DoScreen() {
       });
       candidatePoolKey.current = resolvedCacheKey;
       if (acquiredSurprise) {
-        surpriseSession.current = createSurpriseCandidateSession(resolvedCacheKey, acquiredSurprise, discoveryNow);
+        const recentContextKey = buildRecentDiversityContextKey(decisionAuthIdentity, activeDiscoveryContext);
+        const exactProviderIdentities = getRecentSurpriseVenueIdentities(recentContextKey, discoveryNow);
+        recentContextSnapshot.current = {
+          key: recentContextKey,
+          entries: getRecentContextDiversityHistory(recentContextKey, discoveryNow),
+          exactProviderIdentities,
+        };
+        const unseenCandidates = excludeRecentSurpriseVenues(
+          acquiredSurprise.candidates,
+          exactProviderIdentities,
+        );
+        const exactRecentVenueExclusionCount = acquiredSurprise.candidates.length - unseenCandidates.length;
+        const unseenResult = { ...acquiredSurprise, candidates: unseenCandidates };
+        surpriseSession.current = createSurpriseCandidateSession(
+          resolvedCacheKey,
+          unseenResult,
+          discoveryNow,
+          undefined,
+          Math.random,
+          exactRecentVenueExclusionCount,
+        );
         candidates = [...surpriseSession.current.candidates];
         candidatePool.current = candidates;
       } else {
@@ -508,6 +542,7 @@ export default function DoScreen() {
       recentContextSnapshot.current = {
         key: recentContextKey,
         entries: getRecentContextDiversityHistory(recentContextKey, discoveryNow),
+        exactProviderIdentities: getRecentSurpriseVenueIdentities(recentContextKey, discoveryNow),
       };
     }
     const recommendationContext = createRecommendationContext({
@@ -524,14 +559,60 @@ export default function DoScreen() {
       setStatus('provider-error');
       return;
     }
-    const sharedEligibilityPool = buildEligibleCandidatePool(
+    let sharedEligibilityPool = buildEligibleCandidatePool(
       candidates ?? [],
       createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
     );
+    if (acquiredSurprise && surpriseSession.current && surpriseDiscoveryOptions &&
+      shouldExpandSurpriseDiscovery(sharedEligibilityPool.eligibleCandidates)) {
+      acquiredSurprise = await expandSurpriseCandidateDiscovery(
+        activeDiscoveryContext,
+        surpriseDiscoveryOptions,
+        { maps: googleMapsIntelligenceProvider, events: ticketmasterEventIntelligenceProvider },
+        acquiredSurprise,
+      );
+      if (authChanged()) return;
+      const unseenCandidates = excludeRecentSurpriseVenues(
+        acquiredSurprise.candidates,
+        recentContextSnapshot.current.exactProviderIdentities,
+      );
+      const exactRecentVenueExclusionCount = acquiredSurprise.candidates.length - unseenCandidates.length;
+      const previousSession = surpriseSession.current;
+      surpriseSession.current = createSurpriseCandidateSession(
+        previousSession.discoveryContextKey,
+        { ...acquiredSurprise, candidates: unseenCandidates },
+        new Date(previousSession.generatedAt),
+        previousSession.sessionId,
+        Math.random,
+        exactRecentVenueExclusionCount,
+      );
+      candidates = [...surpriseSession.current.candidates];
+      candidatePool.current = candidates;
+      diagnosticCandidates = acquiredSurprise.candidates;
+      providerHealth.current = acquiredSurprise.providerHealth === 'HEALTHY'
+        ? 'HEALTHY'
+        : acquiredSurprise.providerHealth === 'UNAVAILABLE' || acquiredSurprise.providerHealth === 'MISCONFIGURED'
+          ? 'UNAVAILABLE'
+          : 'DEGRADED';
+      placeProviderHealth = acquiredSurprise.providerHealth;
+      sharedEligibilityPool = buildEligibleCandidatePool(
+        candidates,
+        createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
+      );
+    }
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
-    const recommendationCandidates = surpriseSession.current
+    const balancedRecommendationCandidates = surpriseSession.current
       ? balanceSurpriseCandidateUniverse(sharedEligibilityPool.eligibleCandidates)
       : candidates ?? [];
+    if (surpriseSession.current) {
+      surpriseSession.current = prepareSurpriseSessionCoverage(
+        surpriseSession.current,
+        sharedEligibilityPool.eligibleCandidates,
+      );
+    }
+    const recommendationCandidates = surpriseSession.current
+      ? getNextSurpriseLaneCandidates(surpriseSession.current, balancedRecommendationCandidates)
+      : balancedRecommendationCandidates;
     const eligibilityDiagnostics = createDiscoveryEligibilityDiagnostics({
       candidates: diagnosticCandidates,
       timeMode: activeFilters.timeMode,
@@ -554,7 +635,7 @@ export default function DoScreen() {
             surpriseSession.current,
             sharedEligibilityPool.eligibleCandidates,
             activeDiscoveryContext,
-            recommendationCandidates.length,
+            balancedRecommendationCandidates.length,
           )
         : {}),
     };
@@ -580,7 +661,16 @@ export default function DoScreen() {
 
     decisionTimer.current = setTimeout(() => {
       if (authChanged()) return;
-      const activeCandidates = recommendationCandidates;
+      const invariant = surpriseSession.current
+        ? applyFinalEmptySurpriseOutdoorInvariant(recommendationCandidates, activeDiscoveryContext)
+        : { candidates: recommendationCandidates, rejectedCount: 0 };
+      if (surpriseSession.current && invariant.rejectedCount > 0) {
+        surpriseSession.current = recordFinalOutdoorInvariantRejects(
+          surpriseSession.current,
+          invariant.rejectedCount,
+        );
+      }
+      const activeCandidates = invariant.candidates;
       const next = makeRecommendation(activeCandidates, recommendationContext);
       setRecommendation(next);
       if (!next && providerContractRecovery) {
@@ -600,9 +690,14 @@ export default function DoScreen() {
               surpriseSession.current,
               sharedEligibilityPool.eligibleCandidates,
               activeDiscoveryContext,
-              recommendationCandidates.length,
+              balancedRecommendationCandidates.length,
             ),
           };
+          rememberRecentSurpriseVenueIdentity(
+            recentContextKey,
+            getCandidateProviderIdentity(next.place),
+            discoveryNow,
+          );
         }
         const rawCandidateCount = typeof lastDiscoveryTrace.current?.rawCandidateCount === 'number'
           ? lastDiscoveryTrace.current.rawCandidateCount

@@ -42,6 +42,7 @@ export interface ScoredCandidate {
   remainingOpenWindowScore?: number;
   temporalSuitabilityScore?: number;
   twentyFourHourReliabilityScore?: number;
+  experienceOpportunityScore?: number;
 }
 
 export interface RecommendationResult extends ScoredCandidate {

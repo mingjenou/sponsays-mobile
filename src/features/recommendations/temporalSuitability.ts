@@ -1,7 +1,7 @@
 import { getZonedTimeKey } from '@/src/features/discovery/zonedWhen';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
-import { getVerifiedCandidateTypes } from './candidateAction';
 import { classifyExperienceType, type ExperienceType } from './experienceQuality';
+import { classifyOutdoorNatureEvidence } from './outdoorNature';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 export const TEMPORAL_TIME_BANDS = {
@@ -20,22 +20,6 @@ export interface TemporalSuitability {
   score: number;
   twentyFourHourReliability: number;
 }
-
-const OVERNIGHT_OUTDOOR_TYPES = new Set([
-  'beach',
-  'botanical_garden',
-  'city_park',
-  'garden',
-  'hiking_area',
-  'national_park',
-  'outdoors',
-  'park',
-  'scenic_point',
-  'state_park',
-  'trail',
-  'walking',
-  'walking_trail',
-]);
 
 const OVERNIGHT_POSITIVE_TYPES = new Set<ExperienceType>([
   'ARCADE',
@@ -75,9 +59,7 @@ export const getTemporalTimeBand = (
 
 const isOvernightOutdoor = (candidate: DiscoveryCandidate): boolean => {
   if (isEventCandidate(candidate)) return false;
-  if (classifyExperienceType(candidate) === 'OUTDOORS') return true;
-  const types = getVerifiedCandidateTypes(candidate);
-  return [...types].some((type) => OVERNIGHT_OUTDOOR_TYPES.has(type));
+  return classifyOutdoorNatureEvidence(candidate).isOutdoorNature;
 };
 
 export const getTemporalSuitability = (
