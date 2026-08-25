@@ -4,6 +4,7 @@ import type { DiscoveryContext } from './context';
 import { discoverRealPlaces } from './discoveryService';
 import { buildDiscoveryProviderRequests } from './providerRequests';
 import type { ProviderHealth } from './providerTypes';
+import type { NearbyDiscoveryProfile } from './nearbyPlaces';
 
 export type StructuredMapDiscoveryStrategy = 'broad_nearby' | 'text_search';
 export type SemanticGroundingStatus = 'disabled' | 'unavailable' | 'available';
@@ -21,6 +22,7 @@ export interface MapIntelligenceRequestOptions {
   maxCandidates: number;
   availabilityMinutes: number;
   nowWindowMinutes: number;
+  nearbyProfile?: NearbyDiscoveryProfile;
 }
 
 export interface SemanticMapIntelligenceAdapter {
@@ -59,6 +61,7 @@ export const googleMapsIntelligenceProvider: MapIntelligenceProvider = {
       maxCandidates: options.maxCandidates,
       availabilityMinutes: options.availabilityMinutes,
       nowWindowMinutes: options.nowWindowMinutes,
+      nearbyProfile: options.nearbyProfile,
     });
     const result = options.strategy === 'broad_nearby'
       ? await discoverNearbyPlaces(requests.nearby)

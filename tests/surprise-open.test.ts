@@ -61,7 +61,7 @@ const context = (requireOpenNow: boolean, rejectedPlaceIds: string[] = []): Reco
   rejectedPlaceIds,
 });
 
-test('empty intent stays raw-empty and routes to bounded nearby plus events', async () => {
+test('empty intent stays raw-empty and routes to dedicated Surprise acquisition', async () => {
   assert.equal(createDiscoveryIntent('', filters).rawQuery, '');
   assert.equal(getPlaceDiscoveryStrategy(''), 'broad_nearby');
   assert.equal(getDiscoverySourceStrategy(''), 'events_and_places');
@@ -70,7 +70,8 @@ test('empty intent stays raw-empty and routes to bounded nearby plus events', as
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
   assert.match(doScreen, /getPlaceDiscoveryStrategy\(query\)/);
-  assert.match(doScreen, /googleMapsIntelligenceProvider\.discoverStructured[\s\S]*strategy: placeDiscoveryStrategy === 'broad_nearby'/);
+  assert.match(doScreen, /if \(!query\.trim\(\)\)[\s\S]*discoverSurpriseCandidates/);
+  assert.match(doScreen, /discoverSurpriseCandidates[\s\S]*maps: googleMapsIntelligenceProvider[\s\S]*events: ticketmasterEventIntelligenceProvider/);
   assert.match(doScreen, /getDiscoverySourceStrategy\(query\)[\s\S]*ticketmasterEventIntelligenceProvider\.discover/);
   assert.match(doScreen, /placeholder="Surprise me\.\.\."/);
   assert.doesNotMatch(doScreen, /setQuery\(['"]Surprise me/);

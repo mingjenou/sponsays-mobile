@@ -1,5 +1,5 @@
 import type { DiscoveryContext } from './context';
-import type { NearbyRequest } from './nearbyPlaces';
+import type { NearbyDiscoveryProfile, NearbyRequest } from './nearbyPlaces';
 import type { DiscoveryProviderRequest } from './providerTypes';
 import type { EventProviderRequest } from './ticketmaster';
 
@@ -9,6 +9,7 @@ interface ProviderRequestInput {
   maxCandidates: number;
   availabilityMinutes: number;
   nowWindowMinutes: number;
+  nearbyProfile?: NearbyDiscoveryProfile;
 }
 
 export const buildDiscoveryProviderRequests = ({
@@ -17,6 +18,7 @@ export const buildDiscoveryProviderRequests = ({
   maxCandidates,
   availabilityMinutes,
   nowWindowMinutes,
+  nearbyProfile,
 }: ProviderRequestInput): {
   nearby: NearbyRequest;
   places: DiscoveryProviderRequest;
@@ -31,6 +33,7 @@ export const buildDiscoveryProviderRequests = ({
       radiusMeters,
       maxCandidates,
       requireConfirmedOpenNow: context.temporalMode === 'NOW',
+      ...(nearbyProfile ? { profile: nearbyProfile } : {}),
     },
     places: {
       query: context.query,

@@ -13,6 +13,9 @@ export const MAX_NEARBY_RESULTS = 30;
 export const DEFAULT_NEARBY_RADIUS_METERS = 5_000;
 export const MAX_NEARBY_RADIUS_METERS = 20_000;
 export const MAX_NEARBY_PROVIDER_CALLS = 3;
+export const MAX_SURPRISE_NEARBY_PROVIDER_CALLS = 2;
+
+export type NearbyDiscoveryProfile = 'broad' | 'surprise_support';
 
 export const getAroundMeProviderMode = (userId?: string | null): 'live' | 'demo' => userId ? 'live' : 'demo';
 
@@ -22,6 +25,7 @@ export interface NearbyRequest {
   radiusMeters?: number;
   maxCandidates?: number;
   requireConfirmedOpenNow?: boolean;
+  profile?: NearbyDiscoveryProfile;
 }
 
 export interface NearbyBody {
@@ -40,6 +44,14 @@ export const BROAD_NEARBY_GROUPS = [
   ['museum', 'art_gallery', 'tourist_attraction', 'park', 'hiking_area', 'national_park', 'botanical_garden'],
 ] as const;
 
+// Empty Surprise combines this factual coverage with semantic Text Search and
+// events. These two groups intentionally complement that semantic source while
+// keeping the initial provider fan-out bounded.
+export const SURPRISE_NEARBY_GROUPS = [
+  ['amusement_center', 'movie_theater', 'performing_arts_theater', 'museum', 'art_gallery', 'tourist_attraction'],
+  ['bakery', 'cafe', 'bar', 'restaurant', 'vegetarian_restaurant'],
+] as const;
+
 const boundedRadius = (request: NearbyRequest): number =>
   Math.min(MAX_NEARBY_RADIUS_METERS, Math.max(500, request.radiusMeters ?? DEFAULT_NEARBY_RADIUS_METERS));
 
@@ -48,8 +60,12 @@ const boundedCandidateCount = (request: NearbyRequest): number =>
 
 export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] => {
   const requestedCount = boundedCandidateCount(request);
-  const perGroupCount = Math.min(20, Math.max(8, Math.ceil(requestedCount / BROAD_NEARBY_GROUPS.length) + 2));
-  return BROAD_NEARBY_GROUPS.slice(0, MAX_NEARBY_PROVIDER_CALLS).map((includedTypes) => ({
+  const groups = request.profile === 'surprise_support' ? SURPRISE_NEARBY_GROUPS : BROAD_NEARBY_GROUPS;
+  const maximumCalls = request.profile === 'surprise_support'
+    ? MAX_SURPRISE_NEARBY_PROVIDER_CALLS
+    : MAX_NEARBY_PROVIDER_CALLS;
+  const perGroupCount = Math.min(20, Math.max(8, Math.ceil(requestedCount / groups.length) + 2));
+  return groups.slice(0, maximumCalls).map((includedTypes) => ({
     includedTypes: [...includedTypes],
     maxResultCount: perGroupCount,
     rankPreference: 'POPULARITY',
@@ -65,7 +81,7 @@ export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] =
 
 export const validateNearbyRequest = (
   value: unknown,
-): { ok: true; value: NearbyRequest & { radiusMeters: number; maxCandidates: number; requireConfirmedOpenNow: boolean } } | { ok: false; message: string } => {
+): { ok: true; value: NearbyRequest & { radiusMeters: number; maxCandidates: number; requireConfirmedOpenNow: boolean; profile: NearbyDiscoveryProfile } } | { ok: false; message: string } => {
   if (!value || typeof value !== 'object') return { ok: false, message: 'Request body must be an object.' };
   const input = value as Record<string, unknown>;
   const latitude = Number(input.latitude);
@@ -73,12 +89,14 @@ export const validateNearbyRequest = (
   const radiusMeters = input.radiusMeters === undefined ? DEFAULT_NEARBY_RADIUS_METERS : Number(input.radiusMeters);
   const maxCandidates = input.maxCandidates === undefined ? MAX_NEARBY_RESULTS : Number(input.maxCandidates);
   const requireConfirmedOpenNow = input.requireConfirmedOpenNow === undefined ? true : input.requireConfirmedOpenNow;
+  const profile = input.profile === undefined ? 'broad' : input.profile;
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return { ok: false, message: 'Latitude is invalid.' };
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return { ok: false, message: 'Longitude is invalid.' };
   if (!Number.isFinite(radiusMeters) || radiusMeters < 500 || radiusMeters > MAX_NEARBY_RADIUS_METERS) return { ok: false, message: 'Radius is invalid.' };
   if (!Number.isInteger(maxCandidates) || maxCandidates < 1 || maxCandidates > MAX_NEARBY_RESULTS) return { ok: false, message: 'Candidate count is invalid.' };
   if (typeof requireConfirmedOpenNow !== 'boolean') return { ok: false, message: 'Open-now requirement is invalid.' };
-  return { ok: true, value: { latitude, longitude, radiusMeters, maxCandidates, requireConfirmedOpenNow } };
+  if (profile !== 'broad' && profile !== 'surprise_support') return { ok: false, message: 'Discovery profile is invalid.' };
+  return { ok: true, value: { latitude, longitude, radiusMeters, maxCandidates, requireConfirmedOpenNow, profile } };
 };
 
 const activityTypes = new Set([

@@ -1,0 +1,330 @@
+import { classifyExperienceFamily, countExperienceFamilies } from '@/src/features/recommendations/experienceFamily';
+import { getTemporalTimeBand } from '@/src/features/recommendations/temporalSuitability';
+import { isTwentyFourHourPlace } from './placeAvailability';
+import type { MapIntelligenceProvider } from './mapIntelligence';
+import type { EventIntelligenceProvider } from './eventIntelligence';
+import type { DiscoveryContext } from './context';
+import type { ProviderHealth } from './providerTypes';
+import { isEventCandidate, type DiscoveryCandidate, type PlaceCandidate } from '@/src/types/place';
+
+export const SURPRISE_SEMANTIC_CANDIDATES = 20;
+export const SURPRISE_NEARBY_CANDIDATES = 30;
+export const SURPRISE_EVENT_CANDIDATES = 20;
+export const SURPRISE_RAW_UNIVERSE_LIMIT = 45;
+export const SURPRISE_ELIGIBLE_UNIVERSE_LIMIT = 25;
+
+export type SurpriseCandidateProvenance =
+  | 'semantic_search'
+  | 'nearby_support'
+  | 'ticketmaster';
+
+export interface SurpriseDiscoveryOptions {
+  radiusMeters: number;
+  availabilityMinutes: number;
+  nowWindowMinutes: number;
+}
+
+export interface SurpriseDiscoveryDiagnostics {
+  semanticRawCount: number;
+  nearbyRawCount: number;
+  eventRawCount: number;
+  mergedRawCount: number;
+  uniqueAfterDedupeCount: number;
+  sourceDistribution: Record<SurpriseCandidateProvenance, number>;
+}
+
+export interface SurpriseDiscoveryResult {
+  candidates: DiscoveryCandidate[];
+  provenance: ReadonlyMap<string, readonly SurpriseCandidateProvenance[]>;
+  diagnostics: SurpriseDiscoveryDiagnostics;
+  providerHealth: ProviderHealth;
+  semanticGrounding: 'disabled' | 'unavailable' | 'available';
+  message?: string;
+}
+
+export interface SurpriseDiscoveryProviders {
+  maps: MapIntelligenceProvider;
+  events: EventIntelligenceProvider;
+}
+
+const partyIntent = (context: DiscoveryContext): string => {
+  switch (context.filters?.partySize) {
+    case 'solo': return 'good for one person';
+    case 'small_group':
+    case 'large_group': return 'good for a group';
+    case 'two': return 'good for two people';
+    default: return '';
+  }
+};
+
+const durationIntent = (context: DiscoveryContext): string => {
+  switch (context.filters?.availability) {
+    case '60': return 'that fit within one hour';
+    case '120': return 'that fit within two hours';
+    case '180': return 'that fit within three hours';
+    case '240': return 'for a longer outing';
+    default: return '';
+  }
+};
+
+/** Builds provider-only semantic intent. This string is never presented as user-entered copy. */
+export const buildSurpriseProviderIntent = (context: DiscoveryContext): string => {
+  const band = getTemporalTimeBand(context.requestedDateTime, context.timeZone) ?? 'DAY';
+  const future = context.temporalMode === 'FUTURE';
+  const base = band === 'OVERNIGHT'
+    ? '24 hour food, late night entertainment and indoor activities'
+    : band === 'LATE_NIGHT'
+      ? 'late night things to do, entertainment and food'
+      : band === 'EVENING'
+        ? `${future ? 'evening' : 'tonight'} entertainment, food and experiences`
+        : band === 'EARLY_MORNING'
+          ? 'early morning activities, interesting places, breakfast and experiences'
+          : 'fun things to do, interesting places, activities, culture and food';
+  return [base, partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
+};
+
+export const getCandidateProviderIdentity = (candidate: DiscoveryCandidate): string =>
+  `${candidate.provider}:${candidate.providerId}`;
+
+const union = (left: readonly string[] | undefined, right: readonly string[] | undefined): string[] =>
+  [...new Set([...(left ?? []), ...(right ?? [])])];
+
+const mergeGooglePlace = (semantic: PlaceCandidate, nearby: PlaceCandidate): PlaceCandidate => ({
+  ...semantic,
+  ...nearby,
+  id: semantic.id,
+  providerId: semantic.providerId,
+  name: semantic.name,
+  source: semantic.source,
+  kind: semantic.kind ?? nearby.kind,
+  tags: union(semantic.tags, nearby.tags),
+  types: union(semantic.types, nearby.types),
+  description: semantic.description ?? nearby.description,
+  sourceUrl: semantic.sourceUrl ?? nearby.sourceUrl,
+  sourceName: semantic.sourceName ?? nearby.sourceName,
+  sourceType: semantic.sourceType ?? nearby.sourceType,
+  imageUrl: semantic.imageUrl ?? nearby.imageUrl,
+  placePhoto: nearby.placePhoto ?? semantic.placePhoto,
+  regularOpeningPeriods: nearby.regularOpeningPeriods ?? semantic.regularOpeningPeriods,
+  currentOpeningPeriods: nearby.currentOpeningPeriods ?? semantic.currentOpeningPeriods,
+  currentOpeningSpecialDays: nearby.currentOpeningSpecialDays ?? semantic.currentOpeningSpecialDays,
+  isOpen: nearby.isOpen ?? semantic.isOpen,
+  businessStatus: nearby.businessStatus ?? semantic.businessStatus,
+  googleMapsUri: nearby.googleMapsUri ?? semantic.googleMapsUri,
+  officialWebsiteUrl: nearby.officialWebsiteUrl ?? semantic.officialWebsiteUrl,
+  rating: nearby.rating ?? semantic.rating,
+  userRatingCount: nearby.userRatingCount ?? semantic.userRatingCount,
+});
+
+export const mergeSurpriseCandidateSources = (
+  sources: readonly {
+    provenance: SurpriseCandidateProvenance;
+    candidates: readonly DiscoveryCandidate[];
+  }[],
+): {
+  candidates: DiscoveryCandidate[];
+  provenance: Map<string, SurpriseCandidateProvenance[]>;
+} => {
+  const candidates = new Map<string, DiscoveryCandidate>();
+  const provenance = new Map<string, SurpriseCandidateProvenance[]>();
+  sources.forEach((source) => source.candidates.forEach((candidate) => {
+    const identity = getCandidateProviderIdentity(candidate);
+    const existing = candidates.get(identity);
+    if (existing && existing.provider === 'google_places' && candidate.provider === 'google_places' &&
+      !isEventCandidate(existing) && !isEventCandidate(candidate)) {
+      candidates.set(identity, mergeGooglePlace(existing, candidate));
+    } else if (!existing) {
+      candidates.set(identity, candidate);
+    }
+    provenance.set(identity, union(provenance.get(identity), [source.provenance]) as SurpriseCandidateProvenance[]);
+  }));
+  return { candidates: [...candidates.values()], provenance };
+};
+
+/** Source interleaving prevents the raw cap from dropping a whole provider. */
+export const limitSurpriseRawUniverse = (
+  candidates: readonly DiscoveryCandidate[],
+  provenance: ReadonlyMap<string, readonly SurpriseCandidateProvenance[]>,
+  limit = SURPRISE_RAW_UNIVERSE_LIMIT,
+): DiscoveryCandidate[] => {
+  const semantic: DiscoveryCandidate[] = [];
+  const nearby: DiscoveryCandidate[] = [];
+  const events: DiscoveryCandidate[] = [];
+  candidates.forEach((candidate) => {
+    const sources = provenance.get(getCandidateProviderIdentity(candidate)) ?? [];
+    if (sources.includes('ticketmaster')) events.push(candidate);
+    else if (sources.includes('semantic_search')) semantic.push(candidate);
+    else nearby.push(candidate);
+  });
+  const result: DiscoveryCandidate[] = [];
+  const buckets = [semantic, nearby, events];
+  const maximumBucket = Math.max(0, ...buckets.map((bucket) => bucket.length));
+  for (let index = 0; index < maximumBucket && result.length < limit; index += 1) {
+    buckets.forEach((bucket) => {
+      const candidate = bucket[index];
+      if (candidate && result.length < limit) result.push(candidate);
+    });
+  }
+  return result;
+};
+
+/** Applied only after hard eligibility, before controlled stochastic selection. */
+export const balanceSurpriseCandidateUniverse = (
+  candidates: readonly DiscoveryCandidate[],
+  limit = SURPRISE_ELIGIBLE_UNIVERSE_LIMIT,
+): DiscoveryCandidate[] => {
+  const families = new Map<string, DiscoveryCandidate[]>();
+  candidates.forEach((candidate) => {
+    const family = classifyExperienceFamily(candidate);
+    families.set(family, [...(families.get(family) ?? []), candidate]);
+  });
+  const result: DiscoveryCandidate[] = [];
+  let index = 0;
+  while (result.length < limit) {
+    let added = false;
+    families.forEach((familyCandidates) => {
+      const candidate = familyCandidates[index];
+      if (candidate && result.length < limit) {
+        result.push(candidate);
+        added = true;
+      }
+    });
+    if (!added) break;
+    index += 1;
+  }
+  return result;
+};
+
+const aggregateProviderHealth = (health: readonly ProviderHealth[]): ProviderHealth => {
+  if (health.every((status) => status === 'HEALTHY')) return 'HEALTHY';
+  if (health.every((status) => status === 'UNAVAILABLE' || status === 'MISCONFIGURED')) return 'UNAVAILABLE';
+  return 'DEGRADED';
+};
+
+export const discoverSurpriseCandidates = async (
+  context: DiscoveryContext,
+  options: SurpriseDiscoveryOptions,
+  providers: SurpriseDiscoveryProviders,
+): Promise<SurpriseDiscoveryResult> => {
+  if (context.searchMode !== 'EMPTY_SURPRISE' || context.query.trim()) {
+    throw new Error('Surprise discovery requires an empty Surprise context.');
+  }
+  const semanticContext: DiscoveryContext = {
+    ...context,
+    query: buildSurpriseProviderIntent(context),
+    searchMode: 'TYPED_INTENT',
+  };
+  const common = {
+    radiusMeters: options.radiusMeters,
+    availabilityMinutes: options.availabilityMinutes,
+    nowWindowMinutes: options.nowWindowMinutes,
+  };
+  const [semantic, nearby, events] = await Promise.all([
+    providers.maps.discoverStructured(semanticContext, {
+      ...common,
+      strategy: 'text_search',
+      maxCandidates: SURPRISE_SEMANTIC_CANDIDATES,
+    }),
+    providers.maps.discoverStructured(context, {
+      ...common,
+      strategy: 'broad_nearby',
+      nearbyProfile: 'surprise_support',
+      maxCandidates: SURPRISE_NEARBY_CANDIDATES,
+    }),
+    providers.events.discover(context, {
+      ...common,
+      maxCandidates: SURPRISE_EVENT_CANDIDATES,
+    }),
+  ]);
+  const merged = mergeSurpriseCandidateSources([
+    { provenance: 'semantic_search', candidates: semantic.candidates },
+    { provenance: 'nearby_support', candidates: nearby.candidates },
+    { provenance: 'ticketmaster', candidates: events.candidates },
+  ]);
+  const candidates = limitSurpriseRawUniverse(merged.candidates, merged.provenance);
+  const sourceDistribution = {
+    semantic_search: 0,
+    nearby_support: 0,
+    ticketmaster: 0,
+  } satisfies Record<SurpriseCandidateProvenance, number>;
+  merged.provenance.forEach((entries) => entries.forEach((entry) => { sourceDistribution[entry] += 1; }));
+  const health = aggregateProviderHealth([semantic.health, nearby.health, events.health]);
+  return {
+    candidates,
+    provenance: merged.provenance,
+    diagnostics: {
+      semanticRawCount: semantic.candidates.length,
+      nearbyRawCount: nearby.candidates.length,
+      eventRawCount: events.candidates.length,
+      mergedRawCount: semantic.candidates.length + nearby.candidates.length + events.candidates.length,
+      uniqueAfterDedupeCount: merged.candidates.length,
+      sourceDistribution,
+    },
+    providerHealth: health,
+    semanticGrounding: semantic.semanticGrounding,
+    message: semantic.message ?? nearby.message ?? events.message,
+  };
+};
+
+export interface SurpriseCandidateSession {
+  readonly sessionId: string;
+  readonly discoveryContextKey: string;
+  readonly generatedAt: string;
+  readonly candidates: readonly DiscoveryCandidate[];
+  readonly shownProviderIds: ReadonlySet<string>;
+  readonly sourceDiagnostics: SurpriseDiscoveryDiagnostics;
+}
+
+export const createSurpriseCandidateSession = (
+  discoveryContextKey: string,
+  result: SurpriseDiscoveryResult,
+  generatedAt = new Date(),
+  sessionId = `${generatedAt.getTime()}-${Math.random().toString(36).slice(2, 10)}`,
+  random: () => number = Math.random,
+): SurpriseCandidateSession => {
+  const candidates = [...result.candidates];
+  for (let index = candidates.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.min(index, Math.max(0, Math.floor(random() * (index + 1))));
+    [candidates[index], candidates[swapIndex]] = [candidates[swapIndex]!, candidates[index]!];
+  }
+  return {
+    sessionId,
+    discoveryContextKey,
+    generatedAt: generatedAt.toISOString(),
+    candidates: Object.freeze(candidates),
+    shownProviderIds: new Set(),
+    sourceDiagnostics: result.diagnostics,
+  };
+};
+
+export const markSurpriseCandidateShown = (
+  session: SurpriseCandidateSession,
+  candidate: DiscoveryCandidate,
+): SurpriseCandidateSession => ({
+  ...session,
+  shownProviderIds: new Set([...session.shownProviderIds, getCandidateProviderIdentity(candidate)]),
+});
+
+export const createSurpriseDiscoveryTrace = (
+  session: SurpriseCandidateSession,
+  eligibleCandidates: readonly DiscoveryCandidate[],
+  context: DiscoveryContext,
+  balancedPoolCount = eligibleCandidates.length,
+): Record<string, unknown> => {
+  const typeDistribution: Record<string, number> = {};
+  eligibleCandidates.forEach((candidate) => {
+    const type = candidate.primaryType ?? candidate.kind ?? 'unknown';
+    typeDistribution[type] = (typeDistribution[type] ?? 0) + 1;
+  });
+  return {
+    ...session.sourceDiagnostics,
+    eligibleCount: eligibleCandidates.length,
+    balancedPoolCount,
+    familyDistribution: countExperienceFamilies(eligibleCandidates),
+    typeDistribution,
+    eligible24HourCount: eligibleCandidates.filter((candidate) =>
+      !isEventCandidate(candidate) && isTwentyFourHourPlace(candidate, context.requestedDateTime, context.timeZone)).length,
+    shownCount: session.shownProviderIds.size,
+    remainingCount: Math.max(0, eligibleCandidates.length - session.shownProviderIds.size),
+  };
+};

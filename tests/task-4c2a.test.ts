@@ -105,7 +105,7 @@ const googlePayload = (candidates: PlaceCandidate[]) => ({
   })),
 });
 
-test('provider-specific limits give Empty Surprise 30 without exceeding 20-result providers', async () => {
+test('provider-specific limits remain valid while Empty Surprise delegates to its dedicated acquisition module', async () => {
   assert.equal(EMPTY_SURPRISE_NEARBY_CANDIDATES, 30);
   assert.equal(TYPED_PLACE_CANDIDATES, 20);
   assert.equal(EVENT_CANDIDATES, 20);
@@ -118,7 +118,7 @@ test('provider-specific limits give Empty Surprise 30 without exceeding 20-resul
   assert.ok(nearbyCalls.every(({ maxResultCount }) => maxResultCount <= 20));
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
-  assert.match(doScreen, /broad_nearby'[\s\S]*EMPTY_SURPRISE_NEARBY_CANDIDATES/);
+  assert.match(doScreen, /discoverSurpriseCandidates\(activeDiscoveryContext/);
   assert.match(doScreen, /TYPED_PLACE_CANDIDATES/);
   assert.match(doScreen, /maxCandidates: EVENT_CANDIDATES/);
 });

@@ -27,7 +27,6 @@ import {
 } from '@/src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
 import {
-  EMPTY_SURPRISE_NEARBY_CANDIDATES,
   EVENT_CANDIDATES,
   TYPED_PLACE_CANDIDATES,
 } from '@/src/features/discovery/candidateLimits';
@@ -50,6 +49,15 @@ import {
   resolveDiscoverySearchContext,
 } from '@/src/features/discovery/destination';
 import { dedupeDiscoveryCandidates } from '@/src/features/discovery/deduplication';
+import {
+  balanceSurpriseCandidateUniverse,
+  createSurpriseCandidateSession,
+  createSurpriseDiscoveryTrace,
+  discoverSurpriseCandidates,
+  markSurpriseCandidateShown,
+  type SurpriseCandidateSession,
+  type SurpriseDiscoveryResult,
+} from '@/src/features/discovery/surpriseDiscovery';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
 import { ADELAIDE_DEMO_LOCATION, getDiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryContextCacheKey } from '@/src/features/discovery/cacheKey';
@@ -130,6 +138,7 @@ export default function DoScreen() {
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
   const candidatePoolObservedAt = useRef<string | null>(null);
+  const surpriseSession = useRef<SurpriseCandidateSession | null>(null);
   const discoveryContext = useRef<DiscoveryContext | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
@@ -151,6 +160,7 @@ export default function DoScreen() {
     candidatePool.current = reset.candidatePool;
     candidatePoolKey.current = reset.candidatePoolKey;
     candidatePoolObservedAt.current = null;
+    surpriseSession.current = null;
     discoveryContext.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
@@ -179,6 +189,7 @@ export default function DoScreen() {
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
+    surpriseSession.current = null;
     discoveryContext.current = null;
     persistenceSession.current = null;
     currentRecommendationId.current = null;
@@ -215,6 +226,7 @@ export default function DoScreen() {
       candidatePool.current = null;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
+      surpriseSession.current = null;
       discoveryContext.current = null;
       setProviderMessage(undefined);
     }
@@ -238,6 +250,7 @@ export default function DoScreen() {
       candidatePool.current = null;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
+      surpriseSession.current = null;
       discoveryContext.current = null;
       persistenceSession.current = null;
       currentRecommendationId.current = null;
@@ -292,6 +305,7 @@ export default function DoScreen() {
     if (decisionTimer.current) clearTimeout(decisionTimer.current);
 
     let candidates = candidatePool.current;
+    let acquiredSurprise: SurpriseDiscoveryResult | undefined;
     let diagnosticCandidates: readonly DiscoveryCandidate[] = candidates ?? [];
     if (!candidates) {
       lastDiscoveryTrace.current = undefined;
@@ -370,36 +384,50 @@ export default function DoScreen() {
           availabilityMinutes,
           nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
         };
-        const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
-        const placeOptions = {
-          ...intelligenceOptions,
-          maxCandidates: placeDiscoveryStrategy === 'broad_nearby'
-            ? EMPTY_SURPRISE_NEARBY_CANDIDATES
-            : TYPED_PLACE_CANDIDATES,
-        };
-        const placePromise = googleMapsIntelligenceProvider.discoverStructured(
-          activeDiscoveryContext,
-          { ...placeOptions, strategy: placeDiscoveryStrategy === 'broad_nearby' ? 'broad_nearby' : 'text_search' },
-        );
-        const sourceStrategy = getDiscoverySourceStrategy(query);
-        const includesEvents = sourceStrategy === 'events_and_places';
-        const eventPromise = includesEvents
-          ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, {
-              ...intelligenceOptions,
-              maxCandidates: EVENT_CANDIDATES,
-            })
-          : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
-        const [places, events] = await Promise.all([placePromise, eventPromise]);
-        if (authChanged()) return;
-        semanticGrounding = places.semanticGrounding;
-        placeProviderHealth = places.health;
-        const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
-        providerHealth.current = requestedProviderResults.every((result) => result.health === 'HEALTHY')
-          ? 'HEALTHY'
-          : requestedProviderResults.every((result) => result.health === 'UNAVAILABLE')
-            ? 'UNAVAILABLE'
-            : 'DEGRADED';
-        const rawCandidates = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
+        let rawCandidates: DiscoveryCandidate[];
+        let discoveryMessage: string | undefined;
+        if (!query.trim()) {
+          acquiredSurprise = await discoverSurpriseCandidates(activeDiscoveryContext, intelligenceOptions, {
+            maps: googleMapsIntelligenceProvider,
+            events: ticketmasterEventIntelligenceProvider,
+          });
+          if (authChanged()) return;
+          semanticGrounding = acquiredSurprise.semanticGrounding;
+          placeProviderHealth = acquiredSurprise.providerHealth;
+          providerHealth.current = acquiredSurprise.providerHealth === 'HEALTHY'
+            ? 'HEALTHY'
+            : acquiredSurprise.providerHealth === 'UNAVAILABLE' || acquiredSurprise.providerHealth === 'MISCONFIGURED'
+              ? 'UNAVAILABLE'
+              : 'DEGRADED';
+          rawCandidates = acquiredSurprise.candidates;
+          discoveryMessage = acquiredSurprise.message;
+        } else {
+          const placeDiscoveryStrategy = getPlaceDiscoveryStrategy(query);
+          const placePromise = googleMapsIntelligenceProvider.discoverStructured(
+            activeDiscoveryContext,
+            { ...intelligenceOptions, maxCandidates: TYPED_PLACE_CANDIDATES, strategy: placeDiscoveryStrategy },
+          );
+          const sourceStrategy = getDiscoverySourceStrategy(query);
+          const includesEvents = sourceStrategy === 'events_and_places';
+          const eventPromise = includesEvents
+            ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, {
+                ...intelligenceOptions,
+                maxCandidates: EVENT_CANDIDATES,
+              })
+            : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
+          const [places, events] = await Promise.all([placePromise, eventPromise]);
+          if (authChanged()) return;
+          semanticGrounding = places.semanticGrounding;
+          placeProviderHealth = places.health;
+          const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
+          providerHealth.current = requestedProviderResults.every((result) => result.health === 'HEALTHY')
+            ? 'HEALTHY'
+            : requestedProviderResults.every((result) => result.health === 'UNAVAILABLE')
+              ? 'UNAVAILABLE'
+              : 'DEGRADED';
+          rawCandidates = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
+          discoveryMessage = places.message ?? ('message' in events ? events.message : undefined);
+        }
         diagnosticCandidates = rawCandidates;
         recordDiscoveryTrace(rawCandidates, rawCandidates.length, providerHealth.current);
         if (rawCandidates.length > 0) {
@@ -408,13 +436,13 @@ export default function DoScreen() {
         } else if (activeFilters.location.mode === 'destination') {
           candidates = [];
           const destinationName = location.label.split(',')[0] ?? location.label;
-          setProviderMessage(`${destinationName}: ${places.message ?? ('message' in events ? events.message : undefined) ?? 'No eligible places or events matched that destination and time.'}`);
+          setProviderMessage(`${destinationName}: ${discoveryMessage ?? 'No eligible places or events matched that destination and time.'}`);
         } else if (providerHealth.current === 'UNAVAILABLE') {
           candidates = [];
-          setProviderMessage(places.message ?? 'Live discovery is unavailable. Try again shortly.');
+          setProviderMessage(discoveryMessage ?? 'Live discovery is unavailable. Try again shortly.');
         } else {
           candidates = [];
-          setProviderMessage(places.message ?? ('message' in events ? events.message : undefined));
+          setProviderMessage(discoveryMessage);
         }
       } else {
         const demoSearchContext = {
@@ -455,11 +483,19 @@ export default function DoScreen() {
       }
       candidatePool.current = candidates;
       candidatePoolObservedAt.current = discoveryNow.toISOString();
-      candidatePoolKey.current = buildDiscoveryContextCacheKey({
+      const resolvedCacheKey = buildDiscoveryContextCacheKey({
         authIdentity: decisionAuthIdentity,
         context: activeDiscoveryContext,
         radiusKm: searchRadiusKm,
       });
+      candidatePoolKey.current = resolvedCacheKey;
+      if (acquiredSurprise) {
+        surpriseSession.current = createSurpriseCandidateSession(resolvedCacheKey, acquiredSurprise, discoveryNow);
+        candidates = [...surpriseSession.current.candidates];
+        candidatePool.current = candidates;
+      } else {
+        surpriseSession.current = null;
+      }
     }
 
     if (!activeDiscoveryContext) {
@@ -493,6 +529,9 @@ export default function DoScreen() {
       createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
     );
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
+    const recommendationCandidates = surpriseSession.current
+      ? balanceSurpriseCandidateUniverse(sharedEligibilityPool.eligibleCandidates)
+      : candidates ?? [];
     const eligibilityDiagnostics = createDiscoveryEligibilityDiagnostics({
       candidates: diagnosticCandidates,
       timeMode: activeFilters.timeMode,
@@ -510,6 +549,14 @@ export default function DoScreen() {
       ...eligibilityDiagnostics,
       ...sharedEligibilityPool.diagnostics,
       eligibleCount: hardEligibleCount,
+      ...(surpriseSession.current
+        ? createSurpriseDiscoveryTrace(
+            surpriseSession.current,
+            sharedEligibilityPool.eligibleCandidates,
+            activeDiscoveryContext,
+            recommendationCandidates.length,
+          )
+        : {}),
     };
     if (__DEV__) console.info(`[SponSays discovery eligibility] ${JSON.stringify(lastDiscoveryTrace.current)}`);
     const providerContractRecovery = hardEligibleCount === 0 && eligibilityDiagnostics.providerDataIncomplete;
@@ -533,7 +580,7 @@ export default function DoScreen() {
 
     decisionTimer.current = setTimeout(() => {
       if (authChanged()) return;
-      const activeCandidates = candidates ?? [];
+      const activeCandidates = recommendationCandidates;
       const next = makeRecommendation(activeCandidates, recommendationContext);
       setRecommendation(next);
       if (!next && providerContractRecovery) {
@@ -545,6 +592,18 @@ export default function DoScreen() {
           ? 'provider-error'
           : 'empty');
       if (next) {
+        if (surpriseSession.current) {
+          surpriseSession.current = markSurpriseCandidateShown(surpriseSession.current, next.place);
+          lastDiscoveryTrace.current = {
+            ...lastDiscoveryTrace.current,
+            ...createSurpriseDiscoveryTrace(
+              surpriseSession.current,
+              sharedEligibilityPool.eligibleCandidates,
+              activeDiscoveryContext,
+              recommendationCandidates.length,
+            ),
+          };
+        }
         const rawCandidateCount = typeof lastDiscoveryTrace.current?.rawCandidateCount === 'number'
           ? lastDiscoveryTrace.current.rawCandidateCount
           : activeCandidates.length;
@@ -658,6 +717,7 @@ export default function DoScreen() {
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
+    surpriseSession.current = null;
     discoveryContext.current = null;
     setProviderMessage(undefined);
     providerHealth.current = 'HEALTHY';
