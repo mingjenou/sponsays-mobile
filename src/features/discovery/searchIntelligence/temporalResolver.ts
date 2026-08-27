@@ -1,0 +1,155 @@
+import type { DiscoveryContext } from '../context';
+import { getZonedDateKey, getZonedTimeKey, resolveZonedDateTime } from '../zonedWhen';
+import type { ResolvedTimeWindow, TemporalResolution } from './types';
+
+const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+const addCalendarDays = (dateKey: string, days: number): string => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const value = new Date(Date.UTC(year!, month! - 1, day! + days, 12));
+  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`;
+};
+
+const calendarWeekday = (dateKey: string): number => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year!, month! - 1, day!, 12)).getUTCDay();
+};
+
+const windowFor = (
+  dateKey: string,
+  startTime: string,
+  endTime: string,
+  timeZone: string,
+  label: string,
+  endDateKey = dateKey,
+): ResolvedTimeWindow => ({
+  startsAt: resolveZonedDateTime(dateKey, startTime, timeZone),
+  endsAt: resolveZonedDateTime(endDateKey, endTime, timeZone),
+  timeZone,
+  dateKey,
+  label,
+});
+
+const filterWindow = (context: DiscoveryContext): ResolvedTimeWindow => {
+  const startsAt = context.requestedDateTime;
+  const durationMinutes = context.filters?.availability === 'flexible'
+    ? 180
+    : Number(context.filters?.availability ?? 180);
+  return {
+    startsAt,
+    endsAt: new Date(Date.parse(startsAt) + durationMinutes * 60_000).toISOString(),
+    timeZone: context.timeZone,
+    dateKey: getZonedDateKey(new Date(startsAt), context.timeZone),
+    label: context.temporalMode === 'NOW' ? 'Now' : 'Selected time',
+  };
+};
+
+const nextWeekday = (today: string, weekday: number): string => {
+  const delta = ((weekday - calendarWeekday(today) + 7) % 7) || 7;
+  return addCalendarDays(today, delta);
+};
+
+const eachDay = (start: string, count: number, timeZone: string, label: string): ResolvedTimeWindow[] =>
+  Array.from({ length: count }, (_unused, index) => {
+    const dateKey = addCalendarDays(start, index);
+    return windowFor(dateKey, '00:00', '23:59', timeZone, `${label} · ${dateKey}`);
+  });
+
+interface QueryTimeResolution {
+  expression: string;
+  windows: ResolvedTimeWindow[];
+}
+
+const resolveQueryTime = (
+  query: string,
+  context: DiscoveryContext,
+  now: Date,
+): QueryTimeResolution | undefined => {
+  const normalized = query.toLowerCase();
+  const timeZone = context.timeZone;
+  const today = getZonedDateKey(now, timeZone);
+  const nowTime = getZonedTimeKey(now, timeZone);
+
+  if (/\bnext (?:two|2) hours?\b/.test(normalized)) {
+    return { expression: 'next two hours', windows: [{
+      startsAt: now.toISOString(), endsAt: new Date(now.getTime() + 2 * 60 * 60_000).toISOString(),
+      timeZone, dateKey: today, label: 'Next two hours',
+    }] };
+  }
+  if (/\bright now\b|\bnow\b/.test(normalized)) {
+    return { expression: 'now', windows: [{
+      startsAt: now.toISOString(), endsAt: new Date(now.getTime() + 2 * 60 * 60_000).toISOString(),
+      timeZone, dateKey: today, label: 'Right now',
+    }] };
+  }
+  const range = normalized.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+(?:to|through|until|-)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (range) {
+    const startDay = weekdayNames.indexOf(range[1] as typeof weekdayNames[number]);
+    const endDay = weekdayNames.indexOf(range[2] as typeof weekdayNames[number]);
+    const start = nextWeekday(today, startDay);
+    const count = ((endDay - startDay + 7) % 7) + 1;
+    return { expression: range[0], windows: eachDay(start, count, timeZone, range[0]) };
+  }
+  if (/\bthis weekend\b/.test(normalized)) {
+    const saturday = calendarWeekday(today) === 6 ? today : nextWeekday(today, 6);
+    return { expression: 'this weekend', windows: eachDay(saturday, 2, timeZone, 'This weekend') };
+  }
+  const nextDay = normalized.match(/\bnext (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (nextDay) {
+    const weekday = weekdayNames.indexOf(nextDay[1] as typeof weekdayNames[number]);
+    const dateKey = nextWeekday(today, weekday);
+    return { expression: nextDay[0], windows: [windowFor(dateKey, '00:00', '23:59', timeZone, nextDay[0])] };
+  }
+  if (/\btomorrow\b/.test(normalized)) {
+    const dateKey = addCalendarDays(today, 1);
+    return { expression: 'tomorrow', windows: [windowFor(dateKey, '00:00', '23:59', timeZone, 'Tomorrow')] };
+  }
+  if (/\btonight\b|\bthis evening\b/.test(normalized)) {
+    return { expression: 'tonight', windows: [windowFor(today, '18:00', '23:59', timeZone, 'Tonight')] };
+  }
+  if (/\bthis afternoon\b/.test(normalized)) {
+    return { expression: 'this afternoon', windows: [windowFor(today, '12:00', '17:59', timeZone, 'This afternoon')] };
+  }
+  if (/\bafter dinner\b/.test(normalized)) {
+    return { expression: 'after dinner', windows: [windowFor(today, '20:00', '23:59', timeZone, 'After dinner')] };
+  }
+  if (/\bbefore 10\s*(?:pm)?\b/.test(normalized)) {
+    return { expression: 'before 10pm', windows: [windowFor(today, nowTime, '22:00', timeZone, 'Before 10pm')] };
+  }
+  if (/\btoday\b/.test(normalized)) {
+    return { expression: 'today', windows: [windowFor(today, nowTime, '23:59', timeZone, 'Today')] };
+  }
+  return undefined;
+};
+
+const overlaps = (left: ResolvedTimeWindow, right: ResolvedTimeWindow): boolean =>
+  Date.parse(left.startsAt) <= Date.parse(right.endsAt) && Date.parse(right.startsAt) <= Date.parse(left.endsAt);
+
+/** Resolves words against the destination timezone carried by the authoritative DiscoveryContext. */
+export const resolveTemporalRequest = (
+  query: string,
+  context: DiscoveryContext,
+  now: Date = new Date(),
+): TemporalResolution => {
+  const selected = filterWindow(context);
+  const queryTime = resolveQueryTime(query, context, now);
+  if (!queryTime) {
+    return {
+      resolvedTimeWindows: [selected],
+      precedence: context.temporalMode === 'FUTURE' ? 'FILTER_TIME' : 'INHERITED',
+    };
+  }
+  if (context.temporalMode === 'FUTURE' && !queryTime.windows.some((window) => overlaps(window, selected))) {
+    return {
+      resolvedTimeWindows: [selected],
+      precedence: 'CONFLICT',
+      queryExpression: queryTime.expression,
+      conflict: { queryTimeWindows: queryTime.windows, filterTimeWindow: selected },
+    };
+  }
+  return {
+    resolvedTimeWindows: queryTime.windows,
+    precedence: 'QUERY_TIME',
+    queryExpression: queryTime.expression,
+  };
+};
