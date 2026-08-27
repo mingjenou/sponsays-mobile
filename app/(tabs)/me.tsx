@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +6,7 @@ import { TextButton } from '@/src/components/buttons/TextButton';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
+import type { LiveWebSearchSmokeResult } from '@/src/features/discovery/searchIntelligence/liveWebSearchSmoke';
 import { getMyPreferences } from '@/src/features/profile/preferenceService';
 import { getMyProfile } from '@/src/features/profile/profileService';
 import type { Profile, UserPreferences } from '@/src/features/profile/types';
@@ -29,6 +30,15 @@ export default function MeScreen() {
   const [loading, setLoading] = useState(false);
   const [accountMessage, setAccountMessage] = useState<string>();
   const [signingOut, setSigningOut] = useState(false);
+  const [smokeRunning, setSmokeRunning] = useState(false);
+  const [smokeResults, setSmokeResults] = useState<readonly LiveWebSearchSmokeResult[]>([]);
+  const [smokeError, setSmokeError] = useState<string>();
+
+  useEffect(() => {
+    setSmokeRunning(false);
+    setSmokeResults([]);
+    setSmokeError(undefined);
+  }, [user?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +127,23 @@ export default function MeScreen() {
     router.replace('/(auth)/welcome');
   };
 
+  const handleWebSearchSmoke = async () => {
+    if (!__DEV__ || !user || smokeRunning) return;
+    setSmokeRunning(true);
+    setSmokeResults([]);
+    setSmokeError(undefined);
+    try {
+      const { runLiveWebSearchSmoke } = await import(
+        '@/src/features/discovery/searchIntelligence/liveWebSearchSmoke'
+      );
+      setSmokeResults(await runLiveWebSearchSmoke());
+    } catch {
+      setSmokeError('PROVIDER_ERROR');
+    } finally {
+      setSmokeRunning(false);
+    }
+  };
+
   return (
     <ScreenContainer>
       <BrandMark compact />
@@ -168,6 +195,33 @@ export default function MeScreen() {
       {accountMessage ? (
         <Text accessibilityLiveRegion="polite" style={styles.accountMessage}>{accountMessage}</Text>
       ) : null}
+
+      {__DEV__ && user ? (
+        <View style={styles.developerSection}>
+          <Text style={styles.sectionLabel}>DEVELOPER</Text>
+          <View style={styles.developerCard}>
+            <Text style={styles.developerTitle}>Live provider diagnostics</Text>
+            <Text style={styles.developerCopy}>
+              Runs six bounded, transient searches across Adelaide, Melbourne and London.
+            </Text>
+            <TextButton
+              disabled={smokeRunning}
+              label={smokeRunning ? 'Running Web Search Smoke Test…' : 'Run Web Search Smoke Test'}
+              onPress={() => void handleWebSearchSmoke()}
+            />
+            {smokeRunning ? <ActivityIndicator color={colors.blueDark} size="small" /> : null}
+            {smokeError ? (
+              <Text accessibilityLiveRegion="polite" style={styles.smokeError}>{smokeError}</Text>
+            ) : null}
+          </View>
+          {smokeResults.map((result, index) => (
+            <SmokeResultCard
+              key={`${result.city}-${result.freshnessRequirement}-${index}`}
+              result={result}
+            />
+          ))}
+        </View>
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -211,6 +265,48 @@ function PreferenceSection({
     </>
   );
 }
+
+function SmokeResultCard({ result }: { result: LiveWebSearchSmokeResult }) {
+  const country = result.countryCode ?? '—';
+  const countryMismatch = Boolean(result.countryCode && result.countryCode !== result.expectedCountryCode);
+  return (
+    <View style={styles.smokeCard}>
+      <View style={styles.smokeHeadingRow}>
+        <Text style={styles.smokeTitle}>{result.city} · {result.freshnessRequirement}</Text>
+        <Text style={[styles.smokeStatus, result.providerStatus === 'HEALTHY' && styles.smokeHealthy]}>
+          {result.providerStatus}
+        </Text>
+      </View>
+      <Text style={styles.smokeMeta}>
+        {[result.localityLabel, result.regionLabel, result.countryLabel].filter(Boolean).join(' · ') || 'Locality unavailable'}
+      </Text>
+      <Text style={styles.smokeMeta}>
+        Country {country}{countryMismatch ? ` (expected ${result.expectedCountryCode})` : ''}
+        {' · '}{result.timeZone ?? 'Timezone unavailable'}
+      </Text>
+      <Text style={styles.smokeMeta}>
+        Filter {result.braveFreshnessFilter} · {result.resultCount} results · {result.latencyMs} ms
+      </Text>
+      <Text style={styles.smokeMeta}>
+        marketCountryUnavailable: {result.marketCountryUnavailable ? 'true' : 'false'}
+      </Text>
+      {result.errorCode ? <Text style={styles.smokeError}>{result.errorCode}</Text> : null}
+      {result.leads.map((lead, index) => (
+        <View key={`${lead.sourceDomain}-${lead.title}-${index}`} style={styles.smokeLead}>
+          <Text numberOfLines={2} style={styles.smokeLeadTitle}>{index + 1}. {lead.title}</Text>
+          <Text numberOfLines={1} style={styles.smokeLeadMeta}>
+            {lead.sourceDomain}{lead.publishedAt ? ` · ${formatSmokeDate(lead.publishedAt)}` : ''}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const formatSmokeDate = (value: string): string => {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : 'Date unavailable';
+};
 
 const styles = StyleSheet.create({
   plannedCard: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.creamDeep, borderRadius: radius.lg, marginBottom: spacing.md },
@@ -293,4 +389,32 @@ const styles = StyleSheet.create({
   accountTitle: { ...typography.bodyStrong, color: colors.charcoal },
   accountCopy: { ...typography.caption, color: colors.charcoalSoft },
   accountMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
+  developerSection: { marginTop: spacing.lg, paddingBottom: spacing.xl },
+  developerCard: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    marginBottom: spacing.sm,
+  },
+  developerTitle: { ...typography.bodyStrong, color: colors.charcoal },
+  developerCopy: { ...typography.caption, color: colors.charcoalMuted },
+  smokeCard: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    backgroundColor: colors.blueSoft,
+    borderRadius: radius.lg,
+    marginTop: spacing.sm,
+  },
+  smokeHeadingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  smokeTitle: { ...typography.bodyStrong, color: colors.charcoal, flex: 1 },
+  smokeStatus: { ...typography.eyebrow, color: colors.charcoalMuted, fontSize: 9, lineHeight: 12 },
+  smokeHealthy: { color: colors.positive },
+  smokeMeta: { ...typography.providerAttribution, color: colors.charcoalSoft },
+  smokeError: { ...typography.caption, color: colors.danger },
+  smokeLead: { gap: spacing.xxs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs },
+  smokeLeadTitle: { ...typography.caption, color: colors.charcoal },
+  smokeLeadMeta: { ...typography.providerAttribution, color: colors.charcoalMuted },
 });
