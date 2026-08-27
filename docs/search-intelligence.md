@@ -139,3 +139,7 @@ The three-source/six-second-per-source limits and aggregate latency diagnostics 
 - M4: composite experience intelligence.
 
 The M1 orchestrator is not wired into `app/(tabs)/do.tsx`. Blank Surprise, decision policy, overnight invariants and Around Me continue using their physically verified paths.
+
+## Global location validation
+
+Task 4F.1C.2 adds a manually triggered authenticated development harness over the real destination resolver, context, planner and gateway. Quick mode compares LIVE/RECENT for Adelaide, Melbourne and London; Global mode makes one bounded LIVE search for each of 14 international cities; the optional multilingual comparison adds Tokyo, Berlin, São Paulo and Mexico City. Country/timezone expectations only flag bad resolution and are never injected into production requests. English-only search remains unchanged while local-language and tourism-source observations form a documented future decision gate. See [global-location-validation.md](global-location-validation.md).

@@ -123,16 +123,18 @@ test('Discovery and Around Me reuse one accessible paired wheel component', asyn
 });
 
 test('Me exposes Planned and the signed-in service enforces active ascending query semantics', async () => {
-  const [me, service, planned, around] = await Promise.all([
+  const [me, service, planned, around, acquisition] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/me.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/features/planned/plannedService.ts'), 'utf8'),
     readFile(resolve(directory, '../app/planned/index.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
   ]);
   assert.match(me, /accessibilityLabel="View Planned experiences"[\s\S]*router\.push\('\/planned'\)/);
   assert.match(service, /\.eq\('status', 'planned'\)[\s\S]*\.gte\('planned_for', nowIso\)[\s\S]*\.order\('planned_for', \{ ascending: true \}\)/);
   assert.match(service, /\.upsert\(values, \{ onConflict: 'id' \}\)/);
-  assert.match(around, /resolveLocationTimeZone\(viewport\.latitude, viewport\.longitude\)[\s\S]*selectMapViewportTimeZone/);
+  assert.match(around, /acquireAroundMeViewport\(\{/);
+  assert.match(acquisition, /resolveTimeZone\(viewport\.latitude, viewport\.longitude\)[\s\S]*selectMapViewportTimeZone/);
   assert.match(around, /saveInFlight\.current/);
   assert.match(around, /Demo plans stay on this device/);
   assert.match(planned, /getPlannedExperienceAction/);

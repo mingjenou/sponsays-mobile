@@ -7,6 +7,11 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import type { LiveWebSearchSmokeResult } from '@/src/features/discovery/searchIntelligence/liveWebSearchSmoke';
+import type {
+  GlobalAroundMeValidationResult,
+  GlobalSearchValidationResult,
+  GlobalValidationMode,
+} from '@/src/features/discovery/globalLocationValidation';
 import { getMyPreferences } from '@/src/features/profile/preferenceService';
 import { getMyProfile } from '@/src/features/profile/profileService';
 import type { Profile, UserPreferences } from '@/src/features/profile/types';
@@ -33,11 +38,19 @@ export default function MeScreen() {
   const [smokeRunning, setSmokeRunning] = useState(false);
   const [smokeResults, setSmokeResults] = useState<readonly LiveWebSearchSmokeResult[]>([]);
   const [smokeError, setSmokeError] = useState<string>();
+  const [globalRunning, setGlobalRunning] = useState<'search' | 'around' | undefined>();
+  const [globalSearchResults, setGlobalSearchResults] = useState<readonly GlobalSearchValidationResult[]>([]);
+  const [globalAroundResults, setGlobalAroundResults] = useState<readonly GlobalAroundMeValidationResult[]>([]);
+  const [globalError, setGlobalError] = useState<string>();
 
   useEffect(() => {
     setSmokeRunning(false);
     setSmokeResults([]);
     setSmokeError(undefined);
+    setGlobalRunning(undefined);
+    setGlobalSearchResults([]);
+    setGlobalAroundResults([]);
+    setGlobalError(undefined);
   }, [user?.id]);
 
   useFocusEffect(
@@ -144,6 +157,40 @@ export default function MeScreen() {
     }
   };
 
+  const handleGlobalSearchValidation = async (mode: GlobalValidationMode) => {
+    if (!__DEV__ || !user || globalRunning) return;
+    setGlobalRunning('search');
+    setGlobalSearchResults([]);
+    setGlobalError(undefined);
+    try {
+      const { runGlobalSearchValidation } = await import(
+        '@/src/features/discovery/globalLocationValidation'
+      );
+      setGlobalSearchResults(await runGlobalSearchValidation(mode));
+    } catch {
+      setGlobalError('GLOBAL_SEARCH_VALIDATION_FAILED');
+    } finally {
+      setGlobalRunning(undefined);
+    }
+  };
+
+  const handleGlobalAroundMeValidation = async () => {
+    if (!__DEV__ || !user || globalRunning) return;
+    setGlobalRunning('around');
+    setGlobalAroundResults([]);
+    setGlobalError(undefined);
+    try {
+      const { runGlobalAroundMeValidation } = await import(
+        '@/src/features/discovery/globalLocationValidation'
+      );
+      setGlobalAroundResults(await runGlobalAroundMeValidation());
+    } catch {
+      setGlobalError('GLOBAL_AROUND_ME_VALIDATION_FAILED');
+    } finally {
+      setGlobalRunning(undefined);
+    }
+  };
+
   return (
     <ScreenContainer>
       <BrandMark compact />
@@ -220,9 +267,94 @@ export default function MeScreen() {
               result={result}
             />
           ))}
+          <View style={styles.developerCard}>
+            <Text style={styles.developerTitle}>Global location validation</Text>
+            <Text style={styles.developerCopy}>
+              Manual, transient checks only. Full Search uses one bounded live web call per city; Around Me simulates a device location through the production acquisition path.
+            </Text>
+            <TextButton
+              disabled={Boolean(globalRunning)}
+              label={globalRunning === 'search' ? 'Running Global Search…' : 'Quick Global Check'}
+              onPress={() => void handleGlobalSearchValidation('QUICK')}
+            />
+            <TextButton disabled={Boolean(globalRunning)} label="Run Full Global Validation" onPress={() => void handleGlobalSearchValidation('GLOBAL')} />
+            <TextButton disabled={Boolean(globalRunning)} label="Run Multilingual Comparison" onPress={() => void handleGlobalSearchValidation('LANGUAGE_COMPARISON')} />
+            <TextButton
+              disabled={Boolean(globalRunning)}
+              label={globalRunning === 'around' ? 'Running Around Me Global Check…' : 'Around Me Global Check'}
+              onPress={() => void handleGlobalAroundMeValidation()}
+            />
+            {globalRunning ? <ActivityIndicator color={colors.blueDark} size="small" /> : null}
+            {globalError ? <Text accessibilityLiveRegion="polite" style={styles.smokeError}>{globalError}</Text> : null}
+          </View>
+          {globalSearchResults.length ? <GlobalSearchSummary results={globalSearchResults} /> : null}
+          {globalAroundResults.length ? <GlobalAroundMeSummary results={globalAroundResults} /> : null}
         </View>
       ) : null}
     </ScreenContainer>
+  );
+}
+
+function GlobalSearchSummary({ results }: { results: readonly GlobalSearchValidationResult[] }) {
+  const cityCount = new Set(results.map(({ cityId }) => cityId)).size;
+  const correctlyResolved = new Set(results.filter((result) => result.countryCorrect && result.countryLabelCorrect &&
+    result.timeZoneCorrect && result.localityCorrect && result.regionCorrect && result.coordinatesValid &&
+    result.placeIdentityValid).map(({ cityId }) => cityId)).size;
+  const healthy = results.filter(({ status }) => status === 'HEALTHY').length;
+  const lowCoverage = results.filter(({ status }) => status === 'LOW_COVERAGE').length;
+  const marketMismatch = results.filter(({ status }) => status === 'MARKET_MISMATCH').length;
+  const localLanguage = results.reduce((sum, result) => sum + result.localLanguageTitleCount, 0);
+  const touristBias = results.reduce((sum, result) => sum + result.touristBiasDomainCount, 0);
+  const latencies = results.map(({ latencyMs }) => latencyMs).sort((left, right) => left - right);
+  return (
+    <View style={styles.smokeCard}>
+      <View style={styles.smokeHeadingRow}>
+        <Text style={styles.smokeTitle}>Global Search summary</Text>
+        <Text style={[styles.smokeStatus, correctlyResolved === cityCount && styles.smokeHealthy]}>
+          {correctlyResolved === cityCount ? 'PASS' : 'REVIEW'}
+        </Text>
+      </View>
+      <Text style={styles.smokeMeta}>Resolved {correctlyResolved}/{cityCount} · Healthy {healthy} · Low coverage {lowCoverage} · Mismatch {marketMismatch}</Text>
+      <Text style={styles.smokeMeta}>Median {latencies[Math.floor(latencies.length / 2)] ?? 0} ms · Worst {Math.max(0, ...latencies)} ms</Text>
+      <Text style={styles.smokeMeta}>Local-language titles {localLanguage} · Tourist-source signals {touristBias}</Text>
+      <Text style={styles.scorecard}>Location identity: {correctlyResolved === cityCount ? 'PASS' : 'FAIL'}</Text>
+      <Text style={styles.scorecard}>Non-Latin rendering: {localLanguage ? 'PASS' : 'REVIEW'}</Text>
+      <Text style={styles.scorecard}>Language coverage / tourist bias: REVIEW</Text>
+      {results.map((result) => (
+        <Text key={`${result.cityId}-${result.freshnessFilter}`} numberOfLines={2} style={styles.smokeLeadMeta}>
+          {result.city} · {result.countryCode ?? '—'} · {result.timeZone ?? '—'} · {result.freshnessFilter} · {result.resultCount} · {result.status}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function GlobalAroundMeSummary({ results }: { results: readonly GlobalAroundMeValidationResult[] }) {
+  const healthy = results.filter(({ status }) => status === 'HEALTHY').length;
+  const zero = results.filter(({ status }) => status === 'ZERO_RESULT').length;
+  const failures = results.filter(({ status }) => status === 'PROVIDER_FAILED').length;
+  const stable = results.filter(({ candidateArrayStable, selectedCandidateVisible }) => candidateArrayStable && selectedCandidateVisible).length;
+  const bounded = results.every(({ candidateCount }) => candidateCount <= 40);
+  const latencies = results.map(({ latencyMs }) => latencyMs).sort((left, right) => left - right);
+  return (
+    <View style={styles.smokeCard}>
+      <View style={styles.smokeHeadingRow}>
+        <Text style={styles.smokeTitle}>Around Me global summary</Text>
+        <Text style={[styles.smokeStatus, stable === results.length && styles.smokeHealthy]}>
+          {stable === results.length ? 'PASS' : 'REVIEW'}
+        </Text>
+      </View>
+      <Text style={styles.smokeMeta}>Healthy {healthy} · Zero {zero} · Provider failure {failures} · Stable {stable}/{results.length}</Text>
+      <Text style={styles.smokeMeta}>Median {latencies[Math.floor(latencies.length / 2)] ?? 0} ms · Worst {Math.max(0, ...latencies)} ms</Text>
+      <Text style={styles.scorecard}>Map pin density: {bounded ? 'PASS' : 'FAIL'}</Text>
+      <Text style={styles.scorecard}>Bottom-card / empty / loading / error clarity: REVIEW</Text>
+      <Text style={styles.scorecard}>Touch targets and accessibility: REVIEW</Text>
+      {results.map((result) => (
+        <Text key={result.cityId} numberOfLines={2} style={styles.smokeLeadMeta}>
+          {result.city} · {result.countryCode ?? '—'} · {result.candidateCount} pins · {result.openNowEligibleCount} eligible · {result.status}
+        </Text>
+      ))}
+    </View>
   );
 }
 
@@ -461,4 +593,5 @@ const styles = StyleSheet.create({
   },
   smokeLeadTitle: { ...typography.caption, color: colors.charcoal },
   smokeLeadMeta: { ...typography.providerAttribution, color: colors.charcoalMuted },
+  scorecard: { ...typography.caption, color: colors.charcoal, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs },
 });

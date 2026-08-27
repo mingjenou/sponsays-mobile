@@ -50,6 +50,8 @@ Incomplete source leads are valid in the canonical layer because unknown stays u
 
 Every provider consumes the same `DiscoveryContext`. `CURRENT`, `DESTINATION` and `MAP_VIEWPORT` location modes and `NOW` or `FUTURE` timing remain global inputs. Providers do not create their own location, timezone, filter or cache identity. Adelaide, Melbourne, London, New York and Tokyo require source-registry configuration, not city-specific recommendation logic.
 
+The development-only global harness validates this separation across 14 cities. Do/Search resolves destinations through Google Place identity and structured geography. Around Me remains physical CURRENT location, with remote checks injecting a resolved coordinate as a simulated device location into the shared production acquisition coordinator. Around Me does not consume web search or destination UI, and web search never receives its exact coordinates. Full architecture and physical acceptance steps are in [global-location-validation.md](global-location-validation.md).
+
 ## Provider adapters
 
 The shared `DiscoveryProvider` contract owns an ID and `SourceDefinition`, searches with the global context and common bounded options, normalizes raw records, reports source confidence, and may later fetch or refresh an individual record.

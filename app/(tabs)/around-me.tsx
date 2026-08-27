@@ -9,26 +9,16 @@ import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicke
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
-  AROUND_ME_EVENT_HORIZON_MINUTES,
-  createAroundMeOpportunityDiagnostics,
   mapMarkerClass,
-  MAX_AROUND_ME_VISIBLE_CANDIDATES,
-  toNearbyViewportRequest,
 } from '@/src/features/discovery/aroundMeViewport';
+import { acquireAroundMeViewport } from '@/src/features/discovery/aroundMeAcquisition';
 import {
   aroundMeReducer,
   createAroundMeState,
 } from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
-import { createMapViewportDiscoveryContext } from '@/src/features/discovery/context';
-import { googleMapsIntelligenceProvider } from '@/src/features/discovery/mapIntelligence';
-import { ticketmasterEventIntelligenceProvider } from '@/src/features/discovery/eventIntelligence';
 import { ADELAIDE_DEMO_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
-import {
-  createMapViewportSearchContext,
-  selectMapViewportTimeZone,
-} from '@/src/features/discovery/destination';
 import { distanceInKm } from '@/src/features/discovery/googlePlaces';
 import {
   createZonedDateOptions,
@@ -37,16 +27,7 @@ import {
   isZonedSelectionBeforeNextSlot,
 } from '@/src/features/discovery/zonedWhen';
 import { createTimeOptions } from '@/src/features/discovery/when';
-import { resolveLocationTimeZone } from '@/src/features/discovery/destinationService';
 import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
-import {
-  buildEligibleCandidatePool,
-  createEligibilityContextFromDiscovery,
-} from '@/src/features/recommendations/eligibility';
-import {
-  createWhatsOnNowTrace,
-  DEFAULT_WHATS_ON_NOW_CONTROLS,
-} from '@/src/features/discovery/whatsOnNow';
 import {
   buildAroundMePlannedExperience,
   createPlanningWheelSelection,
@@ -125,104 +106,29 @@ export default function AroundMeScreen() {
     const requestIsStale = () => authToken !== authGeneration.current ||
       requestId !== loadGeneration.current;
     dispatchMap({ type: 'load-started', phase });
-    const nearbyRequest = toNearbyViewportRequest(viewport);
-    const requestedAt = new Date();
-    const requestedDateTime = requestedAt.toISOString();
-    const serverTimeZoneResult = await resolveLocationTimeZone(viewport.latitude, viewport.longitude);
-    const serverTimeZone = serverTimeZoneResult.ok ? serverTimeZoneResult.value : undefined;
-    if (requestIsStale()) return;
-    const matchesRequestedCenter = requestedLocation
-      ? distanceInKm(
-          viewport.latitude,
-          viewport.longitude,
-          requestedLocation.latitude,
-          requestedLocation.longitude,
-        ) <= 1
-      : false;
-    const matchesPhysicalCenter = requestedLocation?.source === 'device' && matchesRequestedCenter;
-    const resolvedTimeZone = selectMapViewportTimeZone({
-      serverTimeZone,
-      matchesPhysicalCenter,
+    const acquisition = await acquireAroundMeViewport({
+      viewport,
+      physicalLocation: requestedLocation,
       deviceTimeZone: deviceTimeZone.current,
+      isCancelled: requestIsStale,
     });
-    const searchContext = resolvedTimeZone
-      ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
-      : undefined;
-    const activeDiscoveryContext = searchContext
-      ? createMapViewportDiscoveryContext(searchContext, requestedDateTime)
-      : undefined;
-    const intelligenceOptions = {
-      radiusMeters: nearbyRequest.radiusMeters!,
-      availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
-      nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
-    };
-    const placesPromise = activeDiscoveryContext
-      ? googleMapsIntelligenceProvider.discoverStructured(
-          activeDiscoveryContext,
-          { ...intelligenceOptions, maxCandidates: nearbyRequest.maxCandidates!, strategy: 'broad_nearby' },
-        )
-      : Promise.resolve({
-          candidates: [],
-          health: 'UNAVAILABLE' as const,
-          semanticGrounding: 'disabled' as const,
-          message: "Couldn't confirm the map's local time.",
-        });
-    const eventsPromise = activeDiscoveryContext
-      ? ticketmasterEventIntelligenceProvider.discover(activeDiscoveryContext, { ...intelligenceOptions, maxCandidates: 10 })
-      : Promise.resolve({ candidates: [], health: 'UNAVAILABLE' as const, message: "Couldn't confirm the map's local time." });
-    const [places, events] = await Promise.all([placesPromise, eventsPromise]);
     if (requestIsStale()) return;
-
-    const rawCandidates = [...places.candidates, ...events.candidates];
-    const refreshedAt = new Date();
-    const eligiblePool = activeDiscoveryContext
-      ? buildEligibleCandidatePool(
-          rawCandidates,
-          createEligibilityContextFromDiscovery(activeDiscoveryContext, {
-            availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
-            maximumDistanceKm: nearbyRequest.radiusMeters! / 1_000,
-            evidenceObservedAt: refreshedAt.toISOString(),
-            now: refreshedAt,
-          }),
-        )
-      : undefined;
-    const incoming = eligiblePool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [];
-    const providerHealth = places.health === 'HEALTHY' && events.health === 'HEALTHY'
-      ? 'HEALTHY'
-      : places.health === 'UNAVAILABLE' && events.health === 'UNAVAILABLE'
-        ? 'UNAVAILABLE'
-        : 'DEGRADED';
     if (__DEV__) {
-      console.info(`[SponSays discovery] ${JSON.stringify({
-        ...createWhatsOnNowTrace(rawCandidates, '', refreshedAt),
-        ...createAroundMeOpportunityDiagnostics(
-          rawCandidates,
-          refreshedAt,
-          resolvedTimeZone,
-        ),
-        ...eligiblePool?.diagnostics,
-        resolvedTimeZone,
-        locationMode: 'map_viewport',
-        searchLocationLabel: 'Map viewport',
-        searchTimeZone: resolvedTimeZone,
-        searchCenterSource: 'map_viewport',
-        semanticGrounding: places.semanticGrounding,
-        providerHealth,
-      })}`);
+      console.info(`[SponSays discovery] ${JSON.stringify(acquisition.diagnostics)}`);
     }
-    if (incoming.length) {
+    if (acquisition.candidates.length) {
       dispatchMap({
         type: 'load-committed',
         viewport,
-        candidates: incoming,
-        timeZone: activeDiscoveryContext?.timeZone,
+        candidates: [...acquisition.candidates],
+        timeZone: acquisition.timeZone,
       });
-    } else if (providerHealth === 'HEALTHY') {
+    } else if (acquisition.providerHealth === 'HEALTHY') {
       dispatchMap({
         type: 'load-committed',
         viewport,
         candidates: [],
-        timeZone: activeDiscoveryContext?.timeZone,
+        timeZone: acquisition.timeZone,
       });
     } else {
       dispatchMap({ type: 'load-failed' });

@@ -357,11 +357,13 @@ test('Empty Surprise diagnostics include family, distance, kind, scarcity, and r
 
 test('Around Me keeps viewport-local radius while Do uses the wider configured universe', async () => {
   const directory = dirname(fileURLToPath(import.meta.url));
-  const [doScreen, aroundScreen] = await Promise.all([
+  const [doScreen, aroundScreen, acquisition] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
   ]);
   assert.match(doScreen, /getDoProviderSearchRadiusMeters\(query, activeFilters\.timeMode\)/);
-  assert.match(aroundScreen, /toNearbyViewportRequest\(viewport\)/);
+  assert.match(aroundScreen, /acquireAroundMeViewport\(\{/);
+  assert.match(acquisition, /toNearbyViewportRequest\(viewport\)/);
   assert.doesNotMatch(aroundScreen, /getDoSearchRadiusMeters/);
 });

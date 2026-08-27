@@ -129,17 +129,19 @@ test('semantic and environmental intelligence stay disabled while route keeps a 
 });
 
 test('screens consume context-aware intelligence rather than direct Google or Ticketmaster services', async () => {
-  const [doScreen, aroundMe, architecture] = await Promise.all([
+  const [doScreen, aroundMe, acquisition, architecture] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
     readFile(resolve(directory, '../docs/discovery-intelligence.md'), 'utf8'),
   ]);
   assert.match(doScreen, /createDoDiscoveryContext/);
   assert.match(doScreen, /googleMapsIntelligenceProvider\.discoverStructured/);
   assert.match(doScreen, /ticketmasterEventIntelligenceProvider\.discover/);
   assert.doesNotMatch(doScreen, /from ['"]@\/src\/features\/discovery\/(?:aroundMeService|discoveryService|eventDiscoveryService)['"]/);
-  assert.match(aroundMe, /createMapViewportDiscoveryContext/);
-  assert.match(aroundMe, /semanticGrounding: places\.semanticGrounding/);
+  assert.match(aroundMe, /acquireAroundMeViewport\(\{/);
+  assert.match(acquisition, /createMapViewportDiscoveryContext/);
+  assert.match(acquisition, /semanticGrounding: places\.semanticGrounding/);
   assert.doesNotMatch(aroundMe, /from ['"]@\/src\/features\/discovery\/(?:aroundMeService|eventDiscoveryService)['"]/);
   assert.match(architecture, /Hard signals exclude/);
   assert.match(architecture, /Calls added by Task 4B\.10: \*\*zero\*\*/);
