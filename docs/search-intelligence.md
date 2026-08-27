@@ -1,6 +1,6 @@
 # Search intelligence foundation
 
-Task 4F.1A introduces an offline, dependency-injected planning layer for M1. It does not change the Do screen, call a live web provider, or bypass existing candidate verification and recommendation rules.
+Task 4F.1A introduced the offline, dependency-injected planning layer. Task 4F.1B adds the first live, authenticated web-search gateway without changing the Do screen or bypassing existing candidate verification and recommendation rules.
 
 ## Existing architecture reused
 
@@ -66,21 +66,42 @@ Event provenance optionally retains each source's supported `startTime` and `end
 
 Temporal validation never silently repairs conflicts. It returns `CONSISTENT`, `CONFLICT`, `INSUFFICIENT_EVIDENCE` or `OUTSIDE_REQUEST_WINDOW` for downstream verification.
 
-## Web search gateway security
+## Brave live-search boundary
 
-M1 includes only `MockWebSearchGateway` and `DisabledWebSearchGateway`. Leads contain title, URL, snippet, optional publication date, source domain and retrieval time. They cannot satisfy the `ActivityCandidate` or recommendation contracts.
+Brave Search is the first provider because its ordinary structured web results provide a bounded source-discovery seam without requiring AI answers or summaries. `SupabaseWebSearchGateway` invokes only the authenticated `discover-web` Supabase Edge Function. The Brave endpoint, `X-Subscription-Token` header and `BRAVE_SEARCH_API_KEY` stay server-side. `WEB_SEARCH_PROVIDER=brave` is an optional server selector; there is no `EXPO_PUBLIC_` search secret.
 
-A future M1B live gateway must run server-side. Intended server configuration names are:
+The Edge Function accepts only one bounded planned query, its resolved time window, freshness requirement, geography strategy and coarse locality. It rejects arbitrary URLs, headers, credentials, coordinates, pagination and result counts above 10. JWT verification is enabled in Supabase configuration and the function also validates the signed-in user. The upstream request times out after at most eight seconds and is never retried inside the provider adapter; planner-level recovery remains bounded by `SearchBudget.maxWebSearchCalls`, `maxQueries` and `maxLatencyMs`.
 
-- `WEB_SEARCH_PROVIDER`
-- `WEB_SEARCH_API_KEY`
+Provider freshness translates as follows: `LIVE` and `CURRENT_DAY` use Brave `pd`, `RECENT` uses `pw`, and `STABLE` uses `pm`. Page freshness is evidence about the page only. It does not establish when an event occurs, and retrieval time is never copied into publication time.
 
-The API key must never use an `EXPO_PUBLIC_` name, enter the Expo bundle, or be returned to the mobile client. M1 adds no dependency, Edge Function, deployment or database migration.
+Brave responses normalize only into transient `DISCOVERY_LEAD` records. Unsafe, malformed, localhost and private-network URLs are rejected. A result with no genuine provider publication date remains undated. Raw results and leads are not written to Supabase, AsyncStorage, recommendation history, favourites, planned experiences, caches or analytics. They exist only for the in-memory discovery/verification operation.
+
+## Privacy-safe locality
+
+`DiscoveryContext` remains authoritative for coordinates and timezone. It now permits optional coarse search metadata—locality, region and verified ISO country code—without introducing a competing location model.
+
+For current physical location, the live gateway resolves city/region/country only when web search is explicitly invoked. It reverse-geocodes already-authorised device coordinates with Expo Location and keeps only a short-lived in-memory coarse value. It never requests permission as part of this resolution, persists the raw reverse-geocode response, or sends exact coordinates to Brave. A literal unresolved `Current location` fails safely with `LOCALITY_UNAVAILABLE`; Google Places and Ticketmaster remain independent and usable.
+
+For destination mode, the gateway reuses the verified destination label and any country metadata already supplied by destination resolution. It performs no second destination lookup per web query and never invents a country. When verified ISO metadata exists, Brave receives the `country` market parameter. Otherwise the explicit locality remains in the query and aggregate diagnostics mark `marketCountryUnavailable`.
+
+Geographic recovery consumes `PRIMARY` versus `WIDER_WITHIN_PRODUCT_CAP`. A wider query may use the verified region label but does not receive coordinates, create an arbitrary large-area search or alter SponSays distance caps.
+
+## Verification and activation gate
+
+BRAVE FINDS SOURCES.
+
+BRAVE DOES NOT DECIDE WHAT IS TRUE.
+
+SPONSAYS VERIFIES THE ORIGINAL SOURCE.
+
+SPONSAYS DECIDES WHAT TO RECOMMEND.
+
+M1B does not fetch lead URLs, copy Brave snippets into activity descriptions, create `ActivityCandidate` objects, or connect the gateway to Do, Blank Surprise or Around Me. M1C must add approved-source extraction and independent fact verification before any web lead can approach the existing eligibility and decision systems. Provider identity remains internal diagnostics and is never surfaced as recommendation attribution.
 
 ## Milestone handoff
 
 - M1 / 4F.1A: contracts, deterministic planning, mock execution, coverage and validation.
-- M1B: server-only live web gateway and audited provider contract.
+- M1B: server-only Brave gateway, privacy-safe locality and an audited transient provider contract.
 - M2: evidence extraction and verified `ActivityCandidate` creation through existing adapters.
 - M3: local-experience signals and candidate-level intelligence.
 - M4: broader product policy and operational controls.

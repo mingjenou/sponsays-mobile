@@ -12,3 +12,6 @@ verify_jwt = true
 
 [functions.resolve-place-photo]
 verify_jwt = true
+
+[functions.discover-web]
+verify_jwt = true

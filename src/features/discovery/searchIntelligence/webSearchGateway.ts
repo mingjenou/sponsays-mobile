@@ -1,4 +1,5 @@
 import type { PlannedSearchQuery } from './types';
+import type { ProviderHealth } from '../providerTypes';
 
 /** Discovery evidence only. This shape is intentionally not an ActivityCandidate or recommendation. */
 export interface WebSearchLead {
@@ -18,6 +19,31 @@ export interface WebSearchGatewayResult {
   readonly leads: readonly WebSearchLead[];
   readonly latencyMs: number;
   readonly message?: string;
+  readonly providerHealth?: ProviderHealth;
+  readonly errorCode?: WebSearchErrorCode;
+  readonly diagnostics?: WebSearchGatewayDiagnostics;
+}
+
+export type WebSearchErrorCode =
+  | 'UNAUTHENTICATED'
+  | 'INVALID_REQUEST'
+  | 'LOCALITY_UNAVAILABLE'
+  | 'PROVIDER_NOT_CONFIGURED'
+  | 'PROVIDER_RATE_LIMITED'
+  | 'PROVIDER_TIMEOUT'
+  | 'PROVIDER_ERROR';
+
+export interface WebSearchGatewayDiagnostics {
+  readonly provider: 'brave-search';
+  readonly queryId: string;
+  readonly resultCount: number;
+  readonly status: ProviderHealth;
+  readonly latencyMs: number;
+  readonly freshnessFilter?: 'pd' | 'pw' | 'pm';
+  readonly countryCodePresent: boolean;
+  readonly marketCountryUnavailable: boolean;
+  readonly geographyStrategy: PlannedSearchQuery['geographyStrategy'];
+  readonly recoveryStage: PlannedSearchQuery['recoveryStage'];
 }
 
 export interface WebSearchGateway {

@@ -1,5 +1,5 @@
 import type { DiscoverySearchContext } from './destination';
-import type { DiscoveryFilters, DiscoveryTimeMode } from './types';
+import type { DiscoveryCoarseLocality, DiscoveryFilters, DiscoveryTimeMode } from './types';
 import { isValidIanaTimeZone } from './zonedWhen';
 
 export type DiscoveryLocationMode = 'CURRENT' | 'DESTINATION' | 'MAP_VIEWPORT';
@@ -13,6 +13,7 @@ export interface DiscoveryContext {
   };
   readonly locationLabel: string;
   readonly placeId?: string;
+  readonly coarseLocality?: DiscoveryCoarseLocality;
   readonly timeZone: string;
   readonly temporalMode: DiscoveryTimeMode;
   readonly requestedDateTime: string;
@@ -55,6 +56,7 @@ export const createDoDiscoveryContext = (
     },
     locationLabel: searchContext.label,
     ...(searchContext.placeId ? { placeId: searchContext.placeId } : {}),
+    ...(searchContext.coarseLocality ? { coarseLocality: { ...searchContext.coarseLocality } } : {}),
     timeZone: searchContext.timeZone,
     temporalMode: filters.timeMode,
     requestedDateTime: filters.requestedDateTime,
@@ -103,6 +105,7 @@ export const rebaseDoDiscoveryContext = (
         timeZone: context.timeZone,
         source: context.searchCenter.source,
         ...(context.placeId ? { placeId: context.placeId } : {}),
+        ...(context.coarseLocality ? { coarseLocality: { ...context.coarseLocality } } : {}),
       },
       query,
       filters,

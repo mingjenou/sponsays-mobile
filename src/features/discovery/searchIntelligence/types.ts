@@ -81,6 +81,7 @@ export interface PlannedSearchQuery {
   readonly priority: number;
   readonly sourceClasses: readonly DiscoverySourceClass[];
   readonly requiresVerification: boolean;
+  readonly freshnessRequirement: FreshnessRequirement;
   readonly geographyStrategy: 'PRIMARY' | 'WIDER_WITHIN_PRODUCT_CAP';
   readonly recoveryStage: 'PRIMARY' | 'WIDENED' | 'GEOGRAPHY_WIDENED' | 'ALTERNATE_SOURCE' | 'OFFICIAL_ESCALATION';
 }

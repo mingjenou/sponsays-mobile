@@ -3,6 +3,13 @@ export type DiscoveryPartySize = 'solo' | 'two' | 'small_group' | 'large_group';
 export type DiscoveryAvailability = '60' | '120' | '180' | '240' | 'flexible';
 export type DiscoveryTimeMode = 'NOW' | 'FUTURE';
 
+/** Optional, coarse search-localisation metadata. Coordinates remain authoritative elsewhere. */
+export interface DiscoveryCoarseLocality {
+  readonly localityLabel: string;
+  readonly regionLabel?: string;
+  readonly countryCode?: string;
+}
+
 export type DiscoveryLocationSelection =
   | {
       mode: 'current';
@@ -16,6 +23,9 @@ export type DiscoveryLocationSelection =
       longitude: number;
       placeId: string;
       timeZone: string;
+      localityLabel?: string;
+      regionLabel?: string;
+      countryCode?: string;
     };
 
 export interface DestinationSuggestion {

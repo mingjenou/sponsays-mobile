@@ -29,7 +29,7 @@ export const createSearchPlan = (request: ResolvedSearchRequest): SearchPlan => 
         request.originalQuery,
         intent,
         timeWindow,
-        request.discoveryContext.locationLabel,
+        request.discoveryContext.coarseLocality?.localityLabel ?? request.discoveryContext.locationLabel,
         request.resolvedTemporalExpression,
       ),
     })),
@@ -47,6 +47,7 @@ export const createSearchPlan = (request: ResolvedSearchRequest): SearchPlan => 
           priority: 100 - windowIndex * 10 - intentIndex * 3 - expansionIndex,
           sourceClasses: sourceClassesFor(intent),
           requiresVerification: request.requiresLiveVerification,
+          freshnessRequirement: request.freshnessPolicy.requirement,
           geographyStrategy: 'PRIMARY',
           recoveryStage: 'PRIMARY',
         });

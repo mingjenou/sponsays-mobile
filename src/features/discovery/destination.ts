@@ -1,5 +1,5 @@
 import type { DiscoveryLocation } from './locationService';
-import type { DiscoveryLocationSelection } from './types';
+import type { DiscoveryCoarseLocality, DiscoveryLocationSelection } from './types';
 import { isValidIanaTimeZone } from './zonedWhen';
 
 export type DiscoverySearchMode = 'current' | 'destination' | 'map_viewport';
@@ -14,7 +14,25 @@ export interface DiscoverySearchContext {
   source: DiscoverySearchCenterSource;
   placeId?: string;
   message?: string;
+  coarseLocality?: DiscoveryCoarseLocality;
 }
+
+const validCountryCode = (value: string | undefined): value is string =>
+  typeof value === 'string' && /^[A-Z]{2}$/.test(value.trim().toUpperCase());
+
+const destinationCoarseLocality = (
+  selection: Extract<DiscoveryLocationSelection, { mode: 'destination' }>,
+): DiscoveryCoarseLocality | undefined => {
+  const localityLabel = selection.localityLabel?.trim() || selection.label.split(',')[0]?.trim();
+  if (!localityLabel || /^current location$/i.test(localityLabel)) return undefined;
+  const regionLabel = selection.regionLabel?.trim();
+  const countryCode = selection.countryCode?.trim().toUpperCase();
+  return {
+    localityLabel,
+    ...(regionLabel ? { regionLabel } : {}),
+    ...(validCountryCode(countryCode) ? { countryCode } : {}),
+  };
+};
 
 interface CurrentLocationDependencies {
   getCurrentLocation: () => Promise<DiscoveryLocation | undefined>;
@@ -33,6 +51,7 @@ export const resolveDiscoverySearchContext = async (
     if (!isValidGlobalCoordinates(selection.latitude, selection.longitude) || !isValidIanaTimeZone(selection.timeZone)) {
       return undefined;
     }
+    const coarseLocality = destinationCoarseLocality(selection);
     return {
       mode: 'destination',
       latitude: selection.latitude,
@@ -41,6 +60,7 @@ export const resolveDiscoverySearchContext = async (
       timeZone: selection.timeZone,
       source: 'destination',
       placeId: selection.placeId,
+      ...(coarseLocality ? { coarseLocality } : {}),
     };
   }
 

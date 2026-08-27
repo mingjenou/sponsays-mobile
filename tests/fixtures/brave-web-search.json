@@ -1,0 +1,24 @@
+{
+  "type": "search",
+  "web": {
+    "type": "search",
+    "results": [
+      {
+        "title": "What's on in Adelaide tonight",
+        "url": "https://www.experienceadelaide.com.au/whats-on/",
+        "description": "Official listings for events and experiences in the City of Adelaide.",
+        "page_age": "2030-08-20T01:15:00.000Z"
+      },
+      {
+        "title": "Live music guide",
+        "url": "https://example.org/adelaide/live-music",
+        "description": "A guide to live music venues and current programs."
+      },
+      {
+        "title": "Unsafe local result",
+        "url": "http://127.0.0.1/admin",
+        "description": "This result must be rejected."
+      }
+    ]
+  }
+}

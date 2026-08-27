@@ -6,6 +6,7 @@ export * from './searchBudget';
 export * from './searchConfidence';
 export * from './searchOrchestrator';
 export * from './searchPlanner';
+export * from './supabaseWebSearchGateway';
 export * from './searchRecovery';
 export * from './temporalConsistency';
 export * from './temporalResolver';
