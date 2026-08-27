@@ -6,6 +6,8 @@ import {
 import {
   createSourceRegistry,
   mvpSourceRegistry,
+  type LegalUsageStatus,
+  type SourceAuthority,
   type SourceDefinition,
   type SourceRegistry,
 } from '../sourceRegistry';
@@ -49,9 +51,12 @@ export interface WebEvidenceVerificationResult {
   readonly evidence: readonly VerifiedWebEvidence[];
   readonly pageOutcomes: readonly {
     readonly sourceDomain: string;
+    readonly sourceUrl: string;
+    readonly sourceAuthority: SourceAuthority;
+    readonly legalUsageStatus: LegalUsageStatus;
     readonly inspectionStatus: WebStructuredSourceInspection['status'];
     readonly structuredEventCount: number;
-    readonly verificationStatus: WebEvidenceVerificationStatus;
+    readonly sourceVerificationStatus: WebEvidenceVerificationStatus;
   }[];
   readonly diagnostics: {
     readonly inspectionAttemptedCount: number;
@@ -182,20 +187,30 @@ export const verifyExtractedWebEvidence = ({
     };
   });
   const pageOutcomes = inspections.map((inspection) => {
+    const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry);
     const matching = evidence.filter(({ candidate }) => candidate.provenance.some(({ url }) =>
       url === inspection.sourceUrl));
-    const status = inspection.status === 'NO_STRUCTURED_EVENT'
+    const sourceVerificationStatus = inspection.status === 'NO_STRUCTURED_EVENT'
       ? 'INSUFFICIENT_EVIDENCE'
       : inspection.status !== 'INSPECTED'
         ? 'INSPECTION_FAILED'
-        : matching[0]?.verificationStatus ?? 'INSUFFICIENT_EVIDENCE';
+        : source.legalUsageStatus !== 'APPROVED'
+          ? 'SOURCE_NOT_APPROVED'
+          : matching[0]?.verificationStatus ?? 'INSUFFICIENT_EVIDENCE';
     return {
       sourceDomain: inspection.sourceDomain,
+      sourceUrl: inspection.sourceUrl,
+      sourceAuthority: source.authority,
+      legalUsageStatus: source.legalUsageStatus,
       inspectionStatus: inspection.status,
       structuredEventCount: inspection.structuredEvents.length,
-      verificationStatus: status,
+      sourceVerificationStatus,
     } as const;
   });
+  const sourceNotApprovedPages = new Set(pageOutcomes
+    .filter(({ inspectionStatus, structuredEventCount, legalUsageStatus }) =>
+      inspectionStatus === 'INSPECTED' && structuredEventCount > 0 && legalUsageStatus !== 'APPROVED')
+    .map(({ sourceUrl }) => sourceUrl));
   return {
     extractedCandidates,
     canonicalCandidates,
@@ -206,8 +221,7 @@ export const verifyExtractedWebEvidence = ({
       inspectionSuccessCount: inspections.filter(({ status }) =>
         status === 'INSPECTED' || status === 'NO_STRUCTURED_EVENT').length,
       structuredEventCount: extractedCandidates.length,
-      sourceNotApprovedCount: evidence.filter(({ verificationStatus }) =>
-        verificationStatus === 'SOURCE_NOT_APPROVED').length,
+      sourceNotApprovedCount: sourceNotApprovedPages.size,
       temporalConsistentCount: evidence.filter(({ temporalConsistency }) =>
         temporalConsistency.status === 'CONSISTENT').length,
       temporalConflictCount: evidence.filter(({ verificationStatus }) =>

@@ -187,6 +187,8 @@ test('smoke diagnostics expose only the explicitly safe lead projection and no p
   assert.match(source, /createResolvedSearchRequest\('live music tonight'/);
   assert.match(source, /createSearchPlan\(request\)/);
   assert.match(source, /new SupabaseWebSearchGateway/);
+  assert.match(source, /sourceVerificationStatus/);
+  assert.match(source, /canonicalVerificationStatus/);
   assert.doesNotMatch(source, /BRAVE_SEARCH_API_KEY|SUPABASE_JWT|X-Subscription-Token|rawResponse|responseHeaders/);
   assert.doesNotMatch(source, /AsyncStorage|\.from\(|insert\(|upsert\(|analytics\.|console\./);
 

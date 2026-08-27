@@ -33,7 +33,7 @@ The isolated `src/features/discovery/searchIntelligence/` layer provides:
 7. bounded planner recovery; and
 8. explicit temporal consistency outcomes.
 
-`ResolvedSearchRequest.discoveryContext` references the existing context object. It does not create another coordinate, location or timezone model. `LocalExperienceSignals` is only an M3-compatible interface seam; M1 does not rank local experiences.
+`ResolvedSearchRequest.discoveryContext` references the existing context object. It does not create another coordinate, location or timezone model. `LocalExperienceSignals` is only an M2-compatible interface seam; M1 does not rank local experiences.
 
 ## Temporal resolution and precedence
 
@@ -96,7 +96,7 @@ SPONSAYS VERIFIES THE ORIGINAL SOURCE.
 
 SPONSAYS DECIDES WHAT TO RECOMMEND.
 
-M1B does not fetch lead URLs, copy Brave snippets into activity descriptions, create `ActivityCandidate` objects, or connect the gateway to Do, Blank Surprise or Around Me. M1C must add approved-source extraction and independent fact verification before any web lead can approach the existing eligibility and decision systems. Provider identity remains internal diagnostics and is never surfaced as recommendation attribution.
+M1B does not fetch lead URLs, copy Brave snippets into activity descriptions, create `ActivityCandidate` objects, or connect the gateway to Do, Blank Surprise or Around Me. 4F.1C adds bounded source extraction and independent fact verification before any web lead can approach the existing eligibility and decision systems. Provider identity remains internal diagnostics and is never surfaced as recommendation attribution.
 
 ## Bounded web evidence inspection
 
@@ -104,11 +104,11 @@ Task 4F.1C extends the authenticated `discover-web` function with an optional st
 
 Every initial and redirected target is checked separately. Inspection rejects credentials in URLs, non-HTTPS schemes, non-web ports, localhost, private/loopback/link-local/reserved IP targets and DNS resolutions containing a non-public address. Redirects are manual and capped at three. Each source has a maximum six-second timeout, HTML/XHTML-only content policy and 512 KB streaming response cap. Sources are inspected concurrently within the fixed three-source ceiling; there is no pagination, retry, recursive crawl, link following, subresource loading or access-control bypass.
 
-The server scans at most 12 bounded `application/ld+json` blocks and uses `JSON.parse` only. JavaScript and prose are never evaluated. It returns a tightly bounded projection of schema.org Event facts—identity, name, dates/status, venue/address/geo, offer price/currency/HTTPS booking URL and publication/modification dates. Raw HTML, response bodies and JSON-LD blobs are never returned or persisted.
+The server scans at most 12 bounded `application/ld+json` blocks and uses `JSON.parse` only. JavaScript and prose are never evaluated. It returns a tightly bounded projection of schema.org Event facts—identity, name, dates/status, venue/address/geo, offer price/currency/HTTPS booking URL and publication/modification dates. Arbitrary website descriptions are deliberately excluded at this web-inspection boundary; trusted structured-provider inputs may still use the generic parser's description support. Raw HTML, response bodies and JSON-LD blobs are never returned or persisted.
 
 The Expo domain layer passes those sanitized facts through the existing `schemaOrgEventParser`, which creates the existing `ActivityCandidate` and defaults structured web events to `FIXED_START`. Existing entity resolution canonicalizes only corroborated identities; name alone remains insufficient. Existing field-authority verification selects facts while preserving source-level start/end evidence, and existing temporal consistency returns `CONSISTENT`, `CONFLICT`, `INSUFFICIENT_EVIDENCE` or `OUTSIDE_REQUEST_WINDOW`. An authoritative cancellation remains hard-invalid. Publication/modified dates remain freshness evidence and never substitute for occurrence time.
 
-Unknown domains receive `UNKNOWN` authority and legal usage, even when valid Event facts are present. A registered, enabled source must explicitly provide its authority and legal status. 4F.1C can therefore produce a `VERIFIED` factual evidence outcome for an approved source while still keeping web candidates outside normal Do: there is no `recommendationCandidate` bridge and no Do, Blank Surprise, Around Me, Decision Policy or Result Controls integration. 4F.1D owns that future controlled activation.
+Unknown domains receive `UNKNOWN` authority and legal usage, even when valid Event facts are present. A registered, enabled source must explicitly provide its authority and legal status. Page policy remains source-local: an unapproved page is reported as `SOURCE_NOT_APPROVED` even when its event merges with an independently verified official record. Canonical candidate verification is not downgraded by that additional evidence. `sourceNotApprovedCount` counts distinct inspected page URLs once when they contain structured Event evidence and their resolved source policy is not `APPROVED`, regardless of the number of Event nodes on the page. 4F.1C can therefore produce a `VERIFIED` factual evidence outcome for an approved source while still keeping web candidates outside normal Do: there is no `recommendationCandidate` bridge and no Do, Blank Surprise, Around Me, Decision Policy or Result Controls integration. 4F.1D owns that future controlled activation.
 
 Development-only, authenticated smoke diagnostics reuse Adelaide, Melbourne and London with the existing six-search ceiling. Each LIVE variant may inspect at most three pages, for a total ceiling of nine source inspections. The Me diagnostic shows only city/country, source domain, inspection status, structured Event count, bounded event identity/time/venue, temporal status, verification status, legal status and aggregate latency/counts. It never shows HTML, raw JSON-LD, exact coordinates, API keys or JWTs.
 
@@ -131,9 +131,11 @@ The three-source/six-second-per-source limits and aggregate latency diagnostics 
 ## Milestone handoff
 
 - M1 / 4F.1A: contracts, deterministic planning, mock execution, coverage and validation.
-- M1B: server-only Brave gateway, privacy-safe locality and an audited transient provider contract.
-- M2: evidence extraction and verified `ActivityCandidate` creation through existing adapters.
-- M3: local-experience signals and candidate-level intelligence.
-- M4: broader product policy and operational controls.
+- M1B / 4F.1B: server-only Brave gateway, privacy-safe locality and an audited transient provider contract.
+- M1C / 4F.1C: bounded web evidence extraction and temporal verification through existing adapters.
+- 4F.1D: controlled web participation through the existing result and decision authorities.
+- M2: local, tourist-bias and neighbourhood intelligence.
+- M3: decision intelligence, opportunity/Why Now and trip coverage.
+- M4: composite experience intelligence.
 
 The M1 orchestrator is not wired into `app/(tabs)/do.tsx`. Blank Surprise, decision policy, overnight invariants and Around Me continue using their physically verified paths.

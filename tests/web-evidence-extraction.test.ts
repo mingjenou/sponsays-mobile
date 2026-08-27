@@ -304,14 +304,34 @@ test('malformed, prose-only and huge irrelevant scripts cannot invent event fact
   assert.equal(huge.parseFailureCount, 1);
 });
 
-test('sanitized structured payload bounds text and removes unsafe booking URLs', async () => {
+test('web inspection strips website descriptions while bounding factual fields and unsafe booking URLs', async () => {
   const unsafe = extractStructuredEventsFromHtml(await html('unsafe-booking.html')).structuredEvents[0]!;
   assert.equal(unsafe.offers?.url, undefined);
-  const long = extractStructuredEventsFromHtml(`<script type="application/ld+json">${JSON.stringify({
-    '@type': 'Event', name: 'n'.repeat(400), description: 'd'.repeat(900),
+  const sanitized = extractStructuredEventsFromHtml(
+    await html('promotional-description.html'),
+  ).structuredEvents[0]!;
+  assert.equal(sanitized.name, 'Promotional Copy Event');
+  assert.equal('description' in sanitized, false);
+  const candidate = schemaOrgEventParser.parse(sanitized, {
+    source: officialSource,
+    sourceUrl: 'https://official.example/event',
+    retrievedAt,
+  })[0]!;
+  assert.equal(candidate.description, undefined);
+
+  const longName = extractStructuredEventsFromHtml(`<script type="application/ld+json">${JSON.stringify({
+    '@type': 'Event', name: 'n'.repeat(400),
   })}</script>`).structuredEvents[0]!;
-  assert.equal(long.name?.length, 200);
-  assert.equal(long.description?.length, 500);
+  assert.equal(longName.name?.length, 200);
+
+  const trustedCandidate = schemaOrgEventParser.parse({
+    '@type': 'Event', name: 'Trusted Event', description: 'Controlled provider description.',
+  }, {
+    source: officialSource,
+    sourceUrl: 'https://official.example/trusted-feed',
+    retrievedAt,
+  })[0]!;
+  assert.equal(trustedCandidate.description, 'Controlled provider description.');
 });
 
 test('the existing schema.org parser consumes sanitized payloads and defaults to FIXED_START', async () => {
@@ -357,8 +377,46 @@ test('unknown web domains remain unapproved and never become recommendation elig
   });
   assert.equal(sourceDefinitionForWebEvidence('unknown.example').authority, 'UNKNOWN');
   assert.equal(result.evidence[0]?.verificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(result.pageOutcomes[0]?.sourceAuthority, 'UNKNOWN');
+  assert.equal(result.pageOutcomes[0]?.legalUsageStatus, 'UNKNOWN');
+  assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
   assert.equal(result.canonicalCandidates[0]?.legalUsageStatus, 'UNKNOWN');
   assert.equal(isRecommendationEligible(result.canonicalCandidates[0]!), false);
+});
+
+test('mixed approved and unknown pages keep source policy separate from canonical verification', async () => {
+  const official = await inspectionFromHtml('valid-event.html', 'official.example');
+  const unknown = await inspectionFromHtml('valid-event.html', 'unknown.example');
+  const result = verifyExtractedWebEvidence({
+    inspections: [unknown, official], timeWindows: [window], freshnessPolicy,
+    discoveryIntents: ['live_music'], originalQuery: 'live music tonight',
+    sourceRegistry, now: new Date(retrievedAt),
+  });
+  const officialPage = result.pageOutcomes.find(({ sourceDomain }) => sourceDomain === 'official.example');
+  const unknownPage = result.pageOutcomes.find(({ sourceDomain }) => sourceDomain === 'unknown.example');
+  assert.equal(result.canonicalCandidates.length, 1);
+  assert.equal(result.evidence[0]?.verificationStatus, 'VERIFIED');
+  assert.equal(result.canonicalCandidates[0]?.legalUsageStatus, 'APPROVED');
+  assert.equal(officialPage?.sourceVerificationStatus, 'VERIFIED');
+  assert.equal(officialPage?.sourceAuthority, 'OFFICIAL_ORGANIZER');
+  assert.equal(officialPage?.legalUsageStatus, 'APPROVED');
+  assert.equal(unknownPage?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(unknownPage?.sourceAuthority, 'UNKNOWN');
+  assert.equal(unknownPage?.legalUsageStatus, 'UNKNOWN');
+  assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
+});
+
+test('multiple Event nodes on one unknown page count as one unapproved source page', async () => {
+  const result = verifyExtractedWebEvidence({
+    inspections: [await inspectionFromHtml('array-events.html', 'unknown.example')],
+    timeWindows: [window], freshnessPolicy, discoveryIntents: ['live_music'],
+    originalQuery: 'live music tonight', now: new Date(retrievedAt),
+  });
+  assert.equal(result.canonicalCandidates.length, 2);
+  assert.equal(result.pageOutcomes[0]?.structuredEventCount, 2);
+  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
 });
 
 test('approved official structured evidence can verify through existing authorities', async () => {
@@ -381,6 +439,7 @@ test('authoritative cancellation remains hard invalid and cannot be resurrected'
     originalQuery: 'live music tonight', sourceRegistry, now: new Date(retrievedAt),
   });
   assert.equal(result.evidence[0]?.verificationStatus, 'CANCELLED');
+  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'CANCELLED');
   assert.equal(result.canonicalCandidates[0]?.eligibilityStatus, 'HARD_INVALID');
   assert.equal(isRecommendationEligible(result.canonicalCandidates[0]!), false);
 });

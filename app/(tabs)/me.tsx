@@ -321,9 +321,15 @@ function SmokeResultCard({ result }: { result: LiveWebSearchSmokeResult }) {
             </Text>
           ) : null}
           <Text style={styles.smokeLeadMeta}>
-            {[evidence.temporalConsistencyStatus, evidence.verificationStatus, evidence.legalUsageStatus]
-              .filter(Boolean).join(' · ')}
+            Source: {evidence.sourceAuthority} · {evidence.legalUsageStatus} · {evidence.sourceVerificationStatus}
           </Text>
+          {evidence.canonicalVerificationStatus || evidence.temporalConsistencyStatus ? (
+            <Text style={styles.smokeLeadMeta}>
+              {[evidence.canonicalVerificationStatus ? `Canonical: ${evidence.canonicalVerificationStatus}` : undefined,
+                evidence.temporalConsistencyStatus ? `Temporal: ${evidence.temporalConsistencyStatus}` : undefined]
+                .filter(Boolean).join(' · ')}
+            </Text>
+          ) : null}
         </View>
       ))}
     </View>

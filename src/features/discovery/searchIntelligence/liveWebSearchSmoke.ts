@@ -52,6 +52,8 @@ export interface LiveWebSearchSmokeLead {
 
 export interface LiveWebEvidenceSmokeItem {
   readonly sourceDomain: string;
+  readonly sourceAuthority: string;
+  readonly legalUsageStatus: string;
   readonly inspectionStatus: string;
   readonly structuredEventCount: number;
   readonly eventTitle?: string;
@@ -59,8 +61,8 @@ export interface LiveWebEvidenceSmokeItem {
   readonly endsAt?: string;
   readonly venueName?: string;
   readonly temporalConsistencyStatus?: string;
-  readonly verificationStatus: string;
-  readonly legalUsageStatus?: string;
+  readonly sourceVerificationStatus: string;
+  readonly canonicalVerificationStatus?: string;
 }
 
 export interface LiveWebSearchSmokeResult {
@@ -241,18 +243,20 @@ const runVariant = async ({
   const webEvidence: LiveWebEvidenceSmokeItem[] = verified
     ? verified.pageOutcomes.flatMap((page) => {
         const events = verified.evidence.filter(({ candidate }) => candidate.provenance.some(({ url }) => {
-          if (!url) return false;
-          try { return new URL(url).hostname.replace(/^www\./i, '').toLocaleLowerCase() === page.sourceDomain; }
-          catch { return false; }
+          return url === page.sourceUrl;
         }));
         if (!events.length) return [{
           sourceDomain: page.sourceDomain,
+          sourceAuthority: page.sourceAuthority,
+          legalUsageStatus: page.legalUsageStatus,
           inspectionStatus: page.inspectionStatus,
           structuredEventCount: page.structuredEventCount,
-          verificationStatus: page.verificationStatus,
+          sourceVerificationStatus: page.sourceVerificationStatus,
         }];
         return events.slice(0, 5).map(({ candidate, temporalConsistency, verificationStatus }) => ({
           sourceDomain: page.sourceDomain,
+          sourceAuthority: page.sourceAuthority,
+          legalUsageStatus: page.legalUsageStatus,
           inspectionStatus: page.inspectionStatus,
           structuredEventCount: page.structuredEventCount,
           eventTitle: candidate.title,
@@ -260,8 +264,8 @@ const runVariant = async ({
           ...(candidate.endsAt ? { endsAt: candidate.endsAt } : {}),
           ...(candidate.venueName ? { venueName: candidate.venueName } : {}),
           temporalConsistencyStatus: temporalConsistency.status,
-          verificationStatus,
-          legalUsageStatus: candidate.legalUsageStatus,
+          sourceVerificationStatus: page.sourceVerificationStatus,
+          canonicalVerificationStatus: verificationStatus,
         }));
       }).slice(0, 15)
     : [];
