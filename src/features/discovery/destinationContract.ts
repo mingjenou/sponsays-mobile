@@ -43,6 +43,18 @@ const validSuggestion = (value: unknown): value is DestinationSuggestion => {
     typeof item.mainText === 'string' && Boolean(item.mainText.trim());
 };
 
+const validOptionalText = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.replace(/\s+/g, ' ').trim();
+  return normalized && normalized.length <= 120 ? normalized : undefined;
+};
+
+const validOptionalCountryCode = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(normalized) ? normalized : undefined;
+};
+
 export const parseDestinationSuggestions = (
   payload: unknown,
   maximum: number,
@@ -65,14 +77,32 @@ export const parseResolvedDestination = (
   if (!payload || typeof payload !== 'object') return destinationFailure('INVALID_DESTINATION');
   const destination = (payload as { destination?: unknown }).destination;
   if (!destination || typeof destination !== 'object') return destinationFailure('INVALID_DESTINATION');
-  const value = destination as Partial<ResolvedDestination>;
+  const value = destination as Record<string, unknown>;
   if (value.mode !== 'destination' || typeof value.label !== 'string' || !value.label.trim() ||
     typeof value.placeId !== 'string' || !value.placeId.trim() || !isValidIanaTimeZone(value.timeZone) ||
     typeof value.latitude !== 'number' || typeof value.longitude !== 'number' ||
     !isValidGlobalCoordinates(value.latitude, value.longitude)) {
     return destinationFailure('INVALID_DESTINATION');
   }
-  return { ok: true, value: value as ResolvedDestination };
+  const localityLabel = validOptionalText(value.localityLabel);
+  const regionLabel = validOptionalText(value.regionLabel);
+  const countryLabel = validOptionalText(value.countryLabel);
+  const countryCode = validOptionalCountryCode(value.countryCode);
+  return {
+    ok: true,
+    value: {
+      mode: 'destination',
+      label: value.label.trim(),
+      placeId: value.placeId.trim(),
+      latitude: value.latitude,
+      longitude: value.longitude,
+      timeZone: value.timeZone,
+      ...(localityLabel ? { localityLabel } : {}),
+      ...(regionLabel ? { regionLabel } : {}),
+      ...(countryLabel ? { countryLabel } : {}),
+      ...(countryCode ? { countryCode } : {}),
+    },
+  };
 };
 
 export const mapDestinationServerError = (

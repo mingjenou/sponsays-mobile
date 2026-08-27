@@ -20,6 +20,7 @@ export interface BraveRequestTimeWindow {
 export interface BraveCoarseLocality {
   readonly localityLabel: string;
   readonly regionLabel?: string;
+  readonly countryLabel?: string;
   readonly countryCode?: string;
 }
 
@@ -125,15 +126,19 @@ const normalizedCountryCode = (value: unknown): string | undefined => {
 };
 
 const validatedCoarseLocality = (value: unknown): BraveCoarseLocality | undefined => {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['localityLabel', 'regionLabel', 'countryCode'])) return undefined;
+  if (!isRecord(value) || !hasOnlyKeys(value, ['localityLabel', 'regionLabel', 'countryLabel', 'countryCode'])) return undefined;
   const localityLabel = boundedText(value.localityLabel, 80);
   if (!localityLabel || /^current location$/i.test(localityLabel)) return undefined;
   const regionLabel = value.regionLabel === undefined ? undefined : boundedText(value.regionLabel, 80);
+  const countryLabel = value.countryLabel === undefined ? undefined : boundedText(value.countryLabel, 80);
   const countryCode = value.countryCode === undefined ? undefined : normalizedCountryCode(value.countryCode);
-  if ((value.regionLabel !== undefined && !regionLabel) || (value.countryCode !== undefined && !countryCode)) return undefined;
+  if ((value.regionLabel !== undefined && !regionLabel) ||
+    (value.countryLabel !== undefined && !countryLabel) ||
+    (value.countryCode !== undefined && !countryCode)) return undefined;
   return {
     localityLabel,
     ...(regionLabel ? { regionLabel } : {}),
+    ...(countryLabel ? { countryLabel } : {}),
     ...(countryCode ? { countryCode } : {}),
   };
 };
@@ -204,12 +209,18 @@ export const buildBraveProviderQuery = (request: BraveWebSearchRequest): string 
   const selectedLocality = request.geographyStrategy === 'WIDER_WITHIN_PRODUCT_CAP'
     ? request.coarseLocality.regionLabel ?? primaryLocality
     : primaryLocality;
-  let query = replaceLiteralCurrentLocation(request.query, selectedLocality);
+  const grounding = [selectedLocality, request.coarseLocality.countryLabel]
+    .filter((part, index, parts): part is string => Boolean(part) && parts.indexOf(part) === index)
+    .join(', ');
+  let query = replaceLiteralCurrentLocation(request.query, grounding);
   if (request.geographyStrategy === 'WIDER_WITHIN_PRODUCT_CAP' && request.coarseLocality.regionLabel) {
     query = query.replace(new RegExp(primaryLocality.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), selectedLocality);
   }
   if (!query.toLocaleLowerCase().includes(selectedLocality.toLocaleLowerCase())) {
-    query = `${selectedLocality} ${query}`;
+    query = `${grounding} ${query}`;
+  } else if (request.coarseLocality.countryLabel &&
+    !query.toLocaleLowerCase().includes(request.coarseLocality.countryLabel.toLocaleLowerCase())) {
+    query = `${query} ${request.coarseLocality.countryLabel}`;
   }
   return capWebSearchQuery(query);
 };

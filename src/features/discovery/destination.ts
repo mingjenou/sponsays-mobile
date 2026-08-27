@@ -26,10 +26,12 @@ const destinationCoarseLocality = (
   const localityLabel = selection.localityLabel?.trim() || selection.label.split(',')[0]?.trim();
   if (!localityLabel || /^current location$/i.test(localityLabel)) return undefined;
   const regionLabel = selection.regionLabel?.trim();
+  const countryLabel = selection.countryLabel?.trim();
   const countryCode = selection.countryCode?.trim().toUpperCase();
   return {
     localityLabel,
     ...(regionLabel ? { regionLabel } : {}),
+    ...(countryLabel ? { countryLabel } : {}),
     ...(validCountryCode(countryCode) ? { countryCode } : {}),
   };
 };

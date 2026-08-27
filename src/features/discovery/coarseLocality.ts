@@ -32,17 +32,19 @@ const normalizedCountryCode = (value: string | null | undefined): string | undef
 };
 
 export const normalizeReverseGeocodedLocality = (
-  address: Pick<ExpoLocation.LocationGeocodedAddress, 'city' | 'district' | 'subregion' | 'region' | 'isoCountryCode'>,
+  address: Partial<Pick<ExpoLocation.LocationGeocodedAddress, 'city' | 'district' | 'subregion' | 'region' | 'country' | 'isoCountryCode'>>,
 ): DiscoveryCoarseLocality | undefined => {
   const localityLabel = normalizedText(address.city) ??
     normalizedText(address.district) ??
     normalizedText(address.subregion);
   if (!localityLabel || /^current location$/i.test(localityLabel)) return undefined;
   const regionLabel = normalizedText(address.region);
+  const countryLabel = normalizedText(address.country);
   const countryCode = normalizedCountryCode(address.isoCountryCode);
   return {
     localityLabel,
     ...(regionLabel ? { regionLabel } : {}),
+    ...(countryLabel ? { countryLabel } : {}),
     ...(countryCode ? { countryCode } : {}),
   };
 };

@@ -112,6 +112,21 @@ const destinationLocality = (context: DiscoveryContext): DiscoveryCoarseLocality
 const replaceCurrentLocation = (query: string, locality: string): string =>
   query.replace(/\bcurrent location\b/gi, locality);
 
+const groundDestinationQueryWithoutCountryCode = (
+  query: string,
+  context: DiscoveryContext,
+  locality: DiscoveryCoarseLocality,
+): string => {
+  if (context.locationMode !== 'DESTINATION' || locality.countryCode || locality.countryLabel) return query;
+  const fullLabel = context.locationLabel.trim();
+  if (!fullLabel || /^current location$/i.test(fullLabel) ||
+    query.toLocaleLowerCase().includes(fullLabel.toLocaleLowerCase())) return query;
+  const escapedLocality = locality.localityLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(escapedLocality, 'i').test(query)
+    ? query.replace(new RegExp(escapedLocality, 'i'), fullLabel)
+    : `${fullLabel} ${query}`;
+};
+
 const errorPayloadFrom = async (data: unknown, error: unknown): Promise<Record<string, unknown> | undefined> => {
   if (isRecord(data) && isRecord(data.error)) return data;
   if (isRecord(error) && error.context instanceof Response) {
@@ -160,7 +175,11 @@ export class SupabaseWebSearchGateway implements WebSearchGateway {
     }
 
     const body: Readonly<Record<string, unknown>> = {
-      query: replaceCurrentLocation(query.query, locality.localityLabel),
+      query: groundDestinationQueryWithoutCountryCode(
+        replaceCurrentLocation(query.query, locality.localityLabel),
+        context,
+        locality,
+      ),
       timeWindow: query.timeWindow,
       freshnessRequirement: query.freshnessRequirement,
       geographyStrategy: query.geographyStrategy,

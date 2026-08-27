@@ -7,6 +7,7 @@ export type DiscoveryTimeMode = 'NOW' | 'FUTURE';
 export interface DiscoveryCoarseLocality {
   readonly localityLabel: string;
   readonly regionLabel?: string;
+  readonly countryLabel?: string;
   readonly countryCode?: string;
 }
 
@@ -25,6 +26,7 @@ export type DiscoveryLocationSelection =
       timeZone: string;
       localityLabel?: string;
       regionLabel?: string;
+      countryLabel?: string;
       countryCode?: string;
     };
 

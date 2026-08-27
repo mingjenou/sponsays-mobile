@@ -1,5 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createResolvedDestinationResponse } from './contract.ts';
+import {
+  createResolvedDestinationResponse,
+  extractDestinationCoarseMetadata,
+  type GoogleAddressComponent,
+} from './contract.ts';
 
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const TIMEZONE_URL = 'https://maps.googleapis.com/maps/api/timezone/json';
@@ -84,12 +88,18 @@ Deno.serve(async (request) => {
     if (!placeId || placeId.length > 256 || !/^[A-Za-z0-9_.:-]+$/.test(placeId)) return json({ error: { code: 'INVALID_REQUEST', message: 'Destination selection is invalid.' } }, 400);
     let resolveStage = 'place-details';
     try {
-      const details = await fetchBounded(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, { headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'id,displayName,formattedAddress,location' } });
+      const details = await fetchBounded(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, { headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,addressComponents' } });
       if (!details.ok) {
         await logProviderFailure('place-details', details);
         return json({ error: { code: 'PLACE_DETAILS_FAILED', message: 'Destination details are unavailable.' } }, 502);
       }
-      const place = await details.json() as { id?: string; displayName?: { text?: string }; formattedAddress?: string; location?: { latitude?: number; longitude?: number } };
+      const place = await details.json() as {
+        id?: string;
+        displayName?: { text?: string };
+        formattedAddress?: string;
+        location?: { latitude?: number; longitude?: number };
+        addressComponents?: GoogleAddressComponent[];
+      };
       const latitude = place.location?.latitude; const longitude = place.location?.longitude;
       if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
         !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
@@ -111,12 +121,14 @@ Deno.serve(async (request) => {
       console.info(`[destination] timezone resolved timeZone=${zone.timeZoneId.slice(0, 80)}`);
       const label = place.formattedAddress || place.displayName?.text;
       if (!label) return json({ error: { code: 'INVALID_DESTINATION', message: 'Destination label is unavailable.' } }, 502);
+      const coarseMetadata = extractDestinationCoarseMetadata(place);
       return json(createResolvedDestinationResponse({
         label,
         latitude,
         longitude,
         placeId: place.id ?? placeId,
         timeZone: zone.timeZoneId,
+        ...coarseMetadata,
       }));
     } catch (error) {
       logCaughtFailure(resolveStage, error);
