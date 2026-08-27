@@ -11,7 +11,11 @@ import {
   normalizeCurrencyCode,
   type PlatformUnitSystem,
 } from './presentation';
-import { GLOBAL_MVP_WEEK_CONVENTION } from './temporalPolicy';
+import {
+  createWeekConvention,
+  GLOBAL_MVP_WEEK_CONVENTION,
+  type WeekConvention,
+} from './temporalPolicy';
 
 export interface PlatformMarketContext {
   readonly countryCode?: string;
@@ -25,7 +29,7 @@ export interface PlatformMarketContext {
   readonly destinationLanguages?: readonly string[];
   readonly unitSystem: PlatformUnitSystem;
   readonly currencyCode?: string;
-  readonly weekConvention: typeof GLOBAL_MVP_WEEK_CONVENTION;
+  readonly weekConvention: WeekConvention;
 }
 
 export interface PlatformMarketContextOptions {
@@ -35,6 +39,7 @@ export interface PlatformMarketContextOptions {
   readonly destinationLanguages?: readonly string[];
   readonly unitSystem?: PlatformUnitSystem;
   readonly currencyCode?: string;
+  readonly weekConvention?: WeekConvention;
 }
 
 /** Presentation/capability context derived from verified DiscoveryContext metadata; it owns no coordinates. */
@@ -45,6 +50,9 @@ export const derivePlatformMarketContext = (
   if (!isValidIanaTimeZone(discoveryContext.timeZone)) return undefined;
   const locality = discoveryContext.coarseLocality;
   const currencyCode = normalizeCurrencyCode(options.currencyCode);
+  const weekConvention = options.weekConvention
+    ? createWeekConvention(options.weekConvention.id, options.weekConvention.weekendDays)
+    : GLOBAL_MVP_WEEK_CONVENTION;
   return {
     ...(locality?.countryCode ? { countryCode: locality.countryCode } : {}),
     ...(locality?.countryLabel ? { countryLabel: locality.countryLabel } : {}),
@@ -57,6 +65,6 @@ export const derivePlatformMarketContext = (
     ...(options.destinationLanguages?.length ? { destinationLanguages: [...options.destinationLanguages] } : {}),
     unitSystem: options.unitSystem ?? GLOBAL_MVP_PRESENTATION_POLICY.unitSystem,
     ...(currencyCode ? { currencyCode } : {}),
-    weekConvention: GLOBAL_MVP_WEEK_CONVENTION,
+    weekConvention,
   };
 };

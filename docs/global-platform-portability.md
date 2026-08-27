@@ -31,7 +31,7 @@ The production location rules remain:
 
 There is no automatic multilingual fan-out and no additional provider call. Japanese, Arabic, Portuguese, Spanish, German and Icelandic proper names remain Unicode display values. Unicode normalization is permitted only for comparison and identity helpers; it must not overwrite provider display content.
 
-The destination autocomplete Edge adapter and Google Text/Nearby request translators use explicitly named English MVP constants. English behavior remains unchanged. Global validation evidence—not assumption—will determine whether destination-aware provider language is activated later.
+The destination autocomplete Edge adapter and Google Text/Nearby request translators use an explicitly validated `ProviderSearchLanguage` seam. Policy identifiers are extensible, and a future policy can represent another bounded two-letter language such as `ja`, `de`, `pt` or `es` without rewriting request types. Production still selects exactly one language (`en`); multilingual fan-out and extra provider calls remain disabled. Global validation evidence—not assumption—will determine whether destination-aware provider language is activated later.
 
 ## Presentation, units, budget and currency
 
@@ -54,13 +54,15 @@ The existing values are now explicitly classified as global MVP defaults, not un
 - before 10pm: ending 22:00;
 - time bands: OVERNIGHT, EARLY_MORNING, DAY, EVENING and LATE_NIGHT with unchanged boundaries.
 
+`WeekConvention` is a structurally replaceable, validated contract: day values must be integers from 0 through 6, duplicates are removed and the set cannot be empty. `PlatformMarketContext` can accept an injected convention, but production continues to use the named Saturday/Sunday global MVP default. No country-to-weekend table or alternate market policy is active.
+
 The destination IANA timezone remains authoritative. These policy seams can later accept evidence-led market overrides without city tables. This task changes no 3 AM safety, event window, eligibility or scoring behavior.
 
 ## Market capability beside Source Registry
 
 `MarketCapability` records a provider class (`GOOGLE_PLACES`, `TICKETMASTER`, `WEB_DISCOVERY`, `ROUTES`, `TOURISM`), optional country/region/locality, status (`AVAILABLE`, `LIMITED`, `UNKNOWN`, `UNAVAILABLE`) and evidence source (`STATIC_MVP`, `OBSERVED`, `FUTURE_CONFIG`).
 
-Unknown is the default. The model makes no unsupported country-coverage claim. It sits beside the existing `SourceRegistry`; it does not replace source definitions, authority, legal status, category routing or Result Controls. Future observed capability can inform source selection through an explicit integration task.
+Unknown is the default. Lookup deterministically selects the most-specific matching scope—locality, then region, then country, then global—regardless of insertion order. Duplicate normalized scopes for the same provider are rejected rather than silently resolved by array order. The model makes no unsupported country-coverage claim. It sits beside the existing `SourceRegistry`; it does not replace source definitions, authority, legal status, category routing or Result Controls. Future observed capability can inform source selection through an explicit integration task.
 
 ## Provider and canonical-domain boundaries
 

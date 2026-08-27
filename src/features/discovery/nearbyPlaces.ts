@@ -4,7 +4,10 @@ import {
   normalizeGoogleTextSearchResponse,
   type GoogleTextSearchPayload,
 } from './googlePlaces.ts';
-import { GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE } from '../platform/languagePolicy.ts';
+import {
+  GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+  type ProviderSearchLanguage,
+} from '../platform/languagePolicy.ts';
 
 export type { GoogleTextSearchPayload } from './googlePlaces.ts';
 
@@ -34,7 +37,7 @@ export interface NearbyBody {
   maxResultCount: number;
   rankPreference: 'POPULARITY';
   locationRestriction: { circle: { center: { latitude: number; longitude: number }; radius: number } };
-  languageCode: typeof GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE;
+  languageCode: ProviderSearchLanguage;
 }
 
 // These groups are provider implementation details, never user-facing filters.
@@ -70,7 +73,10 @@ const boundedRadius = (request: NearbyRequest): number =>
 const boundedCandidateCount = (request: NearbyRequest): number =>
   Math.min(MAX_NEARBY_RESULTS, Math.max(1, request.maxCandidates ?? MAX_NEARBY_RESULTS));
 
-export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] => {
+export const buildBroadNearbySearches = (
+  request: NearbyRequest,
+  languageCode: ProviderSearchLanguage = GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+): NearbyBody[] => {
   const requestedCount = boundedCandidateCount(request);
   const groups = request.profile === 'surprise_support' ? SURPRISE_NEARBY_GROUPS : BROAD_NEARBY_GROUPS;
   const maximumCalls = request.profile === 'surprise_support'
@@ -87,7 +93,7 @@ export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] =
         radius: boundedRadius(request),
       },
     },
-    languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+    languageCode,
   }));
 };
 

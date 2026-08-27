@@ -3,7 +3,10 @@ import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './prov
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 import { isRequestedDateTimeNearNow } from './when.ts';
 import { selectGooglePlacePhoto } from './placePhoto.ts';
-import { GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE } from '../platform/languagePolicy.ts';
+import {
+  GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+  type ProviderSearchLanguage,
+} from '../platform/languagePolicy.ts';
 
 export const GOOGLE_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 export const GOOGLE_PLACES_FIELD_MASK = [
@@ -70,7 +73,7 @@ export interface GoogleTextSearchBody {
       radius: number;
     };
   };
-  languageCode: typeof GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE;
+  languageCode: ProviderSearchLanguage;
   rankPreference: 'RELEVANCE';
   includedType?: string;
   strictTypeFiltering?: false;
@@ -200,6 +203,7 @@ const classifyQuery = (query: string) => {
 export const translateToGoogleTextSearch = (
   request: DiscoveryProviderRequest,
   now: Date = new Date(),
+  languageCode: ProviderSearchLanguage = GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
 ): GoogleTextSearchBody => {
   const classified = classifyQuery(request.query);
   const pageSize = Math.min(MAX_CANDIDATES, Math.max(1, request.maxCandidates ?? DEFAULT_CANDIDATES));
@@ -212,7 +216,7 @@ export const translateToGoogleTextSearch = (
         radius: request.radiusMeters ?? 15_000,
       },
     },
-    languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+    languageCode,
     rankPreference: 'RELEVANCE',
     ...(classified.includedType ? { includedType: classified.includedType, strictTypeFiltering: false as const } : {}),
   };

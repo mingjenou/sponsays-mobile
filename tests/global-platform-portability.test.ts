@@ -7,14 +7,20 @@ import { fileURLToPath } from 'node:url';
 import type { DiscoveryContext } from '../src/features/discovery/context';
 import { buildBroadNearbySearches } from '../src/features/discovery/nearbyPlaces';
 import { translateToGoogleTextSearch } from '../src/features/discovery/googlePlaces';
+import { resolveTemporalRequest } from '../src/features/discovery/searchIntelligence/temporalResolver';
 import { mvpSourceRegistry } from '../src/features/discovery/sourceRegistry';
 import { toDiscoveryBudget, toSemanticBudget } from '../src/features/platform/budget';
 import {
   GLOBAL_MVP_CLASSIFIER_LANGUAGE_POLICY,
   GLOBAL_MVP_PROVIDER_LANGUAGE_POLICY,
   GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
+  toProviderSearchLanguage,
+  type SearchClassifierLanguagePolicy,
 } from '../src/features/platform/languagePolicy';
-import { createMarketCapabilityRegistry } from '../src/features/platform/marketCapability';
+import {
+  createMarketCapabilityRegistry,
+  type MarketCapability,
+} from '../src/features/platform/marketCapability';
 import { derivePlatformMarketContext } from '../src/features/platform/marketContext';
 import {
   formatPlatformCurrency,
@@ -26,11 +32,18 @@ import {
   GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS,
   GLOBAL_MVP_TEMPORAL_TIME_BANDS,
   GLOBAL_MVP_WEEK_CONVENTION,
+  createWeekConvention,
 } from '../src/features/platform/temporalPolicy';
 import { TEMPORAL_TIME_BANDS } from '../src/features/recommendations/temporalSuitability';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const root = resolve(directory, '..');
+
+const providerLanguage = (value: string) => {
+  const language = toProviderSearchLanguage(value);
+  assert.ok(language);
+  return language;
+};
 
 const markets = [
   ['AU', 'Australia', 'South Australia', 'Adelaide', 'Australia/Adelaide'],
@@ -94,13 +107,14 @@ test('display locale, user language, provider language and destination language 
 test('disabled multilingual fan-out cannot add provider calls through configured secondary languages', () => {
   const tokyo = derivePlatformMarketContext(contextFor(markets[3]), {
     providerLanguagePolicy: {
-      id: 'GLOBAL_MVP_ENGLISH',
-      primaryLanguage: 'en',
-      additionalLanguages: ['ja'],
+      id: 'FUTURE_JAPANESE_SINGLE_LANGUAGE',
+      primaryLanguage: providerLanguage('ja'),
+      additionalLanguages: [providerLanguage('en')],
       multilingualFanOutEnabled: false,
     },
   });
-  assert.deepEqual(tokyo?.providerSearchLanguages, ['en']);
+  assert.deepEqual(tokyo?.providerSearchLanguages, ['ja']);
+  assert.equal(GLOBAL_MVP_PROVIDER_LANGUAGE_POLICY.multilingualFanOutEnabled, false);
 });
 
 test('Google Text Search, Nearby and destination autocomplete share the explicit English MVP seam', async () => {
@@ -109,10 +123,47 @@ test('Google Text Search, Nearby and destination autocomplete share the explicit
     maxCandidates: 10, requestedDateTime: '2030-08-20T00:00:00.000Z',
   };
   assert.equal(translateToGoogleTextSearch(request).languageCode, GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE);
-  assert.ok(buildBroadNearbySearches(request).every(({ languageCode }) => languageCode === GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE));
+  const nearby = buildBroadNearbySearches(request);
+  assert.equal(nearby.length, 3);
+  assert.ok(nearby.every(({ languageCode }) => languageCode === GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE));
   const destination = await readFile(resolve(root, 'supabase/functions/lookup-destination/index.ts'), 'utf8');
   assert.match(destination, /languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE/);
   assert.doesNotMatch(destination, /languageCode:\s*['"]en['"]/);
+});
+
+test('one validated alternative provider language is representable without multilingual fan-out', () => {
+  const request = {
+    query: 'museum', latitude: 35.6762, longitude: 139.6503, radiusMeters: 5_000,
+    maxCandidates: 10, requestedDateTime: '2030-08-20T00:00:00.000Z',
+  };
+  const japanese = providerLanguage('ja');
+  assert.equal(translateToGoogleTextSearch(
+    request,
+    new Date('2030-08-20T00:00:00.000Z'),
+    japanese,
+  ).languageCode, 'ja');
+  assert.ok(buildBroadNearbySearches(request, japanese).every(({ languageCode }) => languageCode === 'ja'));
+  assert.equal(toProviderSearchLanguage('japanese'), undefined);
+  assert.deepEqual(
+    ['en', 'ja', 'de', 'pt', 'es'].map((language) => toProviderSearchLanguage(language)),
+    ['en', 'ja', 'de', 'pt', 'es'],
+  );
+  const futureClassifier: SearchClassifierLanguagePolicy = {
+    id: 'DETERMINISTIC_JAPANESE_FUTURE',
+    intentClassifierLanguage: 'ja',
+    temporalExpressionLanguage: 'ja',
+    queryExpansionLanguage: 'ja',
+  };
+  assert.equal(futureClassifier.id, 'DETERMINISTIC_JAPANESE_FUTURE');
+});
+
+test('Nearby default call counts remain three broad and two Surprise-support calls in English', () => {
+  const request = { latitude: 1, longitude: 1, maxCandidates: 20 };
+  const broad = buildBroadNearbySearches(request);
+  const surprise = buildBroadNearbySearches({ ...request, profile: 'surprise_support' });
+  assert.equal(broad.length, 3);
+  assert.equal(surprise.length, 2);
+  assert.ok([...broad, ...surprise].every(({ languageCode }) => languageCode === 'en'));
 });
 
 test('unit presentation supports metric and imperial without changing canonical kilometres', () => {
@@ -142,15 +193,31 @@ test('Unicode proper names remain unchanged across market and display seams', ()
   assert.equal(derivePlatformMarketContext(contextFor(markets[9]))?.localityLabel, 'Reykjavík');
 });
 
-test('unknown provider coverage remains UNKNOWN beside the existing SourceRegistry', () => {
-  const registry = createMarketCapabilityRegistry([{
-    provider: 'TICKETMASTER', countryCode: 'IS', localityLabel: 'Reykjavík',
-    status: 'AVAILABLE', evidenceSource: 'OBSERVED',
-  }]);
-  assert.deepEqual(registry.get({ provider: 'TICKETMASTER', countryCode: 'IS' }), {
-    provider: 'TICKETMASTER', countryCode: 'IS', status: 'UNKNOWN', evidenceSource: 'FUTURE_CONFIG',
+const capabilityEntries: MarketCapability[] = [
+  { provider: 'TICKETMASTER', status: 'AVAILABLE', evidenceSource: 'OBSERVED', countryCode: 'GB', regionLabel: 'England' },
+  { provider: 'TICKETMASTER', status: 'LIMITED', evidenceSource: 'STATIC_MVP' },
+  { provider: 'TICKETMASTER', status: 'AVAILABLE', evidenceSource: 'OBSERVED', countryCode: 'GB', regionLabel: 'England', localityLabel: 'London' },
+  { provider: 'TICKETMASTER', status: 'AVAILABLE', evidenceSource: 'OBSERVED', countryCode: 'GB' },
+];
+
+test('MarketCapability resolves locality over region over country over global regardless of insertion order', () => {
+  for (const entries of [capabilityEntries, [...capabilityEntries].reverse()]) {
+    const registry = createMarketCapabilityRegistry(entries);
+    assert.equal(registry.get({ provider: 'TICKETMASTER', countryCode: 'GB', regionLabel: 'England', localityLabel: 'London' }).localityLabel, 'London');
+    assert.equal(registry.get({ provider: 'TICKETMASTER', countryCode: 'GB', regionLabel: 'England', localityLabel: 'Manchester' }).regionLabel, 'England');
+    assert.equal(registry.get({ provider: 'TICKETMASTER', countryCode: 'GB', regionLabel: 'Scotland', localityLabel: 'Edinburgh' }).countryCode, 'GB');
+    assert.equal(registry.get({ provider: 'TICKETMASTER', countryCode: 'US' }).status, 'LIMITED');
+  }
+});
+
+test('duplicate normalized MarketCapability scopes are rejected and unknown remains safe', () => {
+  assert.throws(() => createMarketCapabilityRegistry([
+    { provider: 'TICKETMASTER', status: 'AVAILABLE', evidenceSource: 'OBSERVED', countryCode: 'GB', localityLabel: 'London' },
+    { provider: 'TICKETMASTER', status: 'LIMITED', evidenceSource: 'STATIC_MVP', countryCode: 'gb', localityLabel: ' london ' },
+  ]), /Duplicate market capability scope/);
+  assert.deepEqual(createMarketCapabilityRegistry().get({ provider: 'TICKETMASTER', countryCode: 'JP' }), {
+    provider: 'TICKETMASTER', countryCode: 'JP', status: 'UNKNOWN', evidenceSource: 'FUTURE_CONFIG',
   });
-  assert.equal(registry.get({ provider: 'TICKETMASTER', countryCode: 'IS', localityLabel: 'Reykjavík' }).status, 'AVAILABLE');
   assert.equal(mvpSourceRegistry.get('ticketmaster')?.id, 'ticketmaster');
   assert.equal(mvpSourceRegistry.sources.length, 4);
 });
@@ -161,6 +228,29 @@ test('week, cultural time expressions and decision bands are explicit unchanged 
   assert.deepEqual(GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.afterDinner, { startTime: '20:00', endTime: '23:59' });
   assert.equal(TEMPORAL_TIME_BANDS, GLOBAL_MVP_TEMPORAL_TIME_BANDS);
   assert.deepEqual(TEMPORAL_TIME_BANDS.OVERNIGHT, { startMinutes: 0, endMinutes: 240 });
+});
+
+test('PlatformMarketContext accepts a validated alternative week without changing the MVP default', () => {
+  const alternative = createWeekConvention('FUTURE_FRIDAY_SATURDAY', [5, 6, 6]);
+  const context = derivePlatformMarketContext(contextFor(markets[8]), { weekConvention: alternative });
+  assert.deepEqual(context?.weekConvention.weekendDays, [5, 6]);
+  assert.deepEqual(GLOBAL_MVP_WEEK_CONVENTION.weekendDays, [6, 0]);
+  assert.throws(() => createWeekConvention('INVALID', [7]), /0 through 6/);
+  assert.throws(() => createWeekConvention('EMPTY', []), /At least one/);
+});
+
+test('the current Saturday and Sunday weekend resolver behavior remains identical', () => {
+  const context = contextFor(markets[0]);
+  const saturday = new Date('2030-08-24T02:00:00.000Z');
+  const sunday = new Date('2030-08-25T02:00:00.000Z');
+  assert.deepEqual(
+    resolveTemporalRequest('this weekend', context, saturday).resolvedTimeWindows.map(({ dateKey }) => dateKey),
+    ['2030-08-24', '2030-08-25'],
+  );
+  assert.deepEqual(
+    resolveTemporalRequest('this weekend', context, sunday).resolvedTimeWindows.map(({ dateKey }) => dateKey),
+    ['2030-08-25'],
+  );
 });
 
 test('Adelaide remains an explicit demo and cannot enter live Around Me acquisition', async () => {
