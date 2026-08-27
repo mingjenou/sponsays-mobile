@@ -25,7 +25,10 @@ import {
 } from '../src/features/recommendations/persistenceReadiness';
 import type { PlaceCandidate } from '../src/types/place';
 
-const migrationPath = resolve('supabase/migrations/20260827124857_reports_personal_blocks_moderation.sql');
+const migrationPath = resolve('supabase/migrations/20260827130741_reports_personal_blocks_moderation.sql');
+const reportIndexMigrationPath = resolve(
+  'supabase/migrations/20260827131005_add_recommendation_reports_recommendation_index.sql',
+);
 const NOW = '2030-08-20T10:00:00.000Z';
 const CENTER = { latitude: -34.9285, longitude: 138.6007 };
 
@@ -89,6 +92,12 @@ test('report migration derives immutable identity from an owned persisted recomm
   assert.match(sql, /new\.reviewed_at := null/);
   assert.match(sql, /using \(\(select auth\.uid\(\)\) = user_id\)/);
   assert.match(sql, /unique index recommendation_reports_user_recommendation_unique/);
+});
+
+test('report recommendation foreign key has its live covering index migration', async () => {
+  const sql = await readFile(reportIndexMigrationPath, 'utf8');
+  assert.match(sql, /recommendation_reports_recommendation_idx/);
+  assert.match(sql, /on public\.recommendation_reports \(recommendation_id\)/);
 });
 
 test('report database states, notes, grants and client payload are bounded', async () => {
