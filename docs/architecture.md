@@ -1,5 +1,7 @@
 # Architecture decisions
 
+SponSays is a global platform physically validated first in Adelaide. Global differences belong in derived platform context, presentation, source capability and replaceable policy—not duplicate discovery or candidate models. See [global-platform-portability.md](global-platform-portability.md), [technical-asset-register.md](technical-asset-register.md), and [repository-governance.md](repository-governance.md).
+
 ## ADR-001 — Expo SDK 54 for the QR prototype
 
 **Decision**  

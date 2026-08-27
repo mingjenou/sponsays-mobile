@@ -6,6 +6,7 @@ import {
 } from '@/src/features/discovery/placeAvailability';
 import type { CandidatePresentationContext } from './candidatePresentation';
 import { getVerifiedCandidateTypes } from './candidateAction';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
@@ -194,13 +195,13 @@ const placeRatingSentence = (
     !Number.isFinite(candidate.rating) || reviews === undefined || !Number.isFinite(reviews) || reviews < 1) {
     return undefined;
   }
-  return `Google Maps lists a ${candidate.rating.toFixed(1)} rating from ${reviews.toLocaleString('en-AU')} reviews.`;
+  return `Google Maps lists a ${candidate.rating.toFixed(1)} rating from ${reviews.toLocaleString(GLOBAL_MVP_DISPLAY_LOCALE)} reviews.`;
 };
 
 const formatVerifiedEventTime = (candidate: Extract<DiscoveryCandidate, { kind: 'EVENT' }>): string | undefined => {
   if (!candidate.timeZone || !Number.isFinite(Date.parse(candidate.startsAt))) return undefined;
   try {
-    return new Intl.DateTimeFormat('en-AU', {
+    return new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
       timeZone: candidate.timeZone,
       weekday: 'long',
       day: 'numeric',

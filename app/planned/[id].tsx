@@ -18,6 +18,7 @@ import type { PlannedExperience, ReminderOffsetMinutes } from '@/src/features/pl
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 import { isSafeReadMoreUrl } from '@/src/features/recommendations/candidateDescription';
 import { getPlannedExperienceAction } from '@/src/features/planned/plannedLifecycle';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 const reminderOptions: { label: string; value: ReminderOffsetMinutes }[] = [
   { label: '30 min', value: 30 }, { label: '1 hour', value: 60 }, { label: '2 hours', value: 120 }, { label: '1 day', value: 1440 }, { label: 'Off', value: null },
@@ -101,7 +102,7 @@ export default function PlannedDetailScreen() {
         sourceUrl={isSafeReadMoreUrl(plan.sourceUrl) ? plan.sourceUrl : undefined}
       />
       <View style={styles.details}>
-        <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat('en-AU', { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
+        <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />
         <Detail icon="pricetag-outline" label="CATEGORY" value={plan.category ?? 'Experience'} />
         <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : plan.provider === 'ticketmaster' ? 'Ticketmaster' : 'SponSays demo'} />

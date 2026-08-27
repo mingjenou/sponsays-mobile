@@ -3,6 +3,7 @@ import {
   DATE_OPTION_COUNT,
   TIME_INTERVAL_MINUTES,
 } from './when.ts';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '../platform/presentation.ts';
 
 interface ZonedParts {
   year: number;
@@ -112,7 +113,7 @@ const addCalendarDays = (dateKey: string, days: number): string => {
 
 const formatCalendarKey = (dateKey: string, options: Intl.DateTimeFormatOptions): string => {
   const [year, month, day] = dateKey.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-AU', { ...options, timeZone: 'UTC' })
+  return new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...options, timeZone: 'UTC' })
     .format(new Date(Date.UTC(year!, month! - 1, day!, 12)));
 };
 
@@ -178,7 +179,7 @@ export const formatZonedRequestedDateTime = (
   const dateKey = getZonedDateKey(selected, timeZone);
   const option = createZonedDateOptions(timeZone, now).find((item) => item.dateKey === dateKey);
   const dateLabel = option?.label ?? formatCalendarKey(dateKey, { weekday: 'short', day: 'numeric' }).replace(',', '');
-  const timeLabel = new Intl.DateTimeFormat('en-AU', {
+  const timeLabel = new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',

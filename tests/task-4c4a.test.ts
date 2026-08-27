@@ -28,6 +28,7 @@ import {
 import type { DiscoveryCandidate, EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const center = { latitude: -34.9285, longitude: 138.6007, source: 'device' as const };
+const daytimeNow = () => new Date('2026-08-28T06:00:00.000Z'); // 15:30 in Australia/Adelaide.
 
 const place = (id: string, primaryType: string, extra: Partial<PlaceCandidate> = {}): PlaceCandidate => ({
   id,
@@ -171,7 +172,7 @@ const selectThroughDoPipeline = ({
 };
 
 test('the next planned lane is selected from a full eligible universe larger than the family cap', () => {
-  const now = new Date();
+  const now = daytimeNow();
   const shownFood = place('shown-food', 'restaurant');
   const candidates = [
     shownFood,
@@ -211,7 +212,7 @@ test('the next planned lane is selected from a full eligible universe larger tha
 });
 
 test('initial recommendation plus five replacements preserve six-lane coverage through the Do pipeline', () => {
-  const now = new Date();
+  const now = daytimeNow();
   const candidates = [
     place('food', 'restaurant'),
     place('city', 'museum'),
@@ -233,7 +234,7 @@ test('initial recommendation plus five replacements preserve six-lane coverage t
 });
 
 test('restaurant and museum volume cannot crowd out early material lanes in the Do pipeline', () => {
-  const now = new Date();
+  const now = daytimeNow();
   const candidates = [
     ...Array.from({ length: 30 }, (_, index) => place(`food-${index}`, 'restaurant')),
     ...Array.from({ length: 30 }, (_, index) => place(`museum-${index}`, 'museum')),
@@ -270,7 +271,7 @@ test('restaurant and museum volume cannot crowd out early material lanes in the 
 });
 
 test('a planned lane with no eligible candidates is removed before the next available lane is used', () => {
-  const now = new Date();
+  const now = daytimeNow();
   const shownFood = place('shown', 'restaurant');
   const cinema = place('cinema', 'movie_theater');
   let session = createSurpriseCandidateSession('skip', result([shownFood, cinema]), now, 'skip', () => 0.999);

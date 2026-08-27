@@ -4,6 +4,7 @@ import {
   extractDestinationCoarseMetadata,
   type GoogleAddressComponent,
 } from './contract.ts';
+import { GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE } from '../_shared/platformPolicy.ts';
 
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
 const TIMEZONE_URL = 'https://maps.googleapis.com/maps/api/timezone/json';
@@ -61,7 +62,7 @@ Deno.serve(async (request) => {
     const query = typeof body.query === 'string' ? body.query.trim() : '';
     if (query.length < 2 || query.length > MAX_QUERY_LENGTH) return json({ error: { code: 'INVALID_REQUEST', message: 'Destination query is invalid.' } }, 400);
     try {
-      const upstream = await fetchBounded(AUTOCOMPLETE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey }, body: JSON.stringify({ input: query, includedPrimaryTypes: ['(cities)'], languageCode: 'en' }) });
+      const upstream = await fetchBounded(AUTOCOMPLETE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey }, body: JSON.stringify({ input: query, includedPrimaryTypes: ['(cities)'], languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE }) });
       if (!upstream.ok) {
         await logProviderFailure('autocomplete', upstream);
         return json({ error: { code: 'SUGGEST_FAILED', message: 'Destination search is unavailable.' } }, 502);

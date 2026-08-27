@@ -1,3 +1,5 @@
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '../platform/presentation.ts';
+
 export const DATE_OPTION_COUNT = 14;
 export const TIME_INTERVAL_MINUTES = 30;
 export const FIRST_TIME_MINUTES = 0;
@@ -110,14 +112,14 @@ export const createDateOptions = (now: Date = new Date()): DiscoveryDateOption[]
   return Array.from({ length: DATE_OPTION_COUNT }, (_unused, index) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + index, 12);
     const dateKey = getLocalDateKey(date);
-    const dayMonth = new Intl.DateTimeFormat('en-AU', {
+    const dayMonth = new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
       day: 'numeric',
       month: 'short',
     }).format(date);
-    const weekday = new Intl.DateTimeFormat('en-AU', {
+    const weekday = new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
       weekday: 'short',
     }).format(date);
-    const full = new Intl.DateTimeFormat('en-AU', {
+    const full = new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -144,7 +146,7 @@ export const createTimeOptions = (): DiscoveryTimeOption[] =>
       const date = new Date(2020, 0, 1, hours, minutes);
       return {
         timeKey: `${pad(hours)}:${pad(minutes)}`,
-        label: new Intl.DateTimeFormat('en-AU', {
+        label: new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
           hour: 'numeric',
           minute: '2-digit',
           hour12: true,
@@ -161,13 +163,13 @@ export const formatRequestedDateTime = (
   const selected = new Date(requestedDateTime);
   const dateKey = getLocalDateKey(selected);
   const dateOption = createDateOptions(now).find((option) => option.dateKey === dateKey);
-  const dateLabel = dateOption?.label ?? new Intl.DateTimeFormat('en-AU', {
+  const dateLabel = dateOption?.label ?? new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
     weekday: 'short',
     day: 'numeric',
   }).format(selected).replace(',', '');
   const timeLabel = createTimeOptions().find(
     (option) => option.timeKey === getLocalTimeKey(selected),
-  )?.label ?? new Intl.DateTimeFormat('en-AU', {
+  )?.label ?? new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,

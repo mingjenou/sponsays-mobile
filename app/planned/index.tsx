@@ -12,6 +12,7 @@ import { getMyPlannedExperiences } from '@/src/features/planned/plannedService';
 import type { PlannedExperience } from '@/src/features/planned/types';
 import { getPlannedExperienceAction, getUpcomingPlannedExperiences } from '@/src/features/planned/plannedLifecycle';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export default function PlannedScreen() {
   const { user } = useAuth();
@@ -73,8 +74,8 @@ export default function PlannedScreen() {
   );
 }
 
-const formatPlanDate = (value: string, timeZone?: string) => new Intl.DateTimeFormat('en-AU', { ...(timeZone ? { timeZone } : {}), weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
-const formatPlanDatePart = (value: string, timeZone: string | undefined, part: 'day' | 'month') => new Intl.DateTimeFormat('en-AU', { ...(timeZone ? { timeZone } : {}), [part]: part === 'day' ? 'numeric' : 'short' }).format(new Date(value));
+const formatPlanDate = (value: string, timeZone?: string) => new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...(timeZone ? { timeZone } : {}), weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+const formatPlanDatePart = (value: string, timeZone: string | undefined, part: 'day' | 'month') => new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...(timeZone ? { timeZone } : {}), [part]: part === 'day' ? 'numeric' : 'short' }).format(new Date(value));
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, close: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { ...typography.eyebrow, color: colors.coral, marginTop: spacing.xl }, title: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xxs }, copy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },

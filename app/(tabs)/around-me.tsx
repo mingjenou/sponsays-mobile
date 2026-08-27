@@ -43,6 +43,7 @@ import { openDirections } from '@/src/features/places/placeLinks';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 const initialRegion: Region = { latitude: 0, longitude: 0, latitudeDelta: 90, longitudeDelta: 90 };
 const demoRegion: Region = { ...ADELAIDE_DEMO_LOCATION, latitudeDelta: 0.11, longitudeDelta: 0.11 };
@@ -58,7 +59,7 @@ const demoCandidates = ADELAIDE_PLACES.map((candidate) => ({
 const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
   if (!isEventCandidate(candidate)) return undefined;
   try {
-    return new Intl.DateTimeFormat('en-AU', {
+    return new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
       ...(candidate.timeZone ? { timeZone: candidate.timeZone } : {}),
       weekday: 'short',
       day: 'numeric',

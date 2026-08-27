@@ -3,14 +3,9 @@ import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailabilit
 import { classifyExperienceType, type ExperienceType } from './experienceQuality';
 import { classifyOutdoorNatureEvidence } from './outdoorNature';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
+import { GLOBAL_MVP_TEMPORAL_TIME_BANDS } from '@/src/features/platform/temporalPolicy';
 
-export const TEMPORAL_TIME_BANDS = {
-  OVERNIGHT: { startMinutes: 0, endMinutes: 4 * 60 },
-  EARLY_MORNING: { startMinutes: 4 * 60, endMinutes: 7 * 60 },
-  DAY: { startMinutes: 7 * 60, endMinutes: 17 * 60 },
-  EVENING: { startMinutes: 17 * 60, endMinutes: 22 * 60 },
-  LATE_NIGHT: { startMinutes: 22 * 60, endMinutes: 24 * 60 },
-} as const;
+export const TEMPORAL_TIME_BANDS = GLOBAL_MVP_TEMPORAL_TIME_BANDS;
 
 export type TemporalTimeBand = keyof typeof TEMPORAL_TIME_BANDS;
 

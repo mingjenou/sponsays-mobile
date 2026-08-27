@@ -14,6 +14,7 @@ import { getDemoPlannedExperiences } from '@/src/features/planned/plannedCache';
 import type { Memory } from '@/src/features/memories/types';
 import { SAMPLE_MEMORIES } from '@/src/mocks/recommendations';
 import { colors, radius, spacing, typography } from '@/src/theme';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export default function MemoriesScreen() {
   const { user } = useAuth();
@@ -143,7 +144,7 @@ const formatMemoryDate = (value: string, fromDatabase: boolean): string => {
   if (!fromDatabase && !/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Recently';
-  return new Intl.DateTimeFormat('en-AU', {
+  return new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

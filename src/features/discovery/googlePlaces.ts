@@ -3,6 +3,7 @@ import type { DiscoveryProviderRequest, DiscoveryProviderResponse } from './prov
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 import { isRequestedDateTimeNearNow } from './when.ts';
 import { selectGooglePlacePhoto } from './placePhoto.ts';
+import { GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE } from '../platform/languagePolicy.ts';
 
 export const GOOGLE_TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 export const GOOGLE_PLACES_FIELD_MASK = [
@@ -69,7 +70,7 @@ export interface GoogleTextSearchBody {
       radius: number;
     };
   };
-  languageCode: 'en';
+  languageCode: typeof GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE;
   rankPreference: 'RELEVANCE';
   includedType?: string;
   strictTypeFiltering?: false;
@@ -211,7 +212,7 @@ export const translateToGoogleTextSearch = (
         radius: request.radiusMeters ?? 15_000,
       },
     },
-    languageCode: 'en',
+    languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
     rankPreference: 'RELEVANCE',
     ...(classified.includedType ? { includedType: classified.includedType, strictTypeFiltering: false as const } : {}),
   };

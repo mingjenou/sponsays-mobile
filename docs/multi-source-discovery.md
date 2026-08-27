@@ -76,6 +76,8 @@ Only the interfaces and safe parser foundation exist. They are not live provider
 
 `SourceDefinition` records source ID, name/domain, source class, optional region/country/city, categories, access method, authority, enabled state, relative priority, optional refresh/parser/reliability/health metadata and legal usage status.
 
+`MarketCapability` sits beside this registry and records evidence-backed provider availability by optional country/region/locality. It defaults to `UNKNOWN`; it neither invents provider coverage nor replaces source authority, legal status, categories or Result Controls. See [global-platform-portability.md](global-platform-portability.md).
+
 Access classes include official API, partner API, structured web, official website, tourism, social signal, user submission and merchant submission. The active MVP registry enables only Google Places and Ticketmaster. Official structured-event and tourism definitions are prepared but disabled pending approved sources, ingestion and legal review.
 
 Source authority classes are official organizer, official venue, ticketing, tourism, Google, trusted web, blog, social, user-generated and unknown. Registry priority is relative routing metadata, not a permanent truth score. Task 4E Result Controls can later enable or disable a source and configure reliability, refresh windows, authority policy, minimum confidence and source priority.

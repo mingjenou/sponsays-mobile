@@ -20,6 +20,7 @@ import { findMockPlace } from '@/src/mocks/places';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate } from '@/src/types/place';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export default function RecommendationActionScreen() {
   const { user } = useAuth();
@@ -86,7 +87,7 @@ export default function RecommendationActionScreen() {
 
 
   const time = isEventCandidate(place)
-    ? new Intl.DateTimeFormat('en-AU', { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
+    ? new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
     : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
 
   return (

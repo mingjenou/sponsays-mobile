@@ -143,3 +143,5 @@ The M1 orchestrator is not wired into `app/(tabs)/do.tsx`. Blank Surprise, decis
 ## Global location validation
 
 Task 4F.1C.2 adds a manually triggered authenticated development harness over the real destination resolver, context, planner and gateway. Quick mode compares LIVE/RECENT for Adelaide, Melbourne and London; Global mode makes one bounded LIVE search for each of 14 international cities; the optional multilingual comparison adds Tokyo, Berlin, São Paulo and Mexico City. Country/timezone expectations only flag bad resolution and are never injected into production requests. English-only search remains unchanged while local-language and tourism-source observations form a documented future decision gate. See [global-location-validation.md](global-location-validation.md).
+
+Task 4F.1C.3 names the classifier, temporal grammar, expansion and provider-search language as explicit English MVP policies. Display locale, user language, provider language and destination language remain separate. No multilingual fan-out or extra provider call is active. See [global-platform-portability.md](global-platform-portability.md).

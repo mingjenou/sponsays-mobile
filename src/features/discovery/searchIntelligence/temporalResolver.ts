@@ -1,6 +1,10 @@
 import type { DiscoveryContext } from '../context';
 import { getZonedDateKey, getZonedTimeKey, resolveZonedDateTime } from '../zonedWhen';
 import type { ResolvedTimeWindow, TemporalResolution } from './types';
+import {
+  GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS,
+  GLOBAL_MVP_WEEK_CONVENTION,
+} from '../../platform/temporalPolicy';
 
 const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
@@ -52,7 +56,8 @@ const nextWeekday = (today: string, weekday: number): string => {
 const eachDay = (start: string, count: number, timeZone: string, label: string): ResolvedTimeWindow[] =>
   Array.from({ length: count }, (_unused, index) => {
     const dateKey = addCalendarDays(start, index);
-    return windowFor(dateKey, '00:00', '23:59', timeZone, `${label} · ${dateKey}`);
+    return windowFor(dateKey, GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, `${label} · ${dateKey}`);
   });
 
 interface QueryTimeResolution {
@@ -115,47 +120,61 @@ const resolveQueryTime = (
   }
   if (/\bthis weekend\b/.test(normalized)) {
     const weekday = calendarWeekday(today);
-    if (weekday === 0) {
-      const remaining = remainingWindowFor(today, '00:00', '23:59', timeZone, 'This weekend · Sunday', now);
+    if (weekday === GLOBAL_MVP_WEEK_CONVENTION.weekendDays[1]) {
+      const remaining = remainingWindowFor(today, GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.startTime,
+        GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, 'This weekend · Sunday', now);
       return { expression: 'this weekend', ...remaining };
     }
-    if (weekday === 6) {
-      const saturday = remainingWindowFor(today, '00:00', '23:59', timeZone, 'This weekend · Saturday', now);
+    if (weekday === GLOBAL_MVP_WEEK_CONVENTION.weekendDays[0]) {
+      const saturday = remainingWindowFor(today, GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.startTime,
+        GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, 'This weekend · Saturday', now);
       return {
         expression: 'this weekend',
         windows: [...saturday.windows, ...eachDay(addCalendarDays(today, 1), 1, timeZone, 'This weekend')],
         ...(saturday.issue ? { issue: saturday.issue } : {}),
       };
     }
-    const saturday = nextWeekday(today, 6);
+    const saturday = nextWeekday(today, GLOBAL_MVP_WEEK_CONVENTION.weekendDays[0]);
     return { expression: 'this weekend', windows: eachDay(saturday, 2, timeZone, 'This weekend') };
   }
   const nextDay = normalized.match(/\bnext (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
   if (nextDay) {
     const weekday = weekdayNames.indexOf(nextDay[1] as typeof weekdayNames[number]);
     const dateKey = nextWeekday(today, weekday);
-    return { expression: nextDay[0], windows: [windowFor(dateKey, '00:00', '23:59', timeZone, nextDay[0])] };
+    return { expression: nextDay[0], windows: [windowFor(dateKey,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, nextDay[0])] };
   }
   if (/\btomorrow\b/.test(normalized)) {
     const dateKey = addCalendarDays(today, 1);
-    return { expression: 'tomorrow', windows: [windowFor(dateKey, '00:00', '23:59', timeZone, 'Tomorrow')] };
+    return { expression: 'tomorrow', windows: [windowFor(dateKey,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, 'Tomorrow')] };
   }
   const evening = normalized.match(/\btonight\b|\bthis evening\b/);
   if (evening) {
-    return { expression: evening[0], ...remainingWindowFor(today, '18:00', '23:59', timeZone, 'Tonight', now) };
+    return { expression: evening[0], ...remainingWindowFor(today,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.tonight.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.tonight.endTime, timeZone, 'Tonight', now) };
   }
   if (/\bthis afternoon\b/.test(normalized)) {
-    return { expression: 'this afternoon', ...remainingWindowFor(today, '12:00', '17:59', timeZone, 'This afternoon', now) };
+    return { expression: 'this afternoon', ...remainingWindowFor(today,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.afternoon.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.afternoon.endTime, timeZone, 'This afternoon', now) };
   }
   if (/\bafter dinner\b/.test(normalized)) {
-    return { expression: 'after dinner', ...remainingWindowFor(today, '20:00', '23:59', timeZone, 'After dinner', now) };
+    return { expression: 'after dinner', ...remainingWindowFor(today,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.afterDinner.startTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.afterDinner.endTime, timeZone, 'After dinner', now) };
   }
   const beforeTen = normalized.match(/\bbefore 10\s*(?:pm)?\b/);
   if (beforeTen) {
-    return { expression: beforeTen[0], ...remainingWindowFor(today, nowTime, '22:00', timeZone, 'Before 10pm', now) };
+    return { expression: beforeTen[0], ...remainingWindowFor(today, nowTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.beforeTenPm.endTime, timeZone, 'Before 10pm', now) };
   }
   if (/\btoday\b/.test(normalized)) {
-    return { expression: 'today', ...remainingWindowFor(today, nowTime, '23:59', timeZone, 'Today', now) };
+    return { expression: 'today', ...remainingWindowFor(today, nowTime,
+      GLOBAL_MVP_TEMPORAL_QUERY_DEFAULTS.fullDay.endTime, timeZone, 'Today', now) };
   }
   return undefined;
 };

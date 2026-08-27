@@ -4,6 +4,7 @@ import {
   normalizeGoogleTextSearchResponse,
   type GoogleTextSearchPayload,
 } from './googlePlaces.ts';
+import { GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE } from '../platform/languagePolicy.ts';
 
 export type { GoogleTextSearchPayload } from './googlePlaces.ts';
 
@@ -33,7 +34,7 @@ export interface NearbyBody {
   maxResultCount: number;
   rankPreference: 'POPULARITY';
   locationRestriction: { circle: { center: { latitude: number; longitude: number }; radius: number } };
-  languageCode: 'en';
+  languageCode: typeof GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE;
 }
 
 // These groups are provider implementation details, never user-facing filters.
@@ -86,7 +87,7 @@ export const buildBroadNearbySearches = (request: NearbyRequest): NearbyBody[] =
         radius: boundedRadius(request),
       },
     },
-    languageCode: 'en',
+    languageCode: GLOBAL_MVP_PROVIDER_SEARCH_LANGUAGE,
   }));
 };
 
