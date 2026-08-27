@@ -6,13 +6,20 @@ interface ContextChipProps {
   selected: boolean;
   onPress: () => void;
   accent?: 'blue' | 'warm';
+  accessibilityLabel?: string;
 }
 
-export function ContextChip({ label, selected, onPress, accent = 'blue' }: ContextChipProps) {
+export function ContextChip({
+  label,
+  selected,
+  onPress,
+  accent = 'blue',
+  accessibilityLabel = label,
+}: ContextChipProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       hitSlop={2}
       onPress={onPress}

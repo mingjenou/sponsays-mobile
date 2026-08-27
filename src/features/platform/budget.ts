@@ -20,3 +20,14 @@ const TO_COMPATIBILITY: Readonly<Record<SemanticBudget, DiscoveryBudget>> = {
 
 export const toSemanticBudget = (budget: DiscoveryBudget): SemanticBudget => TO_SEMANTIC[budget];
 export const toDiscoveryBudget = (budget: SemanticBudget): DiscoveryBudget => TO_COMPATIBILITY[budget];
+
+const MAXIMUM_PRICE_LEVEL: Readonly<Partial<Record<SemanticBudget, number>>> = {
+  FREE: 0,
+  LOW: 1,
+  MODERATE: 2,
+  HIGH: 3,
+};
+
+/** Existing symbolic presets map through semantic meaning; no currency is inferred. */
+export const getMaximumPriceLevelForBudget = (budget: DiscoveryBudget): number | undefined =>
+  MAXIMUM_PRICE_LEVEL[toSemanticBudget(budget)];

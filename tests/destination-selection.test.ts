@@ -113,15 +113,16 @@ test('cancel edit retains Melbourne and only explicit Current location clears it
   assert.deepEqual(getLocationForDestinationApply(state, current), current);
 });
 
-test('UI renders the selected destination and applies the resolved location without another lookup', async () => {
+test('UI renders the selected destination pill and applies the resolved location without another lookup', async () => {
   const [modal, doScreen] = await Promise.all([
     readFile(resolve(directory, '../src/features/discovery/DiscoveryFilterModal.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
   ]);
-  assert.match(modal, /✓ \{destinationState\.resolvedDestination\.label\}/);
-  assert.match(modal, /destinationState\.resolvedDestination\.timeZone/);
+  assert.match(modal, /\{customPills\.destination \? \(/);
+  assert.match(modal, /label=\{customPills\.destination\}/);
   assert.match(modal, /getLocationForDestinationApply\(destinationState, draft\.location\)/);
-  assert.match(modal, /onApply\(\{ \.\.\.draft, location: appliedLocation/);
+  assert.match(modal, /onApply\(commitDiscoveryFilterDraft\(\{/);
+  assert.match(modal, /location: appliedLocation/);
   assert.doesNotMatch(modal.match(/const applyDraft = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '', /resolveDestination/);
   assert.match(doScreen, /Planning in \$\{filters\.location\.label\.split\(','\)\[0\]\}/);
 });

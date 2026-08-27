@@ -201,6 +201,23 @@ test('Around Me map style hides Google POI clutter while preserving navigation c
   assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
 });
 
+test('native live-user location is controlled only by physical device authority', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
+  assert.match(screen, /showsMyLocationButton=\{mapState\.location\?\.source === 'device'\}/);
+  assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*selectedCandidateId/);
+  assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*candidates/);
+  assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*providerHealth/);
+  assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*refresh/);
+  assert.doesNotMatch(screen, /watchPosition|userLocationMarker|customUserMarker/);
+  const markers = screen.match(/<Marker[\s\S]*?\/>/g) ?? [];
+  assert.ok(markers.length > 0);
+  assert.ok(markers.every((marker) => /candidate\.latitude[\s\S]*candidate\.longitude/.test(marker)));
+  const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.doesNotMatch(settledHandler, /set-location|animateToRegion|setCamera/);
+  assert.match(screen, /source: 'demo', label: 'Adelaide Demo'/);
+});
+
 test('place planning requires the shared wheel while events retain verified time', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /<DateTimeWheelPicker/);

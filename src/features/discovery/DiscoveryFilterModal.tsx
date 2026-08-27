@@ -14,7 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
+import { CustomFilterPill } from '@/src/components/chips/CustomFilterPill';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
+import { ValueWheelPicker } from '@/src/components/pickers/ValueWheelPicker';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
@@ -29,13 +31,33 @@ import {
 import type { DiscoveryFilters } from './types';
 import { createTimeOptions } from './when';
 import {
+  changeFilterLocation,
+  commitDiscoveryFilterDraft,
+  createDiscoveryFilterDraft,
+  CUSTOM_AVAILABILITY_OPTIONS,
+  CUSTOM_BUDGET_OPTIONS,
+  CUSTOM_PARTY_OPTIONS,
+  getCustomFilterPills,
+  removeCustomAvailability,
+  removeCustomDestination,
+  removeCustomMaximumPriceLevel,
+  removeCustomPartyCount,
+  removeCustomTime,
+  selectPresetAvailability,
+  selectPresetBudget,
+  selectPresetPartySize,
+  setCustomAvailability,
+  setCustomMaximumPriceLevel,
+  setCustomPartyCount,
+} from './customFilters';
+import {
   createZonedDateOptions,
   ensureZonedSelectionIsFuture,
-  getDeviceTimeZone,
   getNearestFutureSelection,
   isZonedSelectionBeforeNextSlot,
-  resolveZonedDateTime,
 } from './zonedWhen';
+
+type ExpandedCustomEditor = 'when' | 'where' | 'availability' | 'budget' | 'party';
 
 interface DiscoveryFilterModalProps {
   filters: DiscoveryFilters;
@@ -52,7 +74,7 @@ export function DiscoveryFilterModal({
 }: DiscoveryFilterModalProps) {
   const [draft, setDraft] = useState(filters);
   const [optionAnchor, setOptionAnchor] = useState(() => new Date());
-  const [destinationEditorOpen, setDestinationEditorOpen] = useState(false);
+  const [expandedEditor, setExpandedEditor] = useState<ExpandedCustomEditor>();
   const [destinationState, dispatchDestination] = useReducer(
     destinationUiReducer,
     filters.location,
@@ -60,6 +82,7 @@ export function DiscoveryFilterModal({
   );
   const [filterMessage, setFilterMessage] = useState<string>();
   const destinationResolutionId = useRef(0);
+  const destinationEditorOpen = expandedEditor === 'where';
   const dateOptions = useMemo(
     () => createZonedDateOptions(draft.location.timeZone, optionAnchor),
     [draft.location.timeZone, optionAnchor],
@@ -70,10 +93,16 @@ export function DiscoveryFilterModal({
     if (visible) {
       const now = new Date();
       const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
-      setDraft({ ...filters, availability: normalizeDiscoveryAvailability(filters.availability), requestedLocalDate: selection.dateKey, requestedLocalTime: selection.timeKey, requestedDateTime: selection.requestedDateTime });
+      setDraft({
+        ...createDiscoveryFilterDraft(filters),
+        availability: normalizeDiscoveryAvailability(filters.availability),
+        requestedLocalDate: selection.dateKey,
+        requestedLocalTime: selection.timeKey,
+        requestedDateTime: selection.requestedDateTime,
+      });
       setOptionAnchor(now);
       destinationResolutionId.current += 1;
-      setDestinationEditorOpen(false);
+      setExpandedEditor(undefined);
       dispatchDestination({ type: 'RESET', location: filters.location });
       setFilterMessage(undefined);
     }
@@ -102,6 +131,8 @@ export function DiscoveryFilterModal({
 
   const selectedDateKey = draft.requestedLocalDate;
   const selectedTimeKey = draft.requestedLocalTime;
+  const customPills = getCustomFilterPills(draft);
+  const selectedDateLabel = dateOptions.find(({ dateKey }) => dateKey === selectedDateKey)?.accessibilityLabel;
   const earliestDateKey = getNearestFutureSelection(draft.location.timeZone, optionAnchor).dateKey;
   const disabledDateKeys = useMemo(
     () => new Set(
@@ -133,21 +164,14 @@ export function DiscoveryFilterModal({
     try {
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, timeKey, draft.location.timeZone);
       setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setExpandedEditor(undefined);
       setFilterMessage(undefined);
     } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose another time.'); }
   };
 
   const setLocation = (location: DiscoveryFilters['location']): boolean => {
     try {
-      const next = draft.timeMode === 'NOW'
-        ? getNearestFutureSelection(location.timeZone)
-        : (() => {
-            const requestedDateTime = resolveZonedDateTime(draft.requestedLocalDate, draft.requestedLocalTime, location.timeZone);
-            return Date.parse(requestedDateTime) < Date.now()
-              ? getNearestFutureSelection(location.timeZone)
-              : { dateKey: draft.requestedLocalDate, timeKey: draft.requestedLocalTime, requestedDateTime };
-          })();
-      setDraft((current) => ({ ...current, location, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
+      setDraft(changeFilterLocation(draft, location));
       setFilterMessage(undefined);
       return true;
     } catch (error) {
@@ -184,7 +208,7 @@ export function DiscoveryFilterModal({
       return;
     }
     dispatchDestination({ type: 'RESOLVE_SUCCEEDED', destination: result.value });
-    setDestinationEditorOpen(false);
+    setExpandedEditor(undefined);
     if (__DEV__) console.info(`[destination] draft updated label=${result.value.label} timezone=${result.value.timeZone} mode=destination`);
   };
 
@@ -196,15 +220,37 @@ export function DiscoveryFilterModal({
   const cancelDestinationChange = () => {
     destinationResolutionId.current += 1;
     dispatchDestination({ type: 'CANCEL_CHANGE' });
-    setDestinationEditorOpen(false);
+    setExpandedEditor(undefined);
   };
 
   const chooseCurrentLocation = () => {
     destinationResolutionId.current += 1;
-    const current = { mode: 'current', label: 'Current location', timeZone: getDeviceTimeZone() } as const;
-    if (!setLocation(current)) return;
-    dispatchDestination({ type: 'CURRENT_SELECTED' });
-    setDestinationEditorOpen(false);
+    try {
+      setDraft(removeCustomDestination(draft));
+      dispatchDestination({ type: 'CURRENT_SELECTED' });
+      setExpandedEditor(undefined);
+      setFilterMessage(undefined);
+    } catch (error) {
+      setFilterMessage(error instanceof Error ? error.message : 'Return to current location and try again.');
+    }
+  };
+
+  const toggleCustomEditor = (editor: ExpandedCustomEditor) => {
+    const nextEditor = expandedEditor === editor ? undefined : editor;
+    if (expandedEditor === 'where' && nextEditor !== 'where') {
+      destinationResolutionId.current += 1;
+      dispatchDestination({ type: 'CANCEL_CHANGE' });
+    }
+    if (nextEditor === 'availability' && draft.customAvailabilityMinutes === undefined) {
+      setDraft((current) => setCustomAvailability(current, 45));
+    }
+    if (nextEditor === 'budget' && draft.customMaximumPriceLevel === undefined) {
+      setDraft((current) => setCustomMaximumPriceLevel(current, 2));
+    }
+    if (nextEditor === 'party' && draft.customPartyCount === undefined) {
+      setDraft((current) => setCustomPartyCount(current, 6));
+    }
+    setExpandedEditor(nextEditor);
   };
 
   const applyDraft = () => {
@@ -217,7 +263,13 @@ export function DiscoveryFilterModal({
       const appliedLocation = getLocationForDestinationApply(destinationState, draft.location);
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, appliedLocation.timeZone);
       if (__DEV__) console.info(`[destination] applied label=${appliedLocation.label} timezone=${appliedLocation.timeZone} mode=${appliedLocation.mode}`);
-      onApply({ ...draft, location: appliedLocation, requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime });
+      onApply(commitDiscoveryFilterDraft({
+        ...draft,
+        location: appliedLocation,
+        requestedLocalDate: next.dateKey,
+        requestedLocalTime: next.timeKey,
+        requestedDateTime: next.requestedDateTime,
+      }));
     } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose a valid date and time.'); }
   };
 
@@ -247,57 +299,71 @@ export function DiscoveryFilterModal({
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <FilterGroup label="WHEN">
-            <ContextChip
-              label="Now"
-              selected={draft.timeMode === 'NOW'}
-              onPress={() => {
-                const next = getNearestFutureSelection(draft.location.timeZone);
-                setDraft((current) => ({
-                  ...current,
-                  timeMode: 'NOW',
-                  requestedLocalDate: next.dateKey,
-                  requestedLocalTime: next.timeKey,
-                  requestedDateTime: next.requestedDateTime,
-                }));
-              }}
-            />
-            <DateTimeWheelPicker
-              dateOptions={dateOptions}
-              disabledDateKeys={disabledDateKeys}
-              disabledTimeKeys={disabledTimeKeys}
-              onDateChange={selectDate}
-              onTimeChange={selectTime}
-              selectedDateKey={selectedDateKey}
-              selectedTimeKey={selectedTimeKey}
-              timeOptions={timeOptions}
-            />
+            <View style={styles.presetRow}>
+              <ContextChip
+                label="Now"
+                selected={draft.timeMode === 'NOW'}
+                onPress={() => {
+                  setDraft((current) => removeCustomTime(current));
+                  if (expandedEditor === 'when') setExpandedEditor(undefined);
+                }}
+              />
+              <ContextChip
+                accessibilityLabel="Choose a custom date and time"
+                label="Choose date/time"
+                selected={draft.timeMode === 'FUTURE'}
+                onPress={() => toggleCustomEditor('when')}
+              />
+            </View>
+            {draft.timeMode === 'FUTURE' && selectedDateLabel ? (
+              <Text style={styles.customDateText}>{selectedDateLabel}</Text>
+            ) : null}
+            {customPills.time ? (
+              <CustomFilterPill
+                label={customPills.time}
+                onRemove={() => {
+                  setDraft((current) => removeCustomTime(current));
+                  if (expandedEditor === 'when') setExpandedEditor(undefined);
+                }}
+                removeAccessibilityLabel={`Remove custom time ${customPills.time}`}
+              />
+            ) : null}
+            {expandedEditor === 'when' ? (
+              <DateTimeWheelPicker
+                dateOptions={dateOptions}
+                disabledDateKeys={disabledDateKeys}
+                disabledTimeKeys={disabledTimeKeys}
+                onDateChange={selectDate}
+                onTimeChange={selectTime}
+                selectedDateKey={selectedDateKey}
+                selectedTimeKey={selectedTimeKey}
+                timeOptions={timeOptions}
+              />
+            ) : null}
           </FilterGroup>
 
           <FilterGroup label="WHERE">
-            <Pressable accessibilityRole="button" onPress={chooseCurrentLocation} style={[styles.whereOption, draft.location.mode === 'current' && !destinationState.resolvedDestination && styles.whereOptionSelected]}>
-              <Ionicons name="navigate-outline" size={18} color={colors.blueDark} />
-              <Text style={styles.whereText}>Current location</Text>
-              {draft.location.mode === 'current' && !destinationState.resolvedDestination ? <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} /> : null}
-            </Pressable>
-            {destinationState.resolvedDestination ? (
-              <Pressable accessibilityRole="button" onPress={() => setDestinationEditorOpen(true)} style={[styles.whereOption, styles.whereOptionSelected]}>
-                <Ionicons name="airplane-outline" size={18} color={colors.blueDark} />
-                <View style={styles.whereCopy}>
-                  <Text style={styles.selectedLabel}>✓ {destinationState.resolvedDestination.label}</Text>
-                  <Text style={styles.whereMeta}>{destinationState.resolvedDestination.timeZone}</Text>
-                </View>
-                <Ionicons name="checkmark-circle" size={19} color={colors.blueDark} />
-              </Pressable>
+            <View style={styles.presetRow}>
+              <ContextChip
+                accessibilityLabel="Use current location"
+                label="Current location"
+                selected={draft.location.mode === 'current'}
+                onPress={chooseCurrentLocation}
+              />
+              <ContextChip
+                accessibilityLabel="Choose a custom destination"
+                label="Custom"
+                selected={draft.location.mode === 'destination'}
+                onPress={() => toggleCustomEditor('where')}
+              />
+            </View>
+            {customPills.destination ? (
+              <CustomFilterPill
+                label={customPills.destination}
+                onRemove={chooseCurrentLocation}
+                removeAccessibilityLabel={`Remove destination ${customPills.destination}`}
+              />
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => destinationEditorOpen ? cancelDestinationChange() : setDestinationEditorOpen(true)}
-              style={styles.destinationToggle}
-            >
-              <Text style={styles.destinationToggleText}>
-                {destinationEditorOpen ? 'Cancel change' : destinationState.resolvedDestination ? 'Change destination' : 'Choose another city'}
-              </Text>
-            </Pressable>
             {destinationEditorOpen ? (
               <View style={styles.destinationSearch}>
                 <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={changeDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationState.inputText} />
@@ -311,6 +377,7 @@ export function DiscoveryFilterModal({
                   </Pressable>
                 ))}
                 {destinationState.suggestions.length ? <Text style={styles.attribution}>Suggestions · Google Maps</Text> : null}
+                <TextButton label="Done" onPress={cancelDestinationChange} />
               </View>
             ) : null}
             {destinationState.message ? <Text accessibilityLiveRegion="polite" style={styles.destinationMessage}>{destinationState.message}</Text> : null}
@@ -318,32 +385,134 @@ export function DiscoveryFilterModal({
           </FilterGroup>
 
           <FilterGroup label="AVAILABLE FOR">
-            {AVAILABILITY_OPTIONS.map((option) => (
-              <ContextChip key={option.value} label={option.label} selected={draft.availability === option.value} onPress={() => setDraft((current) => ({ ...current, availability: option.value }))} />
-            ))}
+            <View style={styles.presetRow}>
+              {AVAILABILITY_OPTIONS.map((option) => (
+                <ContextChip
+                  key={option.value}
+                  label={option.label}
+                  selected={draft.customAvailabilityMinutes === undefined && draft.availability === option.value}
+                  onPress={() => {
+                    setDraft((current) => selectPresetAvailability(current, option.value));
+                    if (expandedEditor === 'availability') setExpandedEditor(undefined);
+                  }}
+                />
+              ))}
+              <ContextChip
+                accessibilityLabel="Choose a custom available duration"
+                label="Custom"
+                selected={draft.customAvailabilityMinutes !== undefined}
+                onPress={() => toggleCustomEditor('availability')}
+              />
+            </View>
+            {customPills.availability ? (
+              <CustomFilterPill
+                label={customPills.availability}
+                onRemove={() => {
+                  setDraft((current) => removeCustomAvailability(current));
+                  if (expandedEditor === 'availability') setExpandedEditor(undefined);
+                }}
+                removeAccessibilityLabel={`Remove custom duration ${draft.customAvailabilityMinutes} minutes`}
+              />
+            ) : null}
+            {expandedEditor === 'availability' ? (
+              <View style={styles.customEditor}>
+                <ValueWheelPicker
+                  accessibilityLabel="Custom available duration"
+                  onChange={(value) => setDraft((current) => setCustomAvailability(current, value))}
+                  options={CUSTOM_AVAILABILITY_OPTIONS}
+                  selectedValue={draft.customAvailabilityMinutes ?? 45}
+                />
+                <TextButton label="Done" onPress={() => setExpandedEditor(undefined)} />
+              </View>
+            ) : null}
           </FilterGroup>
 
           <FilterGroup label="BUDGET">
-            {BUDGET_OPTIONS.map((option) => (
+            <View style={styles.presetRow}>
+              {BUDGET_OPTIONS.map((option) => (
+                <ContextChip
+                  key={option.value}
+                  accent="warm"
+                  label={option.label}
+                  selected={draft.customMaximumPriceLevel === undefined && draft.budget === option.value}
+                  onPress={() => {
+                    setDraft((current) => selectPresetBudget(current, option.value));
+                    if (expandedEditor === 'budget') setExpandedEditor(undefined);
+                  }}
+                />
+              ))}
               <ContextChip
-                key={option.value}
+                accessibilityLabel="Choose a custom relative budget"
                 accent="warm"
-                label={option.label}
-                selected={draft.budget === option.value}
-                onPress={() => setDraft((current) => ({ ...current, budget: option.value }))}
+                label="Custom"
+                selected={draft.customMaximumPriceLevel !== undefined}
+                onPress={() => toggleCustomEditor('budget')}
               />
-            ))}
+            </View>
+            {customPills.budget ? (
+              <CustomFilterPill
+                label={customPills.budget}
+                onRemove={() => {
+                  setDraft((current) => removeCustomMaximumPriceLevel(current));
+                  if (expandedEditor === 'budget') setExpandedEditor(undefined);
+                }}
+                removeAccessibilityLabel={`Remove custom budget ${customPills.budget}`}
+              />
+            ) : null}
+            {expandedEditor === 'budget' ? (
+              <View style={styles.customEditor}>
+                <ValueWheelPicker
+                  accessibilityLabel="Custom relative budget"
+                  onChange={(value) => setDraft((current) => setCustomMaximumPriceLevel(current, value))}
+                  options={CUSTOM_BUDGET_OPTIONS}
+                  selectedValue={draft.customMaximumPriceLevel ?? 2}
+                />
+                <TextButton label="Done" onPress={() => setExpandedEditor(undefined)} />
+              </View>
+            ) : null}
           </FilterGroup>
 
           <FilterGroup label="WHO">
-            {PARTY_SIZE_OPTIONS.map((option) => (
+            <View style={styles.presetRow}>
+              {PARTY_SIZE_OPTIONS.map((option) => (
+                <ContextChip
+                  key={option.value}
+                  label={option.label}
+                  selected={draft.customPartyCount === undefined && draft.partySize === option.value}
+                  onPress={() => {
+                    setDraft((current) => selectPresetPartySize(current, option.value));
+                    if (expandedEditor === 'party') setExpandedEditor(undefined);
+                  }}
+                />
+              ))}
               <ContextChip
-                key={option.value}
-                label={option.label}
-                selected={draft.partySize === option.value}
-                onPress={() => setDraft((current) => ({ ...current, partySize: option.value }))}
+                accessibilityLabel="Choose a custom number of people"
+                label="Custom"
+                selected={draft.customPartyCount !== undefined}
+                onPress={() => toggleCustomEditor('party')}
               />
-            ))}
+            </View>
+            {customPills.party ? (
+              <CustomFilterPill
+                label={customPills.party}
+                onRemove={() => {
+                  setDraft((current) => removeCustomPartyCount(current));
+                  if (expandedEditor === 'party') setExpandedEditor(undefined);
+                }}
+                removeAccessibilityLabel={`Remove custom party size ${customPills.party}`}
+              />
+            ) : null}
+            {expandedEditor === 'party' ? (
+              <View style={styles.customEditor}>
+                <ValueWheelPicker
+                  accessibilityLabel="Custom number of people"
+                  onChange={(value) => setDraft((current) => setCustomPartyCount(current, value))}
+                  options={CUSTOM_PARTY_OPTIONS}
+                  selectedValue={draft.customPartyCount ?? 6}
+                />
+                <TextButton label="Done" onPress={() => setExpandedEditor(undefined)} />
+              </View>
+            ) : null}
           </FilterGroup>
         </ScrollView>
 
@@ -399,7 +568,10 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, padding: spacing.xl },
   group: { gap: spacing.sm },
   groupLabel: { ...typography.eyebrow, color: colors.charcoalMuted },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  options: { gap: spacing.xs },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  customDateText: { ...typography.bodySmall, color: colors.charcoalSoft },
+  customEditor: { width: '100%', gap: spacing.xxs },
   whereOption: { width: '100%', minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
   whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   whereCopy: { flex: 1 },

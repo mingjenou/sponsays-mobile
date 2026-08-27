@@ -8,6 +8,13 @@ import type {
   DiscoveryIntent,
   DiscoverySessionFields,
 } from './types';
+import {
+  formatCustomDuration,
+  formatPartyCount,
+  getCustomBudgetLabel,
+  getEffectiveMaximumPriceLevel,
+  mapExactPartyCount,
+} from './customFilters';
 
 const normalizeQuery = (query: string): string =>
   query.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -25,24 +32,19 @@ export const mapDiscoveryFiltersToConstraints = (
   filters: DiscoveryFilters,
 ): DiscoveryConstraints => {
   const availability = normalizeDiscoveryAvailability(filters.availability);
-  const maximumPriceLevel =
-    filters.budget === 'free'
-      ? 0
-      : filters.budget === '$'
-        ? 1
-        : filters.budget === '$$'
-          ? 2
-          : filters.budget === '$$$'
-            ? 3
-            : undefined;
+  const presetAvailabilityMinutes = AVAILABILITY_OPTIONS.find(
+    (option) => option.value === availability,
+  )?.minutes;
+  const availableMinutes = filters.customAvailabilityMinutes ?? presetAvailabilityMinutes;
+  const maximumPriceLevel = getEffectiveMaximumPriceLevel(filters);
 
   return {
     requestedDateTime: filters.requestedDateTime,
-    ...(AVAILABILITY_OPTIONS.find((option) => option.value === availability)?.minutes
-      ? { availableMinutes: AVAILABILITY_OPTIONS.find((option) => option.value === availability)!.minutes }
-      : {}),
+    ...(availableMinutes === undefined ? {} : { availableMinutes }),
     ...(maximumPriceLevel === undefined ? {} : { maximumPriceLevel }),
-    partySize: filters.partySize,
+    partySize: filters.customPartyCount === undefined
+      ? filters.partySize
+      : mapExactPartyCount(filters.customPartyCount),
   };
 };
 
@@ -54,9 +56,15 @@ export const formatDiscoveryFilterSummary = (
     ? 'Now'
     : formatZonedRequestedDateTime(filters.requestedDateTime, filters.location.timeZone, now);
   const where = filters.location.mode === 'current' ? 'Nearby' : filters.location.label.split(',')[0];
-  const availability = AVAILABILITY_OPTIONS.find((option) => option.value === normalizeDiscoveryAvailability(filters.availability))?.label;
-  const budget = BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label;
-  const party = PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label;
+  const availability = filters.customAvailabilityMinutes === undefined
+    ? AVAILABILITY_OPTIONS.find((option) => option.value === normalizeDiscoveryAvailability(filters.availability))?.label
+    : formatCustomDuration(filters.customAvailabilityMinutes);
+  const budget = filters.customMaximumPriceLevel === undefined
+    ? BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label
+    : getCustomBudgetLabel(filters.customMaximumPriceLevel);
+  const party = filters.customPartyCount === undefined
+    ? PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label
+    : formatPartyCount(filters.customPartyCount);
   return [when, where, availability, budget, party].filter(Boolean).join(' · ');
 };
 

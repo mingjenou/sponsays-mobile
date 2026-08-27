@@ -46,6 +46,9 @@ export interface DiscoveryFilters {
   availability: DiscoveryAvailability;
   budget: DiscoveryBudget;
   partySize: DiscoveryPartySize;
+  customAvailabilityMinutes?: number;
+  customMaximumPriceLevel?: number;
+  customPartyCount?: number;
 }
 
 export interface DiscoveryIntent {
