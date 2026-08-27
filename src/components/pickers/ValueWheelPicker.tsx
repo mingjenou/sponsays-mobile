@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { colors, radius, spacing, typography } from '@/src/theme';
+import { shouldNotifyValueWheelChange } from './valueWheelSelection';
 
 export const VALUE_WHEEL_ROW_HEIGHT = 44;
 const VISIBLE_ROWS = 3;
@@ -34,6 +35,7 @@ export function ValueWheelPicker({
   selectedValue,
 }: ValueWheelPickerProps) {
   const scrollRef = useRef<ScrollView>(null);
+  const lastNotifiedValue = useRef(selectedValue);
   const selectedIndex = Math.max(0, options.findIndex(({ value }) => value === selectedValue));
   const selected = options[selectedIndex] ?? options[0];
 
@@ -44,12 +46,17 @@ export function ValueWheelPicker({
     const boundedIndex = Math.max(0, Math.min(options.length - 1, index));
     const option = options[boundedIndex];
     if (!option) return;
+    if (!shouldNotifyValueWheelChange(lastNotifiedValue.current, option.value)) return;
+    lastNotifiedValue.current = option.value;
     onChange(option.value);
     scrollToIndex(boundedIndex, true);
   };
   const move = (direction: -1 | 1) => selectIndex(selectedIndex + direction);
 
-  useEffect(() => { scrollToIndex(selectedIndex, false); }, [selectedIndex]);
+  useEffect(() => {
+    lastNotifiedValue.current = selectedValue;
+    scrollToIndex(selectedIndex, false);
+  }, [selectedIndex, selectedValue]);
 
   const settleSelection = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     selectIndex(Math.round(event.nativeEvent.contentOffset.y / VALUE_WHEEL_ROW_HEIGHT));

@@ -348,7 +348,7 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.match(doScreen, /label="SponSays"/);
   assert.doesNotMatch(aroundMe, /label="SponSays"/);
   assert.doesNotMatch(`${doScreen}\n${aroundMe}`, /SPONSAYS? ME(?: ✦)?/i);
-  assert.match(modal, /if \(visible\) \{[\s\S]*createDiscoveryFilterDraft\(filters\)/);
+  assert.match(modal, /if \(!visible\) \{[\s\S]*return;[\s\S]*createDiscoveryFilterDraft\(filters\)/);
   assert.match(modal, /const applyDraft = \(\) => \{[\s\S]*onApply\(commitDiscoveryFilterDraft\(/);
   assert.match(modal, /label="APPLY"[\s\S]*onPress=\{applyDraft\}/);
   assert.match(modal, /label="Cancel" onPress=\{onClose\}/);

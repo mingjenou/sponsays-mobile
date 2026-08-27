@@ -82,6 +82,7 @@ export function DiscoveryFilterModal({
   );
   const [filterMessage, setFilterMessage] = useState<string>();
   const destinationResolutionId = useRef(0);
+  const applyInFlight = useRef(false);
   const destinationEditorOpen = expandedEditor === 'where';
   const dateOptions = useMemo(
     () => createZonedDateOptions(draft.location.timeZone, optionAnchor),
@@ -90,26 +91,33 @@ export function DiscoveryFilterModal({
   const timeOptions = useMemo(() => createTimeOptions(), []);
 
   useEffect(() => {
-    if (visible) {
-      const now = new Date();
-      const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
-      setDraft({
-        ...createDiscoveryFilterDraft(filters),
-        availability: normalizeDiscoveryAvailability(filters.availability),
-        requestedLocalDate: selection.dateKey,
-        requestedLocalTime: selection.timeKey,
-        requestedDateTime: selection.requestedDateTime,
-      });
-      setOptionAnchor(now);
-      destinationResolutionId.current += 1;
+    destinationResolutionId.current += 1;
+    if (!visible) {
       setExpandedEditor(undefined);
-      dispatchDestination({ type: 'RESET', location: filters.location });
-      setFilterMessage(undefined);
+      return;
     }
+    const now = new Date();
+    const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
+    applyInFlight.current = false;
+    setDraft({
+      ...createDiscoveryFilterDraft(filters),
+      availability: normalizeDiscoveryAvailability(filters.availability),
+      requestedLocalDate: selection.dateKey,
+      requestedLocalTime: selection.timeKey,
+      requestedDateTime: selection.requestedDateTime,
+    });
+    setOptionAnchor(now);
+    setExpandedEditor(undefined);
+    dispatchDestination({ type: 'RESET', location: filters.location });
+    setFilterMessage(undefined);
   }, [filters, visible]);
 
+  useEffect(() => () => {
+    destinationResolutionId.current += 1;
+  }, []);
+
   useEffect(() => {
-    if (!destinationEditorOpen || destinationState.inputText.trim().length < 2) return;
+    if (!visible || !destinationEditorOpen || destinationState.inputText.trim().length < 2) return;
     let active = true;
     const timer = setTimeout(() => {
       dispatchDestination({ type: 'SEARCH_STARTED' });
@@ -127,7 +135,7 @@ export function DiscoveryFilterModal({
       });
     }, 300);
     return () => { active = false; clearTimeout(timer); };
-  }, [destinationEditorOpen, destinationState.inputText]);
+  }, [destinationEditorOpen, destinationState.inputText, visible]);
 
   const selectedDateKey = draft.requestedLocalDate;
   const selectedTimeKey = draft.requestedLocalTime;
@@ -254,6 +262,7 @@ export function DiscoveryFilterModal({
   };
 
   const applyDraft = () => {
+    if (applyInFlight.current) return;
     const destinationError = getDestinationApplyError(destinationState, draft.location);
     if (destinationError) {
       setFilterMessage(destinationError);
@@ -263,6 +272,7 @@ export function DiscoveryFilterModal({
       const appliedLocation = getLocationForDestinationApply(destinationState, draft.location);
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, draft.requestedLocalTime, appliedLocation.timeZone);
       if (__DEV__) console.info(`[destination] applied label=${appliedLocation.label} timezone=${appliedLocation.timeZone} mode=${appliedLocation.mode}`);
+      applyInFlight.current = true;
       onApply(commitDiscoveryFilterDraft({
         ...draft,
         location: appliedLocation,
@@ -270,7 +280,10 @@ export function DiscoveryFilterModal({
         requestedLocalTime: next.timeKey,
         requestedDateTime: next.requestedDateTime,
       }));
-    } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose a valid date and time.'); }
+    } catch (error) {
+      applyInFlight.current = false;
+      setFilterMessage(error instanceof Error ? error.message : 'Choose a valid date and time.');
+    }
   };
 
   return (

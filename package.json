@@ -9,6 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
+    "context:report": "node scripts/context-report.mjs",
+    "task:preflight": "node scripts/verify-task-baseline.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },

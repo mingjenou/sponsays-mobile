@@ -2,6 +2,20 @@
 
 Read this file before changing the repository.
 
+## Engineering source of truth
+
+Read, in order, before every engineering task:
+
+1. `AGENTS.md`
+2. `docs/build-state.md`
+3. `docs/task-ledger.md`
+4. `docs/chat-handoff.md`
+5. task-specific repository documentation.
+
+Before any write task, run `git fetch origin`, confirm the expected branch and SHA, confirm its upstream SHA, and require a clean working tree. Use `npm run context:report` and the task's exact `npm run task:preflight -- --branch <branch> --sha <sha>` command. On any newer, older, wrong-branch, upstream, remote or dirty-tree mismatch: **STOP**. Never silently reset, restore, merge, rebase or continue.
+
+Only one active Codex write task may target a branch at a time. Research and review may run concurrently, but repository writes may not. `codex/real-location-discovery` is a temporary legacy integration branch and is ready to be frozen after its engineering-state stabilisation is reviewed; unrelated feature work must move to a scoped branch and Pull Request.
+
 ## Product
 
 SponSays reduces decision fatigue. The user provides a little context and receives **one** primary recommendation. The core question is “SponSays, what should I do?” and the core action is **SponSays**.
@@ -10,7 +24,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-Milestones 0 and 1 are implemented and physically verified in Expo Go. Task 3C persists private signed-in activity, Task 4A adds intent plus compact When/Budget/Who filters, and Task 4B adds direct entry plus authenticated real Adelaide discovery. SponSays uses one internal recommendation behaviour; behaviour levels are not user settings. The credential-free Adelaide demo remains fully operational.
+The global discovery, verification, decision, persistence and low-friction filter foundations are implemented on the legacy integration branch. Verified current state, release gates and the next engineering transition live in `docs/build-state.md`; historical chat memory is not authoritative. The credential-free Adelaide demo remains intentional, while live production architecture remains global.
 
 ## Stack and architecture
 
