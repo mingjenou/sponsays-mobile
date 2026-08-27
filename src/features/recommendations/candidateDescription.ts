@@ -1,12 +1,16 @@
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { isSafeReadMoreUrl } from '@/src/utils/safeSourceUrl';
-import { isTwentyFourHourPlace } from '@/src/features/discovery/placeAvailability';
+import {
+  getPlaceOpeningStatusAt,
+  isTwentyFourHourPlace,
+} from '@/src/features/discovery/placeAvailability';
 import type { CandidatePresentationContext } from './candidatePresentation';
 import { getVerifiedCandidateTypes } from './candidateAction';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
-export const MAX_CARD_DESCRIPTION_LENGTH = 220;
+export const MAX_CARD_DESCRIPTION_LENGTH = 320;
+const MAX_PROVIDER_PROSE_LENGTH = 180;
 
 const sentence = (value: string): string => /[.!?]$/.test(value) ? value : `${value}.`;
 
@@ -52,6 +56,147 @@ const humanize = (value: string): string => value
   .replaceAll('_', ' ')
   .replace(/\b\w/g, (character) => character.toUpperCase());
 
+const hasAny = (types: ReadonlySet<string>, values: readonly string[]): boolean =>
+  values.some((value) => types.has(value));
+
+const placeExperienceSentence = (
+  candidate: Exclude<DiscoveryCandidate, { kind: 'EVENT' }>,
+  types: ReadonlySet<string>,
+): string => {
+  if (hasAny(types, ['museum', 'art_museum', 'history_museum'])) {
+    return 'Spend some time exploring this museum and its collection.';
+  }
+  if (hasAny(types, ['art_gallery', 'gallery'])) {
+    return 'Browse this gallery and spend some time with the art on display.';
+  }
+  if (hasAny(types, ['cultural_center', 'culture'])) {
+    return 'Visit this cultural venue and explore its current programme.';
+  }
+  if (hasAny(types, ['bowling', 'bowling_alley'])) {
+    return 'Head in for a game of bowling and make this an active outing.';
+  }
+  if (hasAny(types, ['video_arcade', 'arcade'])) {
+    return 'Drop into this arcade and choose from the games available.';
+  }
+  if (hasAny(types, ['karaoke', 'karaoke_bar'])) {
+    return 'Choose a song and spend some time at this karaoke venue.';
+  }
+  if (candidate.liveMusic === true || hasAny(types, ['live_music', 'live_music_venue', 'concert_hall'])) {
+    return 'Visit this live music venue and check its current programme before you go.';
+  }
+  if (hasAny(types, ['comedy', 'comedy_club', 'stand_up_comedy'])) {
+    return 'Check the programme at this comedy venue and choose a listed performance.';
+  }
+  if (hasAny(types, ['performing_arts_theater', 'theatre', 'theater', 'opera_house'])) {
+    return 'Check the programme at this theatre and choose a performance that fits your plans.';
+  }
+  if (types.has('casino')) {
+    return 'Visit this casino for its on-site gaming and entertainment.';
+  }
+  if (hasAny(types, ['botanical_garden', 'botanic_garden'])) {
+    return 'Walk through this botanical garden and spend time outdoors among its planted spaces.';
+  }
+  if (hasAny(types, ['park', 'city_park', 'national_park', 'state_park'])) {
+    return 'Head outdoors for a walk or some time in this park.';
+  }
+  if (hasAny(types, ['hiking_area', 'outdoors', 'walk', 'walking', 'trail'])) {
+    return 'Head outdoors and spend some time walking through this area.';
+  }
+  if (types.has('aquarium')) {
+    return 'Visit this aquarium and spend time exploring its aquatic exhibits.';
+  }
+  if (types.has('zoo')) {
+    return 'Visit this zoo and spend time exploring its animal exhibits.';
+  }
+  if (types.has('vineyard')) {
+    return 'Visit this vineyard and check its current visitor options before you go.';
+  }
+  if (hasAny(types, ['tourist_attraction', 'cultural_landmark', 'historical_landmark', 'observation_deck'])) {
+    return 'Explore this attraction and spend some time at the site.';
+  }
+  if (hasAny(types, ['bar', 'pub', 'night_club', 'cocktail_bar', 'bar_and_grill', 'beer_garden', 'brewpub'])) {
+    return 'Stop at this nightlife venue for a drink and a change of scene.';
+  }
+  if (hasAny(types, ['cafe', 'coffee_shop', 'coffee'])) {
+    return 'Stop at this café for coffee or a casual break.';
+  }
+  if (types.has('bakery')) {
+    return 'Stop at this bakery for something baked and make it a quick food detour.';
+  }
+  if (hasAny(types, ['dessert_shop', 'ice_cream_shop', 'candy_store'])) {
+    return 'Stop here for dessert and make it a quick spontaneous food detour.';
+  }
+  if (types.has('escape_room')) {
+    return 'Take on an escape room and see whether your group can solve it before time runs out.';
+  }
+  if (types.has('movie_theater')) {
+    return 'Choose a screening at this cinema and check current session details before you commit.';
+  }
+  if (hasAny(types, ['amusement_center', 'amusement_park', 'adventure_sports_center', 'indoor_playground'])) {
+    return 'Choose an activity at this entertainment venue and make this an active outing.';
+  }
+  const cuisine = ['japanese', 'italian', 'thai', 'indian', 'mexican'].find((value) =>
+    types.has(`${value}_restaurant`));
+  if (cuisine) {
+    const label = cuisine.charAt(0).toUpperCase() + cuisine.slice(1);
+    return `Make this restaurant your next meal stop, with ${label} food as its verified focus.`;
+  }
+  if ([...types].some((type) => type === 'restaurant' || type.endsWith('_restaurant')) ||
+    types.has('meal_takeaway')) {
+    return 'Make this restaurant your next meal stop and check its current menu before you go.';
+  }
+  const kind = humanize(candidate.category?.trim() || (candidate.kind === 'ACTIVITY' ? 'activity' : 'place'));
+  return `Spend some time at this ${kind.toLowerCase()} near the selected location.`;
+};
+
+const formatDistance = (distanceKm: number): string =>
+  Number.isInteger(distanceKm) ? String(distanceKm) : distanceKm.toFixed(1).replace(/\.0$/, '');
+
+const placeLocationSentence = (
+  candidate: Exclude<DiscoveryCandidate, { kind: 'EVENT' }>,
+): string | undefined => {
+  const address = cleanProse(candidate.address ?? '');
+  const distance = candidate.distanceKm === undefined || !Number.isFinite(candidate.distanceKm) || candidate.distanceKm < 0
+    ? undefined
+    : formatDistance(candidate.distanceKm);
+  if (address && distance) return `It is at ${address}, approximately ${distance} km from your search area.`;
+  if (address) return `It is at ${address}.`;
+  if (distance) return `It is approximately ${distance} km from your search area.`;
+  return undefined;
+};
+
+const placeAvailabilitySentence = (
+  candidate: Exclude<DiscoveryCandidate, { kind: 'EVENT' }>,
+  presentation?: CandidatePresentationContext,
+): string | undefined => {
+  if (!presentation) return undefined;
+  if (isTwentyFourHourPlace(candidate, presentation.requestedDateTime, presentation.timeZone)) {
+    return 'Open around the clock for the selected time, it remains available when many places are closed.';
+  }
+  if (presentation.timeMode === 'NOW' && candidate.isOpen === true) {
+    return 'It is confirmed open for the selected time.';
+  }
+  if (presentation.timeMode === 'FUTURE' && getPlaceOpeningStatusAt(
+    candidate,
+    presentation.requestedDateTime,
+    presentation.timeZone,
+  ) === 'OPEN') {
+    return 'Its verified opening hours cover the selected future time.';
+  }
+  return undefined;
+};
+
+const placeRatingSentence = (
+  candidate: Exclude<DiscoveryCandidate, { kind: 'EVENT' }>,
+): string | undefined => {
+  const reviews = candidate.userRatingCount ?? candidate.reviewCount;
+  if (candidate.provider !== 'google_places' || candidate.rating === undefined ||
+    !Number.isFinite(candidate.rating) || reviews === undefined || !Number.isFinite(reviews) || reviews < 1) {
+    return undefined;
+  }
+  return `Google Maps lists a ${candidate.rating.toFixed(1)} rating from ${reviews.toLocaleString('en-AU')} reviews.`;
+};
+
 const formatVerifiedEventTime = (candidate: Extract<DiscoveryCandidate, { kind: 'EVENT' }>): string | undefined => {
   if (!candidate.timeZone || !Number.isFinite(Date.parse(candidate.startsAt))) return undefined;
   try {
@@ -96,38 +241,20 @@ export const getCandidateDescription = (
   if (isEventCandidate(candidate)) {
     const venue = candidate.venueName?.trim();
     const when = formatVerifiedEventTime(candidate);
-    const context = `${eventContextLabel(candidate)}${venue ? ` at ${cleanProse(venue)}` : ''}${when ? ` on ${when}` : ''}.`;
-    return truncateCandidateDescription(verified ? `${context} ${verified}` : context);
+    const context = `${eventContextLabel(candidate)}${venue ? ` at ${cleanProse(venue)}` : ''}.`;
+    const schedule = when ? `It starts ${when}, making this a time-specific option.` : undefined;
+    const provider = verified ? truncateCandidateDescription(verified, MAX_PROVIDER_PROSE_LENGTH) : undefined;
+    return truncateCandidateDescription([context, schedule, provider].filter(Boolean).join(' '));
   }
-  if (verified) return truncateCandidateDescription(verified);
   const types = getVerifiedCandidateTypes(candidate);
-  const twentyFourHour = presentation
-    ? isTwentyFourHourPlace(candidate, presentation.requestedDateTime, presentation.timeZone)
-    : false;
-  if (types.has('bakery')) {
-    return twentyFourHour
-      ? 'Open around the clock, this bakery gives you a late-night stop for something baked when many nearby venues have closed.'
-      : 'Stop by this bakery for something baked while it is available for your selected time.';
-  }
-  const cuisine = ['japanese', 'italian', 'thai', 'indian', 'mexican'].find((value) =>
-    types.has(`${value}_restaurant`));
-  if (cuisine) {
-    const label = cuisine.charAt(0).toUpperCase() + cuisine.slice(1);
-    return `${label} food is the focus here. Check the official details before you decide.`;
-  }
-  if (types.has('escape_room')) {
-    return 'Take on an escape room and see whether your group can solve it before time runs out.';
-  }
-  if (types.has('movie_theater')) {
-    return 'Choose a screening at this cinema and check current session details before you commit.';
-  }
-  const kind = humanize(candidate.category?.trim() || (candidate.kind === 'ACTIVITY' ? 'activity' : 'place'));
-  if (candidate.address?.trim()) {
-    const distance = candidate.distanceKm === undefined ? '' : `, approximately ${candidate.distanceKm} km away`;
-    return truncateCandidateDescription(`${kind} at ${cleanProse(candidate.address)}${distance}.`);
-  }
-  if (candidate.distanceKm !== undefined) return `${kind} approximately ${candidate.distanceKm} km away.`;
-  return `${kind} near the selected location.`;
+  const provider = verified ? truncateCandidateDescription(verified, MAX_PROVIDER_PROSE_LENGTH) : undefined;
+  return truncateCandidateDescription([
+    provider,
+    placeExperienceSentence(candidate, types),
+    placeAvailabilitySentence(candidate, presentation),
+    placeLocationSentence(candidate),
+    placeRatingSentence(candidate),
+  ].filter(Boolean).join(' '));
 };
 
 export interface CandidateReadMoreLink {

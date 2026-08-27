@@ -78,7 +78,6 @@ export function CandidateHeroImage({
           </Text>
           {attributions.map((attribution, index) => (
             <View key={`${attribution.displayName}-${index}`} style={styles.author}>
-              {attribution.photoUri ? <Image accessibilityLabel={`${attribution.displayName} profile photo`} source={{ uri: attribution.photoUri }} style={styles.avatar} /> : null}
               {attribution.uri ? (
                 <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(attribution.uri!)}>
                   <Text style={styles.attributionLink}>{attribution.displayName}{index < attributions.length - 1 ? ', ' : ''}</Text>
@@ -103,8 +102,7 @@ const styles = StyleSheet.create({
     color: colors.charcoalMuted,
   },
   attributions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  author: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
-  avatar: { width: 16, height: 16, borderRadius: radius.pill },
+  author: { flexDirection: 'row', alignItems: 'center' },
   attributionLead: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
   attributionLink: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10, textDecorationLine: 'underline' },
 });

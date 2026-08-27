@@ -20,6 +20,7 @@ import { CandidateHeroImage } from './CandidateHeroImage';
 interface ResultSourceSummaryProps {
   action?: string;
   description: string;
+  descriptionNumberOfLines?: number;
   readMoreLabel?: string;
   sourceUrl?: string;
   onShowLocation?: () => Promise<boolean>;
@@ -33,6 +34,7 @@ export function ResultSourceSummary({
   action,
   compact = false,
   description,
+  descriptionNumberOfLines,
   media,
   providerAttribution,
   readMoreLabel = 'Read More',
@@ -48,9 +50,12 @@ export function ResultSourceSummary({
   };
   return (
     <View style={[styles.container, compact && styles.compact]}>
-      {action ? <Text style={[styles.action, compact && styles.compactAction]}>{action}</Text> : null}
       {media}
-      <Text numberOfLines={compact ? 3 : undefined} style={[styles.description, compact && styles.compactDescription]}>
+      {action ? <Text style={[styles.action, compact && styles.compactAction]}>{action}</Text> : null}
+      <Text
+        numberOfLines={descriptionNumberOfLines ?? (compact ? 3 : undefined)}
+        style={[styles.description, compact && styles.compactDescription]}
+      >
         {truncateCandidateDescription(description)}
       </Text>
       {safeSourceUrl || onShowLocation ? (
@@ -79,12 +84,14 @@ export function ResultSourceSummary({
 export function CandidateSourceSummary({
   candidate,
   compact = false,
+  descriptionNumberOfLines,
   showLocation = false,
   showHeroImage = false,
   presentationContext,
 }: {
   candidate: DiscoveryCandidate;
   compact?: boolean;
+  descriptionNumberOfLines?: number;
   showLocation?: boolean;
   showHeroImage?: boolean;
   presentationContext?: CandidatePresentationContext;
@@ -96,6 +103,7 @@ export function CandidateSourceSummary({
       action={getCandidateAction(candidate)}
       compact={compact}
       description={getCandidateDescription(candidate, presentationContext)}
+      descriptionNumberOfLines={descriptionNumberOfLines}
       media={showHeroImage ? <CandidateHeroImage candidate={candidate} /> : undefined}
       providerAttribution={!showHeroImage && candidate.provider === 'google_places' ? 'Google Maps' : undefined}
       readMoreLabel={getCandidateReadMoreLabel(candidate)}

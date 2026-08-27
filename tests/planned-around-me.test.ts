@@ -17,7 +17,10 @@ const candidate: PlaceCandidate = { id: 'p1', provider: 'google_places', provide
 const plan: PlannedExperience = { id: 'plan-1', recommendationId: 'rec-1', externalPlaceId: 'p1', provider: 'google_places', candidateKind: 'PLACE', placeName: 'Museum', description: 'Museum approximately 1.2 km away.', sourceUrl: candidate.sourceUrl, latitude: candidate.latitude, longitude: candidate.longitude, plannedFor: '2026-08-24T09:30:00.000Z', status: 'planned', reminderOffsetMinutes: null, createdAt: '2026-08-22T00:00:00.000Z', updatedAt: '2026-08-22T00:00:00.000Z' };
 
 test('description stays factual while information and map URLs stay separate', () => {
-  assert.equal(getCandidateDescription(candidate), 'Museum approximately 1.2 km away.');
+  assert.equal(
+    getCandidateDescription(candidate),
+    'Spend some time exploring this museum and its collection. It is approximately 1.2 km from your search area.',
+  );
   assert.equal(getCandidateReadMoreUrl(candidate), undefined);
   assert.equal(getCandidateMapUrl(candidate), candidate.googleMapsUri);
   assert.doesNotMatch(getCandidateDescription(candidate), /best|popular|locals/i);

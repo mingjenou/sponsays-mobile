@@ -40,6 +40,7 @@ export function SponsayCard({
         <CandidateSourceSummary
           candidate={place}
           compact
+          descriptionNumberOfLines={4}
           presentationContext={recommendation.presentationContext}
           showHeroImage
         />

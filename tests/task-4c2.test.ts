@@ -201,7 +201,7 @@ test('Ticketmaster selects a non-fallback 16:9 event image without an extra requ
 
 test('result blurbs use provider copy first and factual deterministic fallbacks', () => {
   const provider = place('provider-copy', 'museum', { description: '<p>Provider Copy presents a focused exhibition of ceramic work.</p> Terms and conditions apply.' });
-  assert.equal(getCandidateDescription(provider), 'A focused exhibition of ceramic work.');
+  assert.match(getCandidateDescription(provider), /^A focused exhibition of ceramic work\. Spend some time exploring this museum/);
   assert.match(getCandidateDescription(place('bakery', 'bakery'), {
     requestedDateTime: threeAm,
     timeZone,
@@ -215,7 +215,7 @@ test('result blurbs use provider copy first and factual deterministic fallbacks'
     timeMode: 'NOW',
   })]) {
     assert.doesNotMatch(copy, /best|iconic|hidden gem|locals love|award-winning|must-see/i);
-    assert.ok(copy.length <= 220);
+    assert.ok(copy.length <= 320);
   }
 });
 

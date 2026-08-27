@@ -36,7 +36,10 @@ const event: EventCandidate = {
 };
 
 test('Google fallback description uses only verified category, address, and distance', () => {
-  assert.equal(getCandidateDescription(place), 'Vegetarian Restaurant at 12 King Street, Adelaide, approximately 1.4 km away.');
+  assert.equal(
+    getCandidateDescription(place),
+    'Make this restaurant your next meal stop and check its current menu before you go. It is at 12 King Street, Adelaide, approximately 1.4 km from your search area.',
+  );
   assert.doesNotMatch(getCandidateDescription(place), /popular|perfect|best|atmosphere/i);
   assert.equal(getCandidateReadMoreUrl(place), undefined);
   assert.equal(getCandidateMapUrl(place), place.googleMapsUri);
@@ -53,7 +56,7 @@ test('trusted provider prose is sanitized and safely truncated for cards', () =>
 
 test('Ticketmaster fallback uses verified event time and venue and retains its event URL', () => {
   const description = getCandidateDescription(event);
-  assert.match(description, /^Live music event at The Gov on /);
+  assert.match(description, /^Live music event at The Gov\. It starts /);
   assert.match(description, /Saturday/);
   assert.equal(getCandidateReadMoreUrl(event), event.ticketUrl);
   assert.equal(getCandidateSourceName(event), 'Ticketmaster');
@@ -62,7 +65,7 @@ test('Ticketmaster fallback uses verified event time and venue and retains its e
 test('a Google venue is not described as a scheduled event', () => {
   const venue: PlaceCandidate = { ...place, name: 'Live Room', category: 'live_music_venue', liveMusic: true, address: undefined, distanceKm: undefined };
   const description = getCandidateDescription(venue);
-  assert.equal(description, 'Live Music Venue near the selected location.');
+  assert.equal(description, 'Visit this live music venue and check its current programme before you go.');
   assert.doesNotMatch(description, /scheduled|tonight|performing|concert at/i);
 });
 
@@ -120,7 +123,7 @@ test('missing information source hides Read More through the shared safe-source 
   const component = await readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8');
   assert.match(component, /safeSourceUrl \? \(/);
   assert.match(component, /readMoreLabel = 'Read More'/);
-  assert.match(component, /numberOfLines=\{compact \? 3 : undefined\}/);
+  assert.match(component, /descriptionNumberOfLines \?\? \(compact \? 3 : undefined\)/);
   assert.match(component, /\{readMoreLabel\}<\/Text>/);
   assert.match(component, />Show Location<\/Text>/);
   assert.doesNotMatch(component, />Website<\/Text>|Source: \{sourceName\}/);
