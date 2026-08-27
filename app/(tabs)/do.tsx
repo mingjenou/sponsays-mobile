@@ -86,9 +86,9 @@ import { createRecommendationContext } from '@/src/features/recommendations/reco
 import { getDoProviderSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
 import { createEligibilityContextFromRecommendation } from '@/src/features/recommendations/engine/filters';
 import {
-  buildEligibleCandidatePool,
   isEligibilityEvidenceStale,
 } from '@/src/features/recommendations/eligibility';
+import { buildResultControlledPool } from '@/src/features/recommendations/resultControls';
 import {
   createRecommendationHistoryEntry,
   type RecommendationHistoryEntry,
@@ -557,7 +557,7 @@ export default function DoScreen() {
       setStatus('provider-error');
       return;
     }
-    let sharedEligibilityPool = buildEligibleCandidatePool(
+    let sharedEligibilityPool = buildResultControlledPool(
       candidates ?? [],
       createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
     );
@@ -593,7 +593,7 @@ export default function DoScreen() {
           ? 'UNAVAILABLE'
           : 'DEGRADED';
       placeProviderHealth = acquiredSurprise.providerHealth;
-      sharedEligibilityPool = buildEligibleCandidatePool(
+      sharedEligibilityPool = buildResultControlledPool(
         candidates,
         createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
       );

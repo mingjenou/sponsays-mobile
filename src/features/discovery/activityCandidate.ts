@@ -103,6 +103,7 @@ export interface ActivityCandidate {
   readonly endsAt?: string;
   readonly attendanceMode?: EventAttendanceMode;
   readonly recurrence?: string;
+  readonly eventStatus?: string;
   readonly openNow?: boolean;
   readonly nextCloseAt?: string;
   readonly priceMin?: number;
@@ -229,6 +230,7 @@ export const normalizeDiscoveryCandidate = (
     ...(candidate.kind === 'EVENT' ? { startsAt: candidate.startsAt } : {}),
     ...(candidate.kind === 'EVENT' && candidate.endsAt ? { endsAt: candidate.endsAt } : {}),
     ...(candidate.kind === 'EVENT' && candidate.attendanceMode ? { attendanceMode: candidate.attendanceMode } : {}),
+    ...(candidate.kind === 'EVENT' && candidate.eventStatus ? { eventStatus: candidate.eventStatus } : {}),
     ...(candidate.kind !== 'EVENT' && candidate.isOpen !== undefined ? { openNow: candidate.isOpen } : {}),
     ...(candidate.kind === 'EVENT' && candidate.priceMin !== undefined ? { priceMin: candidate.priceMin } : {}),
     ...(candidate.kind === 'EVENT' && candidate.priceMax !== undefined ? { priceMax: candidate.priceMax } : {}),

@@ -1,9 +1,9 @@
 import type { DiscoveryCandidate } from '@/src/types/place';
 import {
-  buildEligibleCandidatePool,
   createEligibilityContextFromDiscovery,
   type EligibilityContext,
 } from '@/src/features/recommendations/eligibility';
+import { buildResultControlledPool } from '@/src/features/recommendations/resultControls';
 import type { RecommendationContext } from './types';
 
 export const createEligibilityContextFromRecommendation = (
@@ -47,7 +47,7 @@ export const createEligibilityContextFromRecommendation = (
 export const applyHardFilters = (
   candidates: DiscoveryCandidate[],
   context: RecommendationContext,
-): DiscoveryCandidate[] => buildEligibleCandidatePool(
+): DiscoveryCandidate[] => buildResultControlledPool(
   candidates,
   createEligibilityContextFromRecommendation(context),
 ).eligibleCandidates;
