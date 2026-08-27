@@ -15,3 +15,6 @@ verify_jwt = true
 
 [functions.discover-web]
 verify_jwt = true
+
+[functions.compute-route]
+verify_jwt = true

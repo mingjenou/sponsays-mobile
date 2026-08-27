@@ -112,7 +112,7 @@ test('map viewport is explicit and cannot inherit destination filters', () => {
   assert.equal(createMapViewportDiscoveryContext(melbourneSearch, '2030-08-20T00:00:00.000Z'), undefined);
 });
 
-test('semantic, route, and environmental intelligence are honest disabled adapters', async () => {
+test('semantic and environmental intelligence stay disabled while route keeps a safe disabled adapter', async () => {
   const [maps, routes, environment] = await Promise.all([
     readFile(resolve(directory, '../src/features/discovery/mapIntelligence.ts'), 'utf8'),
     readFile(resolve(directory, '../src/features/discovery/routeIntelligence.ts'), 'utf8'),
@@ -121,8 +121,9 @@ test('semantic, route, and environmental intelligence are honest disabled adapte
   assert.match(maps, /semantic: disabledMapsGroundingAdapter/);
   assert.match(maps, /status: 'disabled'/);
   assert.match(maps, /semanticGrounding: 'disabled'/);
+  assert.match(routes, /id: 'disabled-route-intelligence'/);
   assert.match(routes, /status: 'disabled'/);
-  assert.match(routes, /async getRoute\(\) \{ return undefined; \}/);
+  assert.match(routes, /errorCode: 'ROUTE_UNAVAILABLE'/);
   assert.match(environment, /status: 'disabled'/);
   assert.match(environment, /async getContext\(\) \{ return undefined; \}/);
 });
