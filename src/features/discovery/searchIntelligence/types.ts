@@ -18,6 +18,7 @@ export type DiscoverySearchIntent =
   | 'open_discovery';
 
 export type TemporalPrecedence = 'QUERY_TIME' | 'FILTER_TIME' | 'CONFLICT' | 'INHERITED';
+export type TemporalResolutionIssue = 'WINDOW_ALREADY_PASSED';
 
 export interface ResolvedTimeWindow {
   readonly startsAt: string;
@@ -31,6 +32,7 @@ export interface TemporalResolution {
   readonly resolvedTimeWindows: readonly ResolvedTimeWindow[];
   readonly precedence: TemporalPrecedence;
   readonly queryExpression?: string;
+  readonly issue?: TemporalResolutionIssue;
   readonly conflict?: {
     readonly queryTimeWindows: readonly ResolvedTimeWindow[];
     readonly filterTimeWindow: ResolvedTimeWindow;
@@ -63,6 +65,8 @@ export interface ResolvedSearchRequest {
   readonly discoveryContext: DiscoveryContext;
   readonly resolvedTimeWindows: readonly ResolvedTimeWindow[];
   readonly temporalPrecedence: TemporalPrecedence;
+  readonly resolvedTemporalExpression?: string;
+  readonly temporalIssue?: TemporalResolutionIssue;
   readonly discoveryIntents: readonly DiscoverySearchIntent[];
   readonly freshnessPolicy: SearchFreshnessPolicy;
   readonly searchBudget: SearchBudget;
@@ -77,6 +81,7 @@ export interface PlannedSearchQuery {
   readonly priority: number;
   readonly sourceClasses: readonly DiscoverySourceClass[];
   readonly requiresVerification: boolean;
+  readonly geographyStrategy: 'PRIMARY' | 'WIDER_WITHIN_PRODUCT_CAP';
   readonly recoveryStage: 'PRIMARY' | 'WIDENED' | 'GEOGRAPHY_WIDENED' | 'ALTERNATE_SOURCE' | 'OFFICIAL_ESCALATION';
 }
 

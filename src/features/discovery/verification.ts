@@ -90,13 +90,16 @@ export const fieldAuthorityVerificationEngine: VerificationEngine = {
       ...(openingOwner?.openNow !== undefined ? { openNow: openingOwner.openNow } : {}),
       provenance: candidates.flatMap((candidate) => candidate.provenance)
         .filter((evidence, index, all) => all.findIndex((item) =>
-          item.sourceId === evidence.sourceId && item.externalId === evidence.externalId) === index),
+          item.sourceId === evidence.sourceId && item.externalId === evidence.externalId &&
+          JSON.stringify(item.fieldValues) === JSON.stringify(evidence.fieldValues)) === index),
       fieldConfidence: fields,
       sourceConfidence: Math.max(...candidates.map((candidate) => candidate.sourceConfidence ?? 0)),
       freshness: {
         retrievedAt: [...candidates].sort((left, right) =>
           Date.parse(right.freshness.retrievedAt) - Date.parse(left.freshness.retrievedAt))[0]!.freshness.retrievedAt,
         lastVerifiedAt: [...candidates].flatMap((candidate) => candidate.freshness.lastVerifiedAt ?? [])
+          .sort((left, right) => Date.parse(right) - Date.parse(left))[0],
+        sourceModifiedAt: [...candidates].flatMap((candidate) => candidate.freshness.sourceModifiedAt ?? [])
           .sort((left, right) => Date.parse(right) - Date.parse(left))[0],
       },
       verificationStatus: authoritativeCancellation ? 'REJECTED' : candidates.some((candidate) => candidate.verificationStatus === 'VERIFIED') ? 'VERIFIED' : base.verificationStatus,

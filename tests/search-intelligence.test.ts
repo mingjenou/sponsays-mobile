@@ -3,8 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import type { ActivityCandidate } from '../src/features/discovery/activityCandidate';
+import { normalizeDiscoveryCandidate, type ActivityCandidate } from '../src/features/discovery/activityCandidate';
 import type { DiscoveryContext } from '../src/features/discovery/context';
+import { createEntityResolution } from '../src/features/discovery/entityResolution';
+import type { SourceAuthority, SourceDefinition } from '../src/features/discovery/sourceRegistry';
+import { schemaOrgEventParser } from '../src/features/discovery/structuredEvent';
+import type { EventCandidate } from '../src/types/place';
 import {
   MockWebSearchGateway,
   DisabledWebSearchGateway,
@@ -16,6 +20,7 @@ import {
   createSearchPlan,
   createSearchPlanDebugSummary,
   orchestrateSearch,
+  planSearchRecovery,
   resolveFreshnessPolicy,
   resolveTemporalRequest,
   shouldStopSearching,
@@ -76,6 +81,47 @@ test('tonight is resolved deterministically to a local evening window', () => {
   assert.equal(window.endsAt, '2030-08-20T13:59:00.000Z');
 });
 
+test('remaining-day expressions clamp to the current destination-local instant', () => {
+  const late = new Date('2030-08-20T12:30:00.000Z'); // 22:30 Melbourne.
+  const tonight = resolveTemporalRequest('live music tonight', context(), late).resolvedTimeWindows[0]!;
+  assert.equal(tonight.startsAt, late.toISOString());
+  assert.equal(tonight.endsAt, '2030-08-20T13:59:00.000Z');
+
+  const fourPm = new Date('2030-08-20T06:00:00.000Z');
+  const today = resolveTemporalRequest('things to do today', context(), fourPm).resolvedTimeWindows[0]!;
+  const afternoon = resolveTemporalRequest('this afternoon', context(), fourPm).resolvedTimeWindows[0]!;
+  assert.equal(today.startsAt, fourPm.toISOString());
+  assert.equal(afternoon.startsAt, fourPm.toISOString());
+});
+
+test('this weekend retains only the destination-local weekend days still available', () => {
+  const saturday = new Date('2030-08-24T02:00:00.000Z'); // Saturday noon Melbourne.
+  const sunday = new Date('2030-08-25T02:00:00.000Z'); // Sunday noon Melbourne.
+  assert.deepEqual(
+    resolveTemporalRequest('this weekend', context(), saturday).resolvedTimeWindows.map(({ dateKey }) => dateKey),
+    ['2030-08-24', '2030-08-25'],
+  );
+  const sundayResult = resolveTemporalRequest('this weekend', context(), sunday);
+  assert.deepEqual(sundayResult.resolvedTimeWindows.map(({ dateKey }) => dateKey), ['2030-08-25']);
+  assert.equal(sundayResult.resolvedTimeWindows[0]?.startsAt, sunday.toISOString());
+});
+
+test('already-passed expressions are observable and cannot produce invalid searches', () => {
+  const late = new Date('2030-08-20T12:30:00.000Z'); // 22:30 Melbourne.
+  const resolution = resolveTemporalRequest('before 10pm', context(), late);
+  assert.equal(resolution.issue, 'WINDOW_ALREADY_PASSED');
+  assert.deepEqual(resolution.resolvedTimeWindows, []);
+  const plan = createSearchPlan(createResolvedSearchRequest('before 10pm', context(), 'NORMAL', late));
+  assert.deepEqual(plan.plannedQueries, []);
+});
+
+test('the temporal resolver never emits a startsAt after endsAt window', () => {
+  const late = new Date('2030-08-20T12:30:00.000Z');
+  ['today', 'tonight', 'this afternoon', 'this evening', 'after dinner', 'before 10pm', 'this weekend']
+    .flatMap((query) => resolveTemporalRequest(query, context(), late).resolvedTimeWindows)
+    .forEach((window) => assert.ok(Date.parse(window.startsAt) <= Date.parse(window.endsAt)));
+});
+
 test('all requested natural-language time phrases resolve deterministically', () => {
   const cases: readonly [string, number, string][] = [
     ['today', 1, '2030-08-20'],
@@ -117,6 +163,27 @@ test('multi-day event planning emits date-scoped queries without copying coordin
   const debug = createSearchPlanDebugSummary(plan);
   assert.equal('latitude' in debug, false);
   assert.equal('longitude' in debug, false);
+  plan.plannedQueries.forEach(({ query }) => {
+    assert.doesNotMatch(query, /Tuesday to Thursday/i);
+    assert.equal(query.match(/2030-08-(?:27|28|29)/g)?.length, 1);
+  });
+  assert.deepEqual(
+    plan.plannedQueries.filter(({ id }) => id.endsWith('-1')).map(({ query }) => query),
+    [
+      'live music Melbourne, Australia 2030-08-27',
+      'live music Melbourne, Australia 2030-08-28',
+      'live music Melbourne, Australia 2030-08-29',
+    ],
+  );
+});
+
+test('date scoping removes weekend language without stripping night market intent', () => {
+  const saturday = new Date('2030-08-24T02:00:00.000Z');
+  const plan = createSearchPlan(createResolvedSearchRequest('night market this weekend', context(), 'DEEP', saturday));
+  const primaryQueries = plan.plannedQueries.filter(({ id }) => id.endsWith('-1')).map(({ query }) => query);
+  assert.equal(primaryQueries.length, 2);
+  assert.ok(primaryQueries.every((query) => /night market/i.test(query)));
+  assert.ok(plan.plannedQueries.every(({ query }) => !/this weekend/i.test(query)));
 });
 
 test('live music expands in a controlled way and local experience routes differently from tourist highlights', () => {
@@ -174,14 +241,53 @@ test('a stale previous-year publication is not mistaken for an event occurrence 
   assert.equal(result.publicationDates[0], '2029-08-20T02:00:00.000Z');
 });
 
-test('official and extracted event-time disagreement remains an explicit conflict', () => {
-  const candidate = activity({
-    startsAt: '2030-08-20T09:00:00.000Z',
-    fieldConfidence: { startTime: { value: '2030-08-20T10:00:00.000Z', confidence: 0.98, sourceId: 'official' } },
-  });
-  const result = validateTemporalConsistency(candidate, [resolveTemporalRequest('tonight', context(), now).resolvedTimeWindows[0]!]);
+const eventSource = (id: string, authority: SourceAuthority): SourceDefinition => ({
+  id,
+  name: id,
+  sourceType: authority === 'BLOG' ? 'WEB_DISCOVERY' : 'STRUCTURED_EVENTS',
+  categories: ['events'],
+  accessMethod: 'STRUCTURED_WEB',
+  authority,
+  enabled: true,
+  priority: authority === 'OFFICIAL_ORGANIZER' ? 100 : 50,
+  legalUsageStatus: 'APPROVED',
+});
+
+const parsedEvent = (source: SourceDefinition, startsAt: string): ActivityCandidate =>
+  schemaOrgEventParser.parse({
+    '@type': 'Event', '@id': `${source.id}:river-concert`, name: 'River Concert', startDate: startsAt,
+    endDate: '2030-08-20T11:30:00.000Z', datePublished: '2030-08-20T01:00:00.000Z',
+    location: { name: 'River Stage', address: '1 River Road, Melbourne', geo: { latitude: -37.81, longitude: 144.96 } },
+  }, { source, sourceUrl: `https://${source.id}.example/river-concert`, retrievedAt: now.toISOString() })[0]!;
+
+const ticketmasterEvent = (): ActivityCandidate => normalizeDiscoveryCandidate({
+  kind: 'EVENT', id: 'ticketmaster:river-concert', provider: 'ticketmaster', providerId: 'river-concert',
+  source: 'ticketmaster_discovery', name: 'River Concert', venueName: 'River Stage',
+  latitude: -37.81, longitude: 144.96, address: '1 River Road, Melbourne', tags: ['event'],
+  startsAt: '2030-08-20T10:00:00.000Z', endsAt: '2030-08-20T11:30:00.000Z', opportunityScarcity: 0.8,
+  verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
+} satisfies EventCandidate, now.toISOString());
+
+test('actual multi-source merge preserves a lower-authority temporal conflict', () => {
+  const official = parsedEvent(eventSource('official-organizer', 'OFFICIAL_ORGANIZER'), '2030-08-20T10:00:00.000Z');
+  const olderPage = parsedEvent(eventSource('trusted-blog', 'BLOG'), '2030-08-20T09:00:00.000Z');
+  const merged = createEntityResolution().resolve([official, ticketmasterEvent(), olderPage])[0]!;
+  assert.equal(merged.startsAt, '2030-08-20T10:00:00.000Z');
+  assert.equal(merged.fieldConfidence.startTime?.sourceId, 'official-organizer');
+  assert.equal(merged.provenance.length, 3);
+  assert.ok(merged.provenance.every(({ fieldValues }) => fieldValues?.startTime && fieldValues.endTime));
+  const result = validateTemporalConsistency(merged, [resolveTemporalRequest('tonight', context(), now).resolvedTimeWindows[0]!]);
   assert.equal(result.status, 'CONFLICT');
-  assert.equal(result.conflictingStartTimes.length, 2);
+  assert.deepEqual(new Set(result.conflictingStartTimes), new Set(['2030-08-20T09:00:00.000Z', '2030-08-20T10:00:00.000Z']));
+});
+
+test('actual agreeing event sources remain temporally consistent after merge', () => {
+  const official = parsedEvent(eventSource('official-organizer', 'OFFICIAL_ORGANIZER'), '2030-08-20T10:00:00.000Z');
+  const merged = createEntityResolution().resolve([official, ticketmasterEvent()])[0]!;
+  assert.equal(validateTemporalConsistency(
+    merged,
+    [resolveTemporalRequest('tonight', context(), now).resolvedTimeWindows[0]!],
+  ).status, 'CONSISTENT');
 });
 
 test('partial gateway failure preserves successful evidence and diagnostics', async () => {
@@ -202,6 +308,17 @@ test('low-result search performs bounded planner-level recovery', async () => {
   assert.ok(result.diagnostics.length <= SEARCH_BUDGETS.NORMAL.maxWebSearchCalls);
 });
 
+test('geographic recovery carries structured widening metadata within the existing cap', () => {
+  const plan = createSearchPlan(createResolvedSearchRequest('local experience', context(), 'NORMAL', now));
+  const primary = plan.plannedQueries[0]!;
+  const widenedTerms = planSearchRecovery(primary, 0, SEARCH_BUDGETS.NORMAL)!.query;
+  const widenedGeography = planSearchRecovery(widenedTerms, 1, SEARCH_BUDGETS.NORMAL)!.query;
+  assert.equal(primary.geographyStrategy, 'PRIMARY');
+  assert.equal(widenedGeography.recoveryStage, 'GEOGRAPHY_WIDENED');
+  assert.equal(widenedGeography.geographyStrategy, 'WIDER_WITHIN_PRODUCT_CAP');
+  assert.equal(widenedGeography.query, widenedTerms.query);
+});
+
 test('high-confidence coverage reaches saturation and stops further searching', async () => {
   const gateway = new MockWebSearchGateway((query) => Array.from({ length: 6 }, (_unused, index) => ({
     title: `Lead ${query.id} ${index}`, url: `https://source${index % 3}.example/${query.id}/${index}`,
@@ -210,6 +327,44 @@ test('high-confidence coverage reaches saturation and stops further searching', 
   const result = await orchestrateSearch('', context(), gateway, { depth: 'QUICK', now });
   assert.equal(result.saturated, true);
   assert.equal(result.diagnostics.length, 2);
+});
+
+test('LIVE freshness never promotes undated or stale pages merely because retrieval is recent', () => {
+  const livePolicy = resolveFreshnessPolicy(['whats_on'], "what's on now", [
+    resolveTemporalRequest('now', context(), now).resolvedTimeWindows[0]!,
+  ], now);
+  const confidence = calculateSearchConfidence({
+    plannedQueryCount: 1, successfulQueryCount: 1, requestedWindowCount: 1, coveredWindowCount: 1,
+    requestedIntents: ['whats_on'], coveredIntents: ['whats_on'], freshnessPolicy: livePolicy, now,
+    leads: [
+      { kind: 'DISCOVERY_LEAD', title: 'Current', url: 'https://current.example', snippet: 'Current', sourceDomain: 'current.example', publishedAt: now.toISOString(), retrievedAt: now.toISOString() },
+      { kind: 'DISCOVERY_LEAD', title: 'Undated', url: 'https://undated.example', snippet: 'Undated', sourceDomain: 'undated.example', retrievedAt: now.toISOString() },
+      { kind: 'DISCOVERY_LEAD', title: 'Stale', url: 'https://stale.example', snippet: 'Stale', sourceDomain: 'stale.example', publishedAt: '2029-08-20T02:30:00.000Z', retrievedAt: now.toISOString() },
+    ],
+  });
+  assert.equal(confidence.highConfidenceLeadCount, 1);
+  assert.equal(confidence.freshnessConfidence, 1 / 3);
+  assert.equal(shouldStopSearching(confidence), false);
+});
+
+test('several undated live leads fetched now cannot trigger saturation', async () => {
+  const gateway = new MockWebSearchGateway((query) => Array.from({ length: 6 }, (_unused, index) => ({
+    title: `Undated ${index}`, url: `https://undated${index % 3}.example/${query.id}/${index}`,
+    snippet: 'No publication evidence', sourceDomain: `undated${index % 3}.example`,
+  })), () => now);
+  const result = await orchestrateSearch("what's on now", context(), gateway, { depth: 'QUICK', now });
+  assert.equal(result.confidence.highConfidenceLeadCount, 0);
+  assert.equal(result.saturated, false);
+});
+
+test('future event searches use proportionate source freshness while retaining final verification', () => {
+  const tonight = createResolvedSearchRequest('live music tonight', context(), 'NORMAL', now);
+  const tomorrow = createResolvedSearchRequest('live music tomorrow', context(), 'NORMAL', now);
+  const nextTuesday = createResolvedSearchRequest('live music next Tuesday', context(), 'NORMAL', now);
+  assert.equal(tonight.freshnessPolicy.requirement, 'LIVE');
+  assert.equal(tomorrow.freshnessPolicy.requirement, 'CURRENT_DAY');
+  assert.equal(nextTuesday.freshnessPolicy.requirement, 'RECENT');
+  assert.equal(nextTuesday.requiresLiveVerification, true);
 });
 
 test('search confidence is query-level coverage, not candidate eligibility', () => {

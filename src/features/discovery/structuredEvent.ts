@@ -102,6 +102,12 @@ const parseEvent = (
     ...(validDate(node.datePublished) ? { publishedAt: validDate(node.datePublished) } : {}),
     confidence: sourceConfidence,
     fieldsSupported,
+    ...(startsAt || endsAt ? {
+      fieldValues: {
+        ...(startsAt ? { startTime: startsAt } : {}),
+        ...(endsAt ? { endTime: endsAt } : {}),
+      },
+    } : {}),
   };
   return {
     activityId: text(node['@id']),

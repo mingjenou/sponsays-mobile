@@ -35,6 +35,11 @@ export interface FieldConfidence<T = unknown> {
   readonly verifiedAt?: string;
 }
 
+export interface SourceTemporalFieldValues {
+  readonly startTime?: string;
+  readonly endTime?: string;
+}
+
 export interface ActivitySourceEvidence {
   readonly sourceId: string;
   readonly sourceType: DiscoverySourceClass;
@@ -46,6 +51,7 @@ export interface ActivitySourceEvidence {
   readonly publishedAt?: string;
   readonly confidence: number;
   readonly fieldsSupported: readonly ConfidenceField[];
+  readonly fieldValues?: SourceTemporalFieldValues;
 }
 
 export type OpportunityScarcity =
@@ -186,6 +192,12 @@ export const normalizeDiscoveryCandidate = (
     retrievedAt,
     confidence: candidate.provider === 'mock' ? 0.5 : 0.9,
     fieldsSupported,
+    ...(candidate.kind === 'EVENT' ? {
+      fieldValues: {
+        startTime: candidate.startsAt,
+        ...(candidate.endsAt ? { endTime: candidate.endsAt } : {}),
+      },
+    } : {}),
   };
   const fieldConfidence: Partial<Record<ConfidenceField, FieldConfidence>> = {
     venue: { value: candidate.kind === 'EVENT' ? candidate.venueName ?? candidate.name : candidate.name, confidence: 0.9, sourceId: source.sourceId, verifiedAt: retrievedAt },

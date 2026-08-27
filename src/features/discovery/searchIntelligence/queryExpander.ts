@@ -19,13 +19,27 @@ const intentTerms: Readonly<Record<DiscoverySearchIntent, readonly string[]>> = 
 
 const clean = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const stripResolvedTemporalExpression = (
+  originalQuery: string,
+  resolvedExpression?: string,
+): string => {
+  if (!resolvedExpression) return clean(originalQuery);
+  return clean(originalQuery
+    .replace(new RegExp(`\\b${escapeRegExp(resolvedExpression)}\\b`, 'i'), ' ')
+    .replace(/\s+([,.;!?])/g, '$1')
+    .replace(/^[,.;!?\s]+|[,.;!?\s]+$/g, ''));
+};
+
 export const expandSearchQuery = (
   originalQuery: string,
   intent: DiscoverySearchIntent,
   timeWindow: ResolvedTimeWindow,
   locationLabel: string,
+  resolvedTemporalExpression?: string,
 ): string[] => {
-  const base = clean(originalQuery) || intentTerms[intent][0]!;
+  const base = stripResolvedTemporalExpression(originalQuery, resolvedTemporalExpression) || intentTerms[intent][0]!;
   const date = timeWindow.dateKey;
   return [...new Set([
     clean(`${base} ${locationLabel} ${date}`),

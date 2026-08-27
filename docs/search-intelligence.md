@@ -39,6 +39,8 @@ The isolated `src/features/discovery/searchIntelligence/` layer provides:
 
 Natural-language phrases are converted to absolute windows using `DiscoveryContext.timeZone` and the existing `resolveZonedDateTime` machinery. Supported M1 language includes now, next two hours, today, tonight, tomorrow, this afternoon/evening, next weekday, weekday ranges, this weekend, after dinner and before 10pm. Multi-day ranges remain separate per-day windows so event discovery can issue date-scoped queries.
 
+Remaining-day expressions clamp their start to the current destination-local instant. An already-passed expression returns `WINDOW_ALREADY_PASSED` with no invalid window or provider query. On Sunday, `this weekend` means the remainder of Sunday rather than the following weekend. Date-scoped provider queries remove only the resolved temporal phrase, retaining semantic phrases such as `night market`.
+
 Precedence is observable:
 
 - `QUERY_TIME`: the query supplies the active time and does not conflict with an explicit filter.
@@ -54,9 +56,13 @@ Budgets cap queries, provider operations, web searches, verification calls and e
 
 Recovery is planner-level and bounded: widen terms, add alternate source classes, then prefer official sources. It does not duplicate provider adapter retries or the existing Do recommendation recovery. Saturation stops searching once time-window, intent, query, source and freshness coverage are sufficiently strong.
 
+Geographic recovery carries `WIDER_WITHIN_PRODUCT_CAP` as structured query metadata. It reuses `DiscoveryContext` and the existing product cap; no coordinates or competing radius policy are copied into the planner.
+
 ## Freshness and current-state verification
 
-Live or time-sensitive intents—including What's On, right now, live music, limited-time, markets, sports and nightlife—require live verification before any eventual recommendation. Stable place discovery can use a longer freshness window. Publication date is freshness evidence only; it is never treated as an event occurrence date.
+Live or time-sensitive intents—including What's On, right now, live music, limited-time, markets, sports and nightlife—require live verification before any eventual recommendation. Stable place discovery can use a longer freshness window, while future event discovery uses proportionate current-day or recent-source policy without weakening final verification. Retrieval time proves only when SponSays found a page: for live/current-state confidence, undated content is not promoted as fresh. Publication date is freshness evidence only; it is never treated as an event occurrence date.
+
+Event provenance optionally retains each source's supported `startTime` and `endTime`. Entity resolution preserves distinct evidence while the existing field-authority order still selects the canonical value, allowing temporal consistency checks to report genuine lower-authority disagreements.
 
 Temporal validation never silently repairs conflicts. It returns `CONSISTENT`, `CONFLICT`, `INSUFFICIENT_EVIDENCE` or `OUTSIDE_REQUEST_WINDOW` for downstream verification.
 

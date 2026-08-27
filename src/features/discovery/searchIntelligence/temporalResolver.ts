@@ -58,7 +58,28 @@ const eachDay = (start: string, count: number, timeZone: string, label: string):
 interface QueryTimeResolution {
   expression: string;
   windows: ResolvedTimeWindow[];
+  issue?: TemporalResolution['issue'];
 }
+
+const remainingWindowFor = (
+  dateKey: string,
+  startTime: string,
+  endTime: string,
+  timeZone: string,
+  label: string,
+  now: Date,
+): Pick<QueryTimeResolution, 'windows' | 'issue'> => {
+  const scheduled = windowFor(dateKey, startTime, endTime, timeZone, label);
+  if (now.getTime() > Date.parse(scheduled.endsAt)) {
+    return { windows: [], issue: 'WINDOW_ALREADY_PASSED' };
+  }
+  return {
+    windows: [{
+      ...scheduled,
+      startsAt: now.getTime() > Date.parse(scheduled.startsAt) ? now.toISOString() : scheduled.startsAt,
+    }],
+  };
+};
 
 const resolveQueryTime = (
   query: string,
@@ -70,14 +91,16 @@ const resolveQueryTime = (
   const today = getZonedDateKey(now, timeZone);
   const nowTime = getZonedTimeKey(now, timeZone);
 
-  if (/\bnext (?:two|2) hours?\b/.test(normalized)) {
-    return { expression: 'next two hours', windows: [{
+  const nextHours = normalized.match(/\bnext (?:two|2) hours?\b/);
+  if (nextHours) {
+    return { expression: nextHours[0], windows: [{
       startsAt: now.toISOString(), endsAt: new Date(now.getTime() + 2 * 60 * 60_000).toISOString(),
       timeZone, dateKey: today, label: 'Next two hours',
     }] };
   }
-  if (/\bright now\b|\bnow\b/.test(normalized)) {
-    return { expression: 'now', windows: [{
+  const immediate = normalized.match(/\bright now\b|\bnow\b/);
+  if (immediate) {
+    return { expression: immediate[0], windows: [{
       startsAt: now.toISOString(), endsAt: new Date(now.getTime() + 2 * 60 * 60_000).toISOString(),
       timeZone, dateKey: today, label: 'Right now',
     }] };
@@ -91,7 +114,20 @@ const resolveQueryTime = (
     return { expression: range[0], windows: eachDay(start, count, timeZone, range[0]) };
   }
   if (/\bthis weekend\b/.test(normalized)) {
-    const saturday = calendarWeekday(today) === 6 ? today : nextWeekday(today, 6);
+    const weekday = calendarWeekday(today);
+    if (weekday === 0) {
+      const remaining = remainingWindowFor(today, '00:00', '23:59', timeZone, 'This weekend · Sunday', now);
+      return { expression: 'this weekend', ...remaining };
+    }
+    if (weekday === 6) {
+      const saturday = remainingWindowFor(today, '00:00', '23:59', timeZone, 'This weekend · Saturday', now);
+      return {
+        expression: 'this weekend',
+        windows: [...saturday.windows, ...eachDay(addCalendarDays(today, 1), 1, timeZone, 'This weekend')],
+        ...(saturday.issue ? { issue: saturday.issue } : {}),
+      };
+    }
+    const saturday = nextWeekday(today, 6);
     return { expression: 'this weekend', windows: eachDay(saturday, 2, timeZone, 'This weekend') };
   }
   const nextDay = normalized.match(/\bnext (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
@@ -104,20 +140,22 @@ const resolveQueryTime = (
     const dateKey = addCalendarDays(today, 1);
     return { expression: 'tomorrow', windows: [windowFor(dateKey, '00:00', '23:59', timeZone, 'Tomorrow')] };
   }
-  if (/\btonight\b|\bthis evening\b/.test(normalized)) {
-    return { expression: 'tonight', windows: [windowFor(today, '18:00', '23:59', timeZone, 'Tonight')] };
+  const evening = normalized.match(/\btonight\b|\bthis evening\b/);
+  if (evening) {
+    return { expression: evening[0], ...remainingWindowFor(today, '18:00', '23:59', timeZone, 'Tonight', now) };
   }
   if (/\bthis afternoon\b/.test(normalized)) {
-    return { expression: 'this afternoon', windows: [windowFor(today, '12:00', '17:59', timeZone, 'This afternoon')] };
+    return { expression: 'this afternoon', ...remainingWindowFor(today, '12:00', '17:59', timeZone, 'This afternoon', now) };
   }
   if (/\bafter dinner\b/.test(normalized)) {
-    return { expression: 'after dinner', windows: [windowFor(today, '20:00', '23:59', timeZone, 'After dinner')] };
+    return { expression: 'after dinner', ...remainingWindowFor(today, '20:00', '23:59', timeZone, 'After dinner', now) };
   }
-  if (/\bbefore 10\s*(?:pm)?\b/.test(normalized)) {
-    return { expression: 'before 10pm', windows: [windowFor(today, nowTime, '22:00', timeZone, 'Before 10pm')] };
+  const beforeTen = normalized.match(/\bbefore 10\s*(?:pm)?\b/);
+  if (beforeTen) {
+    return { expression: beforeTen[0], ...remainingWindowFor(today, nowTime, '22:00', timeZone, 'Before 10pm', now) };
   }
   if (/\btoday\b/.test(normalized)) {
-    return { expression: 'today', windows: [windowFor(today, nowTime, '23:59', timeZone, 'Today')] };
+    return { expression: 'today', ...remainingWindowFor(today, nowTime, '23:59', timeZone, 'Today', now) };
   }
   return undefined;
 };
@@ -151,5 +189,6 @@ export const resolveTemporalRequest = (
     resolvedTimeWindows: queryTime.windows,
     precedence: 'QUERY_TIME',
     queryExpression: queryTime.expression,
+    ...(queryTime.issue ? { issue: queryTime.issue } : {}),
   };
 };

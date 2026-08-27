@@ -49,12 +49,14 @@ export const createResolvedSearchRequest = (
 ): ResolvedSearchRequest => {
   const temporal = resolveTemporalRequest(query, discoveryContext, now);
   const discoveryIntents = classifySearchIntents(query, discoveryContext);
-  const freshnessPolicy = resolveFreshnessPolicy(discoveryIntents, query);
+  const freshnessPolicy = resolveFreshnessPolicy(discoveryIntents, query, temporal.resolvedTimeWindows, now);
   return {
     originalQuery: query,
     discoveryContext,
     resolvedTimeWindows: temporal.resolvedTimeWindows,
     temporalPrecedence: temporal.precedence,
+    ...(temporal.queryExpression ? { resolvedTemporalExpression: temporal.queryExpression } : {}),
+    ...(temporal.issue ? { temporalIssue: temporal.issue } : {}),
     discoveryIntents,
     freshnessPolicy,
     searchBudget: getSearchBudget(depth),
@@ -77,6 +79,7 @@ const confidenceFor = (
   requestedIntents: plan.discoveryIntents,
   coveredIntents: successful.map(({ intent }) => intent),
   leads,
+  freshnessPolicy: plan.freshnessPolicy,
   now,
 });
 

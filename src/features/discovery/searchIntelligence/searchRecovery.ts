@@ -35,7 +35,13 @@ export const planSearchRecovery = (
   if (query.recoveryStage === 'WIDENED') {
     return {
       action: 'BROADEN_GEOGRAPHY_WITHIN_CAP',
-      query: { ...query, id: `${query.id}-geo`, priority: query.priority - 20, recoveryStage: 'GEOGRAPHY_WIDENED' },
+      query: {
+        ...query,
+        id: `${query.id}-geo`,
+        priority: query.priority - 20,
+        recoveryStage: 'GEOGRAPHY_WIDENED',
+        geographyStrategy: 'WIDER_WITHIN_PRODUCT_CAP',
+      },
     };
   }
   if (query.recoveryStage === 'GEOGRAPHY_WIDENED') {

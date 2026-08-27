@@ -1,4 +1,4 @@
-import type { DiscoverySearchIntent } from './types';
+import type { DiscoverySearchIntent, SearchFreshnessPolicy } from './types';
 import type { WebSearchLead } from './webSearchGateway';
 
 export interface SearchConfidence {
@@ -26,6 +26,7 @@ export interface SearchCoverageInput {
   readonly leads: readonly WebSearchLead[];
   readonly providerCount?: number;
   readonly providersSuccessful?: number;
+  readonly freshnessPolicy?: SearchFreshnessPolicy;
   readonly now?: Date;
 }
 
@@ -34,9 +35,13 @@ const ratio = (value: number, total: number): number => total > 0 ? Math.min(1, 
 export const calculateSearchConfidence = (input: SearchCoverageInput): SearchConfidence => {
   const now = input.now ?? new Date();
   const domains = new Set(input.leads.map(({ sourceDomain }) => sourceDomain));
+  const policy = input.freshnessPolicy;
+  const requiresContentDate = policy?.requirement === 'LIVE' || policy?.requirement === 'CURRENT_DAY';
+  const maximumAgeMinutes = policy?.maximumAgeMinutes ?? 7 * 24 * 60;
   const freshLeads = input.leads.filter(({ publishedAt, retrievedAt }) => {
-    const timestamp = Date.parse(publishedAt ?? retrievedAt);
-    return Number.isFinite(timestamp) && now.getTime() - timestamp <= 7 * 24 * 60 * 60_000;
+    const timestamp = Date.parse(publishedAt ?? (requiresContentDate ? '' : retrievedAt));
+    const ageMinutes = (now.getTime() - timestamp) / 60_000;
+    return Number.isFinite(ageMinutes) && ageMinutes >= 0 && ageMinutes <= maximumAgeMinutes;
   });
   const queryCoverage = ratio(input.successfulQueryCount, input.plannedQueryCount);
   const temporalCoverage = ratio(input.coveredWindowCount, input.requestedWindowCount);
