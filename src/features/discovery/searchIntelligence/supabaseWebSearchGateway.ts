@@ -4,11 +4,14 @@ import type { ProviderHealth } from '../providerTypes';
 import type { DiscoveryCoarseLocality } from '../types';
 import type { PlannedSearchQuery } from './types';
 import type {
+  WebEvidenceGatewayResult,
+  WebEvidenceInspectionGateway,
   WebSearchErrorCode,
-  WebSearchGateway,
   WebSearchGatewayDiagnostics,
   WebSearchGatewayResult,
   WebSearchLead,
+  WebSourceInspectionStatus,
+  WebStructuredSourceInspection,
 } from './webSearchGateway';
 
 interface FunctionInvocationResult {
@@ -48,6 +51,11 @@ const safeErrorCode = (value: unknown): WebSearchErrorCode => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const boundedInteger = (value: unknown, maximum: number): number | undefined =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximum
+    ? value
+    : undefined;
 
 const privateNetworkHostname = (hostname: string): boolean => {
   const normalized = hostname.toLocaleLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
@@ -127,6 +135,76 @@ const groundDestinationQueryWithoutCountryCode = (
     : `${fullLabel} ${query}`;
 };
 
+const webRequestBody = (
+  query: PlannedSearchQuery,
+  context: DiscoveryContext,
+  locality: DiscoveryCoarseLocality,
+  inspection = false,
+): Readonly<Record<string, unknown>> => ({
+  query: groundDestinationQueryWithoutCountryCode(
+    replaceCurrentLocation(query.query, locality.localityLabel),
+    context,
+    locality,
+  ),
+  timeWindow: query.timeWindow,
+  freshnessRequirement: query.freshnessRequirement,
+  geographyStrategy: query.geographyStrategy,
+  coarseLocality: locality,
+  ...(locality.countryCode ? { countryCode: locality.countryCode } : {}),
+  searchLanguage: 'en',
+  maxResults: 8,
+  ...(inspection ? { inspectionMode: 'STRUCTURED_EVENT_EVIDENCE' } : {}),
+});
+
+const safeInspectionStatus = (value: unknown): WebSourceInspectionStatus | undefined => {
+  const statuses: readonly WebSourceInspectionStatus[] = [
+    'INSPECTED',
+    'NO_STRUCTURED_EVENT',
+    'INSPECTION_UNAVAILABLE',
+    'UNSAFE_TARGET',
+    'TOO_MANY_REDIRECTS',
+    'TIMEOUT',
+    'NON_HTML',
+    'RESPONSE_TOO_LARGE',
+  ];
+  return typeof value === 'string' && statuses.includes(value as WebSourceInspectionStatus)
+    ? value as WebSourceInspectionStatus
+    : undefined;
+};
+
+const parseSafeInspection = (value: unknown): WebStructuredSourceInspection | undefined => {
+  if (!isRecord(value) || typeof value.sourceDomain !== 'string' || typeof value.sourceUrl !== 'string' ||
+    typeof value.retrievedAt !== 'string' || !Array.isArray(value.structuredEvents) ||
+    !isRecord(value.diagnostics)) return undefined;
+  let sourceUrl: URL;
+  try {
+    sourceUrl = new URL(value.sourceUrl);
+  } catch {
+    return undefined;
+  }
+  const status = safeInspectionStatus(value.status);
+  const latencyMs = boundedInteger(value.latencyMs, 60_000);
+  const jsonLdBlockCount = boundedInteger(value.diagnostics.jsonLdBlockCount, 12);
+  const parseFailureCount = boundedInteger(value.diagnostics.parseFailureCount, 12);
+  const redirectCount = boundedInteger(value.diagnostics.redirectCount, 3);
+  const bytesRead = boundedInteger(value.diagnostics.bytesRead, 512 * 1024 + 65_536);
+  if (!status || latencyMs === undefined || jsonLdBlockCount === undefined ||
+    parseFailureCount === undefined || redirectCount === undefined || bytesRead === undefined ||
+    sourceUrl.protocol !== 'https:' || sourceUrl.username || sourceUrl.password ||
+    !Number.isFinite(Date.parse(value.retrievedAt))) return undefined;
+  const sourceDomain = sourceUrl.hostname.replace(/^www\./i, '').toLocaleLowerCase();
+  if (value.sourceDomain.toLocaleLowerCase() !== sourceDomain) return undefined;
+  return {
+    sourceDomain,
+    sourceUrl: sourceUrl.toString(),
+    status,
+    retrievedAt: new Date(value.retrievedAt).toISOString(),
+    latencyMs,
+    structuredEvents: value.structuredEvents.filter(isRecord).slice(0, 12),
+    diagnostics: { jsonLdBlockCount, parseFailureCount, redirectCount, bytesRead },
+  };
+};
+
 const errorPayloadFrom = async (data: unknown, error: unknown): Promise<Record<string, unknown> | undefined> => {
   if (isRecord(data) && isRecord(data.error)) return data;
   if (isRecord(error) && error.context instanceof Response) {
@@ -144,7 +222,7 @@ const errorPayloadFrom = async (data: unknown, error: unknown): Promise<Record<s
  * Live M1B gateway. It invokes only the authenticated Supabase function and returns transient leads.
  * It is deliberately not constructed by the current Do or Around Me paths.
  */
-export class SupabaseWebSearchGateway implements WebSearchGateway {
+export class SupabaseWebSearchGateway implements WebEvidenceInspectionGateway {
   readonly id = 'supabase-web-search';
 
   private readonly invoke: NonNullable<SupabaseWebSearchGatewayDependencies['invoke']>;
@@ -174,20 +252,7 @@ export class SupabaseWebSearchGateway implements WebSearchGateway {
       };
     }
 
-    const body: Readonly<Record<string, unknown>> = {
-      query: groundDestinationQueryWithoutCountryCode(
-        replaceCurrentLocation(query.query, locality.localityLabel),
-        context,
-        locality,
-      ),
-      timeWindow: query.timeWindow,
-      freshnessRequirement: query.freshnessRequirement,
-      geographyStrategy: query.geographyStrategy,
-      coarseLocality: locality,
-      ...(locality.countryCode ? { countryCode: locality.countryCode } : {}),
-      searchLanguage: 'en',
-      maxResults: 8,
-    };
+    const body = webRequestBody(query, context, locality);
     try {
       const response = await this.invoke('discover-web', { body });
       const payload = isRecord(response.data) ? response.data : undefined;
@@ -232,6 +297,99 @@ export class SupabaseWebSearchGateway implements WebSearchGateway {
         errorCode: 'PROVIDER_ERROR',
         message: 'Web discovery is unavailable.',
       };
+    }
+  }
+
+  async inspectStructuredEvents(query: PlannedSearchQuery): Promise<WebEvidenceGatewayResult> {
+    const startedAt = this.now();
+    const context = this.dependencies.context;
+    const locality = context.locationMode === 'CURRENT'
+      ? context.coarseLocality ?? await this.resolveCurrentLocality(context)
+      : destinationLocality(context);
+    const failure = (
+      errorCode: WebSearchErrorCode,
+      message: string,
+      providerHealth: ProviderHealth = 'UNAVAILABLE',
+    ): WebEvidenceGatewayResult => ({
+      status: 'FAILED',
+      leads: [],
+      inspections: [],
+      latencyMs: this.now() - startedAt,
+      providerHealth,
+      errorCode,
+      message,
+      inspectionDiagnostics: {
+        attemptedCount: 0,
+        successCount: 0,
+        structuredEventCount: 0,
+        parseFailureCount: 0,
+        latencyMs: 0,
+      },
+    });
+    if (!locality || /^current location$/i.test(locality.localityLabel.trim())) {
+      return failure('LOCALITY_UNAVAILABLE', 'A verified coarse locality is unavailable.', 'DEGRADED');
+    }
+    try {
+      const response = await this.invoke('discover-web', {
+        body: webRequestBody(query, context, locality, true),
+      });
+      const payload = isRecord(response.data) ? response.data : undefined;
+      if (response.error || !payload || !Array.isArray(payload.leads) || !Array.isArray(payload.inspections)) {
+        const errorPayload = await errorPayloadFrom(response.data, response.error);
+        const safeError = errorPayload && isRecord(errorPayload.error) ? errorPayload.error : undefined;
+        return failure(
+          safeErrorCode(safeError?.code),
+          typeof safeError?.message === 'string' ? safeError.message : 'Web evidence inspection is unavailable.',
+          safeProviderHealth(errorPayload?.health),
+        );
+      }
+      const leads = payload.leads.map(parseSafeLead).filter((lead): lead is WebSearchLead => Boolean(lead)).slice(0, 10);
+      const inspections = payload.inspections
+        .map(parseSafeInspection)
+        .filter((inspection): inspection is WebStructuredSourceInspection => Boolean(inspection))
+        .slice(0, 3);
+      const diagnostics = isRecord(payload.diagnostics) ? payload.diagnostics : {};
+      const attemptedCount = boundedInteger(diagnostics.inspectionAttemptedCount, 3) ?? inspections.length;
+      const successCount = boundedInteger(diagnostics.inspectionSuccessCount, 3) ??
+        inspections.filter(({ status }) => status === 'INSPECTED' || status === 'NO_STRUCTURED_EVENT').length;
+      const structuredEventCount = boundedInteger(diagnostics.structuredEventCount, 36) ??
+        inspections.reduce((count, item) => count + item.structuredEvents.length, 0);
+      const parseFailureCount = boundedInteger(diagnostics.inspectionParseFailureCount, 36) ??
+        inspections.reduce((count, item) => count + item.diagnostics.parseFailureCount, 0);
+      const inspectionLatencyMs = boundedInteger(diagnostics.inspectionLatencyMs, 60_000) ??
+        inspections.reduce((sum, item) => sum + item.latencyMs, 0);
+      const health = safeProviderHealth(payload.health);
+      return {
+        status: 'SUCCESS',
+        leads,
+        inspections,
+        latencyMs: this.now() - startedAt,
+        providerHealth: health,
+        diagnostics: {
+          provider: 'brave-search',
+          queryId: query.id,
+          resultCount: leads.length,
+          status: health,
+          latencyMs: this.now() - startedAt,
+          ...(diagnostics.freshnessFilter === 'pd' || diagnostics.freshnessFilter === 'pw' ||
+            diagnostics.freshnessFilter === 'pm'
+            ? { freshnessFilter: diagnostics.freshnessFilter }
+            : {}),
+          countryCodePresent: Boolean(locality.countryCode),
+          marketCountryUnavailable: !locality.countryCode,
+          geographyStrategy: query.geographyStrategy,
+          recoveryStage: query.recoveryStage,
+        },
+        inspectionDiagnostics: {
+          attemptedCount,
+          successCount,
+          structuredEventCount,
+          parseFailureCount,
+          latencyMs: inspectionLatencyMs,
+        },
+      };
+    } catch {
+      return failure('PROVIDER_ERROR', 'Web evidence inspection is unavailable.');
     }
   }
 }

@@ -12,3 +12,4 @@ export * from './temporalConsistency';
 export * from './temporalResolver';
 export * from './types';
 export * from './webSearchGateway';
+export * from './webEvidenceVerification';

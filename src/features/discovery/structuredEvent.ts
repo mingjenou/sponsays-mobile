@@ -17,8 +17,10 @@ export interface StructuredEventParser {
   parse(payload: unknown, context: StructuredEventParseContext): readonly ActivityCandidate[];
 }
 
-const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() ? value.trim() : undefined;
+const text = (value: unknown, maximum = 500): string | undefined =>
+  typeof value === 'string' && value.trim()
+    ? value.replace(/\s+/g, ' ').trim().slice(0, maximum)
+    : undefined;
 
 const number = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
@@ -26,16 +28,19 @@ const number = (value: unknown): number | undefined =>
 const object = (value: unknown): Record<string, unknown> | undefined =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 
-const eventNodes = (payload: unknown): readonly Record<string, unknown>[] => {
+const eventNodes = (payload: unknown, depth = 0): readonly Record<string, unknown>[] => {
+  if (depth > 4) return [];
+  if (Array.isArray(payload)) return payload.flatMap((item) => eventNodes(item, depth + 1));
   const root = object(payload);
   if (!root) return [];
-  const graph = Array.isArray(root['@graph']) ? root['@graph'] : [root];
-  return graph.flatMap((node) => {
-    const item = object(node);
-    const type = item?.['@type'];
-    const types = Array.isArray(type) ? type : [type];
-    return item && types.includes('Event') ? [item] : [];
-  });
+  const type = root['@type'];
+  const types = Array.isArray(type) ? type : [type];
+  const current = types.some((entry) => entry === 'Event' || entry === 'https://schema.org/Event')
+    ? [root]
+    : [];
+  return Array.isArray(root['@graph'])
+    ? [...current, ...eventNodes(root['@graph'], depth + 1)]
+    : current;
 };
 
 const validDate = (value: unknown): string | undefined => {
@@ -57,7 +62,7 @@ const parseEvent = (
   node: Record<string, unknown>,
   context: StructuredEventParseContext,
 ): ActivityCandidate | undefined => {
-  const title = text(node.name);
+  const title = text(node.name, 200);
   if (!title) return undefined;
   const location = object(node.location);
   const addressValue = location?.address;
@@ -69,7 +74,7 @@ const parseEvent = (
   ].filter(Boolean).join(', ');
   const address = text(addressValue) ?? (composedAddress || undefined);
   const geo = object(location?.geo);
-  const venueName = text(location?.name);
+  const venueName = text(location?.name, 200);
   const latitude = number(geo?.latitude);
   const longitude = number(geo?.longitude);
   const startsAt = validDate(node.startDate);
@@ -78,7 +83,7 @@ const parseEvent = (
   const offers = Array.isArray(node.offers) ? object(node.offers[0]) : object(node.offers);
   const price = number(offers?.price);
   const currency = text(offers?.priceCurrency);
-  const bookingUrl = text(offers?.url);
+  const bookingUrl = text(offers?.url, 2_048);
   const cancelled = isCancelled(status);
   const official = ['OFFICIAL_ORGANIZER', 'OFFICIAL_VENUE'].includes(context.source.authority);
   const safelySourced = context.source.legalUsageStatus === 'APPROVED' && isSafeSourceUrl(context.sourceUrl);
@@ -96,7 +101,7 @@ const parseEvent = (
     sourceType: context.source.sourceType,
     sourceName: context.source.name,
     authority: context.source.authority,
-    ...(text(node['@id']) ? { externalId: text(node['@id']) } : {}),
+    ...(text(node['@id'], 500) ? { externalId: text(node['@id'], 500) } : {}),
     url: context.sourceUrl,
     retrievedAt: context.retrievedAt,
     ...(validDate(node.datePublished) ? { publishedAt: validDate(node.datePublished) } : {}),
@@ -110,10 +115,10 @@ const parseEvent = (
     } : {}),
   };
   return {
-    activityId: text(node['@id']),
+    activityId: text(node['@id'], 500),
     kind: 'EVENT',
     title,
-    ...(text(node.description) ? { description: text(node.description) } : {}),
+    ...(text(node.description, 500) ? { description: text(node.description, 500) } : {}),
     category: 'Event',
     subcategories: [],
     tags: ['event'],
@@ -125,10 +130,13 @@ const parseEvent = (
     ...(text(addressObject?.addressCountry) ? { country: text(addressObject?.addressCountry) } : {}),
     ...(startsAt ? { startsAt } : {}),
     ...(endsAt ? { endsAt } : {}),
+    attendanceMode: 'FIXED_START',
     ...(price !== undefined ? { priceMin: price, priceMax: price, free: price === 0 } : {}),
     ...(currency ? { currency } : {}),
-    ...(bookingUrl && isSafeSourceUrl(bookingUrl) ? { bookingUrl } : {}),
-    ...(status ? { attributes: { eventStatus: status } } : {}),
+    ...(bookingUrl && isSafeSourceUrl(bookingUrl) && !new URL(bookingUrl).username && !new URL(bookingUrl).password
+      ? { bookingUrl }
+      : {}),
+    ...(status ? { eventStatus: status, attributes: { eventStatus: status } } : {}),
     provenance: [evidence],
     fieldConfidence: {
       ...(venueName ? { venue: confidence(venueName, context.source.id, context.retrievedAt, sourceConfidence) } : {}),
@@ -140,7 +148,11 @@ const parseEvent = (
       ...(price !== undefined ? { price: confidence({ min: price, max: price, currency }, context.source.id, context.retrievedAt, Math.min(sourceConfidence, 0.8)) } : {}),
     },
     sourceConfidence,
-    freshness: { retrievedAt: context.retrievedAt, sourceModifiedAt: validDate(node.dateModified) },
+    freshness: {
+      retrievedAt: context.retrievedAt,
+      lastVerifiedAt: context.retrievedAt,
+      sourceModifiedAt: validDate(node.dateModified),
+    },
     scarcity: endsAt && startsAt && Date.parse(endsAt) - Date.parse(startsAt) <= 12 * 60 * 60_000 ? 'ONE_OFF' : 'TEMPORARY',
     verificationStatus: cancelled ? 'REJECTED' : official && essentialFieldsPresent ? 'VERIFIED' : safelySourced ? 'PARTIALLY_VERIFIED' : 'DISCOVERY_ONLY',
     eligibilityStatus: cancelled ? 'HARD_INVALID' : official && safelySourced && essentialFieldsPresent ? 'RECOMMENDATION_ELIGIBLE' : 'NEEDS_VERIFICATION',

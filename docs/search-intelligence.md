@@ -98,6 +98,36 @@ SPONSAYS DECIDES WHAT TO RECOMMEND.
 
 M1B does not fetch lead URLs, copy Brave snippets into activity descriptions, create `ActivityCandidate` objects, or connect the gateway to Do, Blank Surprise or Around Me. M1C must add approved-source extraction and independent fact verification before any web lead can approach the existing eligibility and decision systems. Provider identity remains internal diagnostics and is never surfaced as recommendation attribution.
 
+## Bounded web evidence inspection
+
+Task 4F.1C extends the authenticated `discover-web` function with an optional structured-event evidence mode. The client still submits only the planned query, resolved window, freshness policy, geography strategy and coarse locality. Brave runs first on the server; only the first three distinct HTTPS URLs from that same current result set can be inspected. The client cannot nominate or override an upstream URL, method, headers, cookies or credentials, so the function is not an arbitrary proxy.
+
+Every initial and redirected target is checked separately. Inspection rejects credentials in URLs, non-HTTPS schemes, non-web ports, localhost, private/loopback/link-local/reserved IP targets and DNS resolutions containing a non-public address. Redirects are manual and capped at three. Each source has a maximum six-second timeout, HTML/XHTML-only content policy and 512 KB streaming response cap. Sources are inspected concurrently within the fixed three-source ceiling; there is no pagination, retry, recursive crawl, link following, subresource loading or access-control bypass.
+
+The server scans at most 12 bounded `application/ld+json` blocks and uses `JSON.parse` only. JavaScript and prose are never evaluated. It returns a tightly bounded projection of schema.org Event facts—identity, name, dates/status, venue/address/geo, offer price/currency/HTTPS booking URL and publication/modification dates. Raw HTML, response bodies and JSON-LD blobs are never returned or persisted.
+
+The Expo domain layer passes those sanitized facts through the existing `schemaOrgEventParser`, which creates the existing `ActivityCandidate` and defaults structured web events to `FIXED_START`. Existing entity resolution canonicalizes only corroborated identities; name alone remains insufficient. Existing field-authority verification selects facts while preserving source-level start/end evidence, and existing temporal consistency returns `CONSISTENT`, `CONFLICT`, `INSUFFICIENT_EVIDENCE` or `OUTSIDE_REQUEST_WINDOW`. An authoritative cancellation remains hard-invalid. Publication/modified dates remain freshness evidence and never substitute for occurrence time.
+
+Unknown domains receive `UNKNOWN` authority and legal usage, even when valid Event facts are present. A registered, enabled source must explicitly provide its authority and legal status. 4F.1C can therefore produce a `VERIFIED` factual evidence outcome for an approved source while still keeping web candidates outside normal Do: there is no `recommendationCandidate` bridge and no Do, Blank Surprise, Around Me, Decision Policy or Result Controls integration. 4F.1D owns that future controlled activation.
+
+Development-only, authenticated smoke diagnostics reuse Adelaide, Melbourne and London with the existing six-search ceiling. Each LIVE variant may inspect at most three pages, for a total ceiling of nine source inspections. The Me diagnostic shows only city/country, source domain, inspection status, structured Event count, bounded event identity/time/venue, temporal status, verification status, legal status and aggregate latency/counts. It never shows HTML, raw JSON-LD, exact coordinates, API keys or JWTs.
+
+WEB SEARCH FINDS POSSIBILITIES.
+
+STRUCTURED EXTRACTION FINDS FACTS.
+
+VERIFICATION ESTABLISHES CONFIDENCE.
+
+RESULT CONTROLS DECIDE WHO MAY PARTICIPATE.
+
+DECISION POLICY CHOOSES THE EXPERIENCE.
+
+## UX/UI impact assessment
+
+4F.1C changes no normal-user screen. The extra evidence is optional, bounded intelligence and currently appears only in an authenticated `__DEV__` diagnostic. For 4F.1D, the user-facing contract should remain one calm recommendation with category, title, short action, factual description, verified event date/time when needed, legitimate image, Read More, Show Location, I’M IN and Not this one. Confidence numbers, source counts, Brave/schema.org terminology, temporal states and provider-health internals should remain hidden unless research proves they materially improve trust.
+
+The three-source/six-second-per-source limits and aggregate latency diagnostics preserve a future choice between parallel verification, high-value-intent verification and recovery-only verification. Product integration must avoid a visible serial waterfall, retain clear loading/error recovery, preserve the existing primary-action hierarchy and accessibility, and translate technical failures into simple product states.
+
 ## Milestone handoff
 
 - M1 / 4F.1A: contracts, deterministic planning, mock execution, coverage and validation.

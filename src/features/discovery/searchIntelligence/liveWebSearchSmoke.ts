@@ -24,6 +24,8 @@ import type {
   WebSearchGateway,
   WebSearchLead,
 } from './webSearchGateway';
+import { supportsWebEvidenceInspection } from './webSearchGateway';
+import { verifyExtractedWebEvidence } from './webEvidenceVerification';
 
 export const LIVE_WEB_SEARCH_SMOKE_CITIES = [
   { city: 'Adelaide', expectedCountryCode: 'AU' },
@@ -48,6 +50,19 @@ export interface LiveWebSearchSmokeLead {
   readonly publishedAt?: string;
 }
 
+export interface LiveWebEvidenceSmokeItem {
+  readonly sourceDomain: string;
+  readonly inspectionStatus: string;
+  readonly structuredEventCount: number;
+  readonly eventTitle?: string;
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+  readonly venueName?: string;
+  readonly temporalConsistencyStatus?: string;
+  readonly verificationStatus: string;
+  readonly legalUsageStatus?: string;
+}
+
 export interface LiveWebSearchSmokeResult {
   readonly city: string;
   readonly localityLabel?: string;
@@ -63,6 +78,12 @@ export interface LiveWebSearchSmokeResult {
   readonly latencyMs: number;
   readonly marketCountryUnavailable: boolean;
   readonly leads: readonly LiveWebSearchSmokeLead[];
+  readonly webEvidence: readonly LiveWebEvidenceSmokeItem[];
+  readonly inspectionAttemptedCount?: number;
+  readonly inspectionSuccessCount?: number;
+  readonly structuredEventCount?: number;
+  readonly inspectionParseFailureCount?: number;
+  readonly inspectionLatencyMs?: number;
   readonly errorCode?: LiveWebSearchSmokeErrorCode;
 }
 
@@ -173,6 +194,7 @@ const failureForCity = (
   latencyMs: 0,
   marketCountryUnavailable: true,
   leads: [],
+  webEvidence: [],
   errorCode,
 });
 
@@ -184,6 +206,7 @@ const runVariant = async ({
   query,
   freshnessRequirement,
   gateway,
+  resolvedRequest,
 }: {
   city: string;
   expectedCountryCode: string;
@@ -192,12 +215,56 @@ const runVariant = async ({
   query: PlannedSearchQuery;
   freshnessRequirement: 'LIVE' | 'RECENT';
   gateway: WebSearchGateway;
+  resolvedRequest: ReturnType<typeof createResolvedSearchRequest>;
 }): Promise<LiveWebSearchSmokeResult> => {
-  const result = await gateway.search({
+  const plannedQuery = {
     ...query,
     id: `${query.id}-smoke-${freshnessRequirement.toLocaleLowerCase()}`,
     freshnessRequirement,
-  });
+  };
+  const inspectionGateway = freshnessRequirement === 'LIVE' && supportsWebEvidenceInspection(gateway)
+    ? gateway
+    : undefined;
+  const inspectionResult = inspectionGateway
+    ? await inspectionGateway.inspectStructuredEvents(plannedQuery)
+    : undefined;
+  const result = inspectionResult ?? await gateway.search(plannedQuery);
+  const verified = inspectionResult
+    ? verifyExtractedWebEvidence({
+        inspections: inspectionResult.inspections,
+        timeWindows: resolvedRequest.resolvedTimeWindows,
+        freshnessPolicy: resolvedRequest.freshnessPolicy,
+        discoveryIntents: resolvedRequest.discoveryIntents,
+        originalQuery: resolvedRequest.originalQuery,
+      })
+    : undefined;
+  const webEvidence: LiveWebEvidenceSmokeItem[] = verified
+    ? verified.pageOutcomes.flatMap((page) => {
+        const events = verified.evidence.filter(({ candidate }) => candidate.provenance.some(({ url }) => {
+          if (!url) return false;
+          try { return new URL(url).hostname.replace(/^www\./i, '').toLocaleLowerCase() === page.sourceDomain; }
+          catch { return false; }
+        }));
+        if (!events.length) return [{
+          sourceDomain: page.sourceDomain,
+          inspectionStatus: page.inspectionStatus,
+          structuredEventCount: page.structuredEventCount,
+          verificationStatus: page.verificationStatus,
+        }];
+        return events.slice(0, 5).map(({ candidate, temporalConsistency, verificationStatus }) => ({
+          sourceDomain: page.sourceDomain,
+          inspectionStatus: page.inspectionStatus,
+          structuredEventCount: page.structuredEventCount,
+          eventTitle: candidate.title,
+          ...(candidate.startsAt ? { startsAt: candidate.startsAt } : {}),
+          ...(candidate.endsAt ? { endsAt: candidate.endsAt } : {}),
+          ...(candidate.venueName ? { venueName: candidate.venueName } : {}),
+          temporalConsistencyStatus: temporalConsistency.status,
+          verificationStatus,
+          legalUsageStatus: candidate.legalUsageStatus,
+        }));
+      }).slice(0, 15)
+    : [];
   return {
     city,
     localityLabel: context.coarseLocality?.localityLabel ?? destination.localityLabel,
@@ -219,6 +286,14 @@ const runVariant = async ({
     latencyMs: result.latencyMs,
     marketCountryUnavailable: result.diagnostics?.marketCountryUnavailable ?? !context.coarseLocality?.countryCode,
     leads: safeLeads(result.leads),
+    webEvidence,
+    ...(inspectionResult ? {
+      inspectionAttemptedCount: inspectionResult.inspectionDiagnostics.attemptedCount,
+      inspectionSuccessCount: inspectionResult.inspectionDiagnostics.successCount,
+      structuredEventCount: inspectionResult.inspectionDiagnostics.structuredEventCount,
+      inspectionParseFailureCount: inspectionResult.inspectionDiagnostics.parseFailureCount,
+      inspectionLatencyMs: inspectionResult.inspectionDiagnostics.latencyMs,
+    } : {}),
     ...(result.status === 'SUCCESS' ? {} : { errorCode: safeGatewayError(result.errorCode) }),
   };
 };
@@ -279,6 +354,7 @@ export const runLiveWebSearchSmoke = async (
         query: planned,
         freshnessRequirement: planned.freshnessRequirement,
         gateway,
+        resolvedRequest: request,
       }));
       output.push(await runVariant({
         ...definition,
@@ -287,6 +363,7 @@ export const runLiveWebSearchSmoke = async (
         query: planned,
         freshnessRequirement: 'RECENT',
         gateway,
+        resolvedRequest: request,
       }));
     } catch {
       output.push(failureForCity(

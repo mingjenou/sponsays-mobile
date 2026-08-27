@@ -202,7 +202,7 @@ export default function MeScreen() {
           <View style={styles.developerCard}>
             <Text style={styles.developerTitle}>Live provider diagnostics</Text>
             <Text style={styles.developerCopy}>
-              Runs six bounded, transient searches across Adelaide, Melbourne and London.
+              Runs six transient searches and up to nine bounded source inspections across Adelaide, Melbourne and London.
             </Text>
             <TextButton
               disabled={smokeRunning}
@@ -290,12 +290,39 @@ function SmokeResultCard({ result }: { result: LiveWebSearchSmokeResult }) {
       <Text style={styles.smokeMeta}>
         marketCountryUnavailable: {result.marketCountryUnavailable ? 'true' : 'false'}
       </Text>
+      {result.inspectionAttemptedCount !== undefined ? (
+        <Text style={styles.smokeMeta}>
+          Inspected {result.inspectionSuccessCount ?? 0}/{result.inspectionAttemptedCount} · {' '}
+          {result.structuredEventCount ?? 0} Event nodes · {result.inspectionParseFailureCount ?? 0} parse failures · {' '}
+          {result.inspectionLatencyMs ?? 0} ms
+        </Text>
+      ) : null}
       {result.errorCode ? <Text style={styles.smokeError}>{result.errorCode}</Text> : null}
       {result.leads.map((lead, index) => (
         <View key={`${lead.sourceDomain}-${lead.title}-${index}`} style={styles.smokeLead}>
           <Text numberOfLines={2} style={styles.smokeLeadTitle}>{index + 1}. {lead.title}</Text>
           <Text numberOfLines={1} style={styles.smokeLeadMeta}>
             {lead.sourceDomain}{lead.publishedAt ? ` · ${formatSmokeDate(lead.publishedAt)}` : ''}
+          </Text>
+        </View>
+      ))}
+      {result.webEvidence.map((evidence, index) => (
+        <View key={`${evidence.sourceDomain}-${evidence.eventTitle ?? 'page'}-${index}`} style={styles.smokeEvidence}>
+          <Text numberOfLines={2} style={styles.smokeLeadTitle}>
+            {evidence.eventTitle ?? evidence.sourceDomain}
+          </Text>
+          <Text style={styles.smokeLeadMeta}>
+            {evidence.sourceDomain} · {evidence.inspectionStatus} · {evidence.structuredEventCount} Event nodes
+          </Text>
+          {evidence.startsAt || evidence.venueName ? (
+            <Text style={styles.smokeLeadMeta}>
+              {[evidence.startsAt ? formatSmokeTimestamp(evidence.startsAt) : undefined, evidence.endsAt ? `to ${formatSmokeTimestamp(evidence.endsAt)}` : undefined, evidence.venueName]
+                .filter(Boolean).join(' · ')}
+            </Text>
+          ) : null}
+          <Text style={styles.smokeLeadMeta}>
+            {[evidence.temporalConsistencyStatus, evidence.verificationStatus, evidence.legalUsageStatus]
+              .filter(Boolean).join(' · ')}
           </Text>
         </View>
       ))}
@@ -306,6 +333,11 @@ function SmokeResultCard({ result }: { result: LiveWebSearchSmokeResult }) {
 const formatSmokeDate = (value: string): string => {
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : 'Date unavailable';
+};
+
+const formatSmokeTimestamp = (value: string): string => {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : 'Time unavailable';
 };
 
 const styles = StyleSheet.create({
@@ -415,6 +447,12 @@ const styles = StyleSheet.create({
   smokeMeta: { ...typography.providerAttribution, color: colors.charcoalSoft },
   smokeError: { ...typography.caption, color: colors.danger },
   smokeLead: { gap: spacing.xxs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs },
+  smokeEvidence: {
+    gap: spacing.xxs,
+    borderTopWidth: 1,
+    borderTopColor: colors.blue,
+    paddingTop: spacing.xs,
+  },
   smokeLeadTitle: { ...typography.caption, color: colors.charcoal },
   smokeLeadMeta: { ...typography.providerAttribution, color: colors.charcoalMuted },
 });

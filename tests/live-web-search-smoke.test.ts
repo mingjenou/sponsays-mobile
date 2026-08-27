@@ -202,7 +202,10 @@ test('gateway keeps the smoke request at eight results with no coordinates or pa
     resolve(repositoryRoot, 'src/features/discovery/searchIntelligence/supabaseWebSearchGateway.ts'),
     'utf8',
   );
-  const bodySource = source.slice(source.indexOf('const body:'), source.indexOf('try {', source.indexOf('const body:')));
+  const bodySource = source.slice(
+    source.indexOf('const webRequestBody'),
+    source.indexOf('const safeInspectionStatus'),
+  );
   assert.match(bodySource, /maxResults: 8/);
   assert.doesNotMatch(bodySource, /latitude|longitude|offset|page|cursor/);
 });

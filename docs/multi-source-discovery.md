@@ -108,9 +108,11 @@ Google remains an important future factual venue backbone for place identity, co
 
 ## Structured events and tourism
 
-`schemaOrgEventParser` extracts offline `schema.org/Event` data for approved inputs: name, description, start/end, status, location/geo, address and offers. Tests cover valid, cancelled, missing-datetime, missing-venue, paid and free events. Missing facts remain unknown; cancellation is hard-invalid; incomplete events need verification.
+`schemaOrgEventParser` extracts offline `schema.org/Event` data for approved inputs: name, bounded description, start/end, status, location/geo, address and offers. It accepts single objects, arrays and `@graph`, preserves source-level temporal evidence and defaults structured web events to `FIXED_START`. Tests cover valid, cancelled, missing-datetime, missing-venue/geo, paid/free events, malformed blocks, conflicts, unsafe booking links and requested-window failures. Missing facts remain unknown; cancellation is hard-invalid; incomplete events need verification.
 
-The parser does not fetch pages. Task 4F may connect approved structured feeds, trusted official websites, tourism bodies, council calendars, cultural listings and museum feeds to these contracts after ingestion, access and legal controls exist. `TourismProvider` is city-independent architecture only today.
+The parser does not fetch pages. Task 4F.1C adds a separate server-only inspection boundary: Brave discovers the current lead set, `discover-web` inspects at most three server-selected HTTPS pages, and returns only sanitized structured Event facts. That boundary performs target/redirect/DNS checks, timeout/content-type/byte limits and deterministic JSON parsing; it never returns HTML or accepts a caller URL. The application parser then normalizes facts into `ActivityCandidate`, existing entity resolution and field authority canonicalize them, and existing temporal consistency verifies occurrence evidence against `ResolvedTimeWindow`.
+
+Source extraction is not source approval. Unknown Brave domains stay `UNKNOWN`/`REVIEW_REQUIRED` and cannot become recommendation eligible. Approved structured feeds, trusted official websites, tourism bodies, council calendars, cultural listings and museum feeds require explicit registry/legal policy. 4F.1C remains transient evidence infrastructure and does not connect web candidates to normal recommendations; 4F.1D owns controlled participation through Result Controls and the later decision/final-validation stages.
 
 ## Freshness and scarcity
 

@@ -51,6 +51,51 @@ export interface WebSearchGateway {
   search(query: PlannedSearchQuery): Promise<WebSearchGatewayResult>;
 }
 
+export type WebSourceInspectionStatus =
+  | 'INSPECTED'
+  | 'NO_STRUCTURED_EVENT'
+  | 'INSPECTION_UNAVAILABLE'
+  | 'UNSAFE_TARGET'
+  | 'TOO_MANY_REDIRECTS'
+  | 'TIMEOUT'
+  | 'NON_HTML'
+  | 'RESPONSE_TOO_LARGE';
+
+export interface WebStructuredSourceInspection {
+  readonly sourceDomain: string;
+  readonly sourceUrl: string;
+  readonly status: WebSourceInspectionStatus;
+  readonly retrievedAt: string;
+  readonly latencyMs: number;
+  readonly structuredEvents: readonly unknown[];
+  readonly diagnostics: {
+    readonly jsonLdBlockCount: number;
+    readonly parseFailureCount: number;
+    readonly redirectCount: number;
+    readonly bytesRead: number;
+  };
+}
+
+export interface WebEvidenceGatewayResult extends WebSearchGatewayResult {
+  readonly inspections: readonly WebStructuredSourceInspection[];
+  readonly inspectionDiagnostics: {
+    readonly attemptedCount: number;
+    readonly successCount: number;
+    readonly structuredEventCount: number;
+    readonly parseFailureCount: number;
+    readonly latencyMs: number;
+  };
+}
+
+export interface WebEvidenceInspectionGateway extends WebSearchGateway {
+  inspectStructuredEvents(query: PlannedSearchQuery): Promise<WebEvidenceGatewayResult>;
+}
+
+export const supportsWebEvidenceInspection = (
+  gateway: WebSearchGateway,
+): gateway is WebEvidenceInspectionGateway =>
+  'inspectStructuredEvents' in gateway && typeof gateway.inspectStructuredEvents === 'function';
+
 export class DisabledWebSearchGateway implements WebSearchGateway {
   readonly id = 'disabled-web-search';
 
