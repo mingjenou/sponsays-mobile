@@ -90,6 +90,14 @@ import {
 } from '@/src/features/recommendations/eligibility';
 import { buildResultControlledPool } from '@/src/features/recommendations/resultControls';
 import {
+  RecommendationModerationActions,
+  type ModerationActionResult,
+} from '@/src/features/recommendations/RecommendationModerationActions';
+import {
+  createRecommendationReport,
+  type RecommendationReportReason,
+} from '@/src/features/recommendations/reportService';
+import {
   createRecommendationHistoryEntry,
   type RecommendationHistoryEntry,
 } from '@/src/features/recommendations/recommendationHistory';
@@ -107,7 +115,16 @@ import {
   markRecommendationRejected,
   persistShownRecommendation,
 } from '@/src/features/recommendations/persistenceService';
-import { trackRecommendationPersistence } from '@/src/features/recommendations/persistenceReadiness';
+import {
+  trackRecommendationPersistence,
+  waitForRecommendationPersistence,
+} from '@/src/features/recommendations/persistenceReadiness';
+import {
+  addPersonalBlockToSuppressionSnapshot,
+  blockCandidateForCurrentUser,
+  loadCandidateSuppressionSnapshot,
+  type CandidateSuppressionSnapshot,
+} from '@/src/features/recommendations/suppressionService';
 import { cacheRecommendation } from '@/src/features/recommendations/recommendationCache';
 import { buildPlannedExperience } from '@/src/features/planned/plannedLifecycle';
 import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
@@ -147,6 +164,7 @@ export default function DoScreen() {
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
   const candidatePoolObservedAt = useRef<string | null>(null);
+  const suppressionSnapshot = useRef<CandidateSuppressionSnapshot | null>(null);
   const surpriseSession = useRef<SurpriseCandidateSession | null>(null);
   const discoveryContext = useRef<DiscoveryContext | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
@@ -170,6 +188,7 @@ export default function DoScreen() {
     candidatePool.current = reset.candidatePool;
     candidatePoolKey.current = reset.candidatePoolKey;
     candidatePoolObservedAt.current = null;
+    suppressionSnapshot.current = null;
     surpriseSession.current = null;
     discoveryContext.current = reset.discoveryLocation;
     persistenceSession.current = reset.persistenceSession;
@@ -199,6 +218,7 @@ export default function DoScreen() {
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
+    suppressionSnapshot.current = null;
     surpriseSession.current = null;
     discoveryContext.current = null;
     persistenceSession.current = null;
@@ -214,15 +234,20 @@ export default function DoScreen() {
     setLocationLabel(getIdleDiscoveryLocationLabel(locationSelection, Boolean(user)));
   };
 
-  const enqueuePersistence = (operation: () => Promise<unknown>): Promise<void> => {
+  const enqueuePersistence = <T,>(operation: () => Promise<T>): Promise<T | undefined> => {
     const operationGeneration = authGeneration.current;
-    persistenceQueue.current = persistenceQueue.current
-      .then(async () => {
-        if (authGeneration.current !== operationGeneration) return;
-        await operation();
-      })
-      .catch((error: unknown) => logDataError('persistence-queue', error));
-    return persistenceQueue.current;
+    const queuedOperation = persistenceQueue.current.then(async () => {
+      if (authGeneration.current !== operationGeneration) return undefined;
+      return operation();
+    });
+    persistenceQueue.current = queuedOperation.then(
+      () => undefined,
+      (error: unknown) => logDataError('persistence-queue', error),
+    );
+    return queuedOperation.catch((error: unknown) => {
+      logDataError('persistence-operation', error);
+      return undefined;
+    });
   };
 
   const decide = async (rejections = rejectedIds, rankPosition = replacementCount + 1) => {
@@ -236,6 +261,7 @@ export default function DoScreen() {
       candidatePool.current = null;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
+      suppressionSnapshot.current = null;
       surpriseSession.current = null;
       discoveryContext.current = null;
       setProviderMessage(undefined);
@@ -260,6 +286,7 @@ export default function DoScreen() {
       candidatePool.current = null;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
+      suppressionSnapshot.current = null;
       surpriseSession.current = null;
       discoveryContext.current = null;
       persistenceSession.current = null;
@@ -557,9 +584,19 @@ export default function DoScreen() {
       setStatus('provider-error');
       return;
     }
+    if (user) {
+      suppressionSnapshot.current = await loadCandidateSuppressionSnapshot(
+        candidates ?? [],
+        suppressionSnapshot.current,
+      );
+      if (authChanged()) return;
+    }
     let sharedEligibilityPool = buildResultControlledPool(
       candidates ?? [],
       createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
+      suppressionSnapshot.current
+        ? { suppressionProvider: suppressionSnapshot.current }
+        : undefined,
     );
     if (acquiredSurprise && surpriseSession.current && surpriseDiscoveryOptions &&
       shouldExpandSurpriseDiscovery(sharedEligibilityPool.eligibleCandidates)) {
@@ -593,9 +630,19 @@ export default function DoScreen() {
           ? 'UNAVAILABLE'
           : 'DEGRADED';
       placeProviderHealth = acquiredSurprise.providerHealth;
+      if (user) {
+        suppressionSnapshot.current = await loadCandidateSuppressionSnapshot(
+          candidates,
+          suppressionSnapshot.current,
+        );
+        if (authChanged()) return;
+      }
       sharedEligibilityPool = buildResultControlledPool(
         candidates,
         createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
+        suppressionSnapshot.current
+          ? { suppressionProvider: suppressionSnapshot.current }
+          : undefined,
       );
     }
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
@@ -625,6 +672,14 @@ export default function DoScreen() {
       ...lastDiscoveryTrace.current,
       ...eligibilityDiagnostics,
       ...sharedEligibilityPool.diagnostics,
+      ...(suppressionSnapshot.current
+        ? {
+            suppressionHealth: suppressionSnapshot.current.health,
+            suppressionRequestedCount: suppressionSnapshot.current.diagnostics.requestedCount,
+            suppressionCheckedCount: suppressionSnapshot.current.diagnostics.checkedCount,
+            suppressionUnknownCount: suppressionSnapshot.current.diagnostics.unknownCount,
+          }
+        : {}),
       eligibleCount: hardEligibleCount,
       ...(surpriseSession.current
         ? createSurpriseDiscoveryTrace(
@@ -725,13 +780,14 @@ export default function DoScreen() {
         if (recommendationId && capturedSession) {
           const capturedRecommendationId = recommendationId;
           const persistence = enqueuePersistence(async () => {
-            if (!capturedSession.writable) return;
-            await persistShownRecommendation({
+            if (!capturedSession.writable) return false;
+            const result = await persistShownRecommendation({
               id: capturedRecommendationId,
               sessionId: capturedSession.id,
               recommendation: next,
               rankPosition: effectiveRankPosition,
             });
+            return result.authenticated && !result.error && Boolean(result.data);
           });
           trackRecommendationPersistence(capturedRecommendationId, persistence);
         }
@@ -740,10 +796,10 @@ export default function DoScreen() {
     }, 450);
   };
 
-  const rejectRecommendation = () => {
+  const advanceFromCurrentRecommendation = (persistRejection: boolean) => {
     if (!recommendation) return;
     const recommendationId = currentRecommendationId.current;
-    if (user && recommendationId) {
+    if (persistRejection && user && recommendationId) {
       enqueuePersistence(() => markRecommendationRejected(recommendationId));
     }
     const rejectedProviderId = recommendation.place.providerId ?? recommendation.place.id;
@@ -758,6 +814,56 @@ export default function DoScreen() {
 
     setReplacementCount((count) => count + 1);
     void decide(nextRejectedIds, replacementCount + 2);
+  };
+
+  const rejectRecommendation = () => advanceFromCurrentRecommendation(true);
+
+  const reportRecommendation = async (
+    reason: RecommendationReportReason,
+    notes: string,
+  ): Promise<ModerationActionResult> => {
+    const recommendationId = currentRecommendationId.current;
+    if (!user || !recommendation || recommendation.place.provider === 'mock' || !recommendationId) {
+      return { success: false, message: "We couldn't submit that report right now. Try again." };
+    }
+    const persisted = await waitForRecommendationPersistence(recommendationId);
+    if (!persisted || currentRecommendationId.current !== recommendationId) {
+      return { success: false, message: "We couldn't submit that report right now. Try again." };
+    }
+    const result = await createRecommendationReport({ recommendationId, reason, notes });
+    if (!result.authenticated || result.error || !result.data) {
+      return {
+        success: false,
+        message: result.error?.message ?? "We couldn't submit that report right now. Try again.",
+      };
+    }
+    setProviderMessage("Thanks — we'll review it.");
+    advanceFromCurrentRecommendation(false);
+    return { success: true };
+  };
+
+  const blockRecommendation = async (): Promise<ModerationActionResult> => {
+    if (!user || !recommendation || recommendation.place.provider === 'mock') {
+      return { success: false, message: "We couldn't save that block right now. Try again." };
+    }
+    const identity = {
+      provider: recommendation.place.provider,
+      providerId: recommendation.place.providerId,
+    };
+    const result = await blockCandidateForCurrentUser(identity);
+    if (!result.authenticated || result.error || !result.data) {
+      return {
+        success: false,
+        message: result.error?.message ?? "We couldn't save that block right now. Try again.",
+      };
+    }
+    suppressionSnapshot.current = addPersonalBlockToSuppressionSnapshot(
+      suppressionSnapshot.current,
+      identity,
+    );
+    setProviderMessage("Okay — you won't see that again.");
+    advanceFromCurrentRecommendation(false);
+    return { success: true };
   };
 
   const acceptRecommendation = () => {
@@ -808,6 +914,7 @@ export default function DoScreen() {
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
+    suppressionSnapshot.current = null;
     surpriseSession.current = null;
     discoveryContext.current = null;
     setProviderMessage(undefined);
@@ -847,9 +954,12 @@ export default function DoScreen() {
             <RevealCard
               recommendation={recommendation}
               canReplace={replacementCount < MAX_REPLACEMENTS_PER_SESSION}
+              moderationEnabled={Boolean(user && recommendation.place.provider !== 'mock')}
               onAccept={acceptRecommendation}
               onAdjust={resetSession}
+              onBlock={blockRecommendation}
               onReject={rejectRecommendation}
+              onReport={reportRecommendation}
             />
             <Text style={styles.replacementText}>{replacementCopy(replacementCount)}</Text>
           </View>
@@ -979,20 +1089,29 @@ function DecisionMark({ loading = false }: { loading?: boolean }) {
 function RevealCard({
   recommendation,
   canReplace,
+  moderationEnabled,
   onAccept,
   onAdjust,
+  onBlock,
   onReject,
+  onReport,
 }: {
   recommendation: RecommendationResult;
   canReplace: boolean;
+  moderationEnabled: boolean;
   onAccept: () => void;
   onAdjust: () => void;
+  onBlock: () => Promise<ModerationActionResult>;
   onReject: () => void;
+  onReport: (reason: RecommendationReportReason, notes: string) => Promise<ModerationActionResult>;
 }) {
   const { place } = recommendation;
   return (
     <View style={styles.revealCard}>
       <View style={styles.cardContent}>
+        {moderationEnabled ? (
+          <RecommendationModerationActions onBlock={onBlock} onReport={onReport} />
+        ) : null}
         <View style={styles.categoryPill}>
           <Text style={styles.categoryText}>{isEventCandidate(place) ? 'EVENT' : place.category ?? 'Place'}</Text>
         </View>

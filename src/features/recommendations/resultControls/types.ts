@@ -37,6 +37,7 @@ export type ResultPriorityClass = 'LIMITED_TIME' | 'PERMANENT' | 'NEUTRAL';
 export type ResultSuppressionStatus = 'NONE' | 'REVIEW_REQUIRED' | 'SUPPRESSED';
 
 export type ResultSuppressionReason =
+  | 'USER_BLOCK'
   | 'SAFETY_REVIEW'
   | 'LEGAL_REVIEW'
   | 'USER_REPORT_THRESHOLD'
