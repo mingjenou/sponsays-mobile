@@ -49,7 +49,7 @@ export function SponsayCard({
           <PrimaryButton
             label="I’M IN"
             onPress={onAccept}
-            icon={<Ionicons name="arrow-forward" size={19} color={colors.surface} />}
+            icon={<Ionicons name="arrow-forward" size={19} color={colors.brandForeground} />}
             accessibilityHint="Open the action view for this recommendation"
           />
           <TextButton label={rejectionLabel} onPress={onReject} disabled={rejectionDisabled} />

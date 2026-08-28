@@ -111,9 +111,9 @@ export function RecommendationModerationActions({
               style={({ pressed }) => [styles.menuAction, pressed && styles.pressed]}
             >
               {submitting ? (
-                <ActivityIndicator size="small" color={colors.coral} />
+                <ActivityIndicator size="small" color={colors.coralText} />
               ) : (
-                <Ionicons name="eye-off-outline" size={20} color={colors.coral} />
+                <Ionicons name="eye-off-outline" size={20} color={colors.coralText} />
               )}
               <Text style={[styles.menuActionText, styles.blockText]}>Don&apos;t show me this again</Text>
             </Pressable>
@@ -193,7 +193,7 @@ export function RecommendationModerationActions({
                 onPress={() => void submitReport()}
                 style={({ pressed }) => [styles.reportButton, pressed && styles.pressed]}
               >
-                {submitting ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.reportButtonText}>Report</Text>}
+                {submitting ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.reportButtonText}>Report</Text>}
               </Pressable>
             </ScrollView>
           </View>
@@ -237,10 +237,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
   },
   menuActionText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
-  blockText: { color: colors.coral },
+  blockText: { color: colors.coralText },
   cancelAction: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   cancelText: { ...typography.bodyStrong, color: colors.charcoalSoft },
-  error: { ...typography.caption, color: colors.coral, textAlign: 'center' },
+  error: { ...typography.caption, color: colors.danger, textAlign: 'center' },
   reportHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reasonList: { gap: spacing.xs, paddingBottom: spacing.xs },
@@ -274,5 +274,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.coral,
   },
-  reportButtonText: { ...typography.button, color: colors.surface },
+  reportButtonText: { ...typography.button, color: colors.brandForeground },
 });

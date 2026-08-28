@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { ...typography.heading2, color: colors.surface },
+  avatarText: { ...typography.heading2, color: colors.brandForeground },
   profileCopy: { flex: 1, gap: spacing.xxs },
   name: { ...typography.heading2, color: colors.charcoal },
   location: { ...typography.caption, color: colors.charcoalMuted },

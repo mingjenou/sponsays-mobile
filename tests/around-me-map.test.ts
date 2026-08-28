@@ -102,7 +102,8 @@ test('selected marker keeps stable identity and native pin geometry', async () =
   assert.match(screen, /key=\{identity\}/);
   assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
-  assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=|anchor=|image=/);
+  const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.doesNotMatch(marker, /identifier=|zIndex=|accessibilityState=|anchor=|image=/);
 });
 
 test('iOS markers use native pins without image snapshots or tracking hacks', async () => {
@@ -177,7 +178,8 @@ test('selection changes never alter the stable marker tree or underlying image r
 test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert.match(screen, /return loadViewport\(nextRegion, nextLocation, 'initial', token\)/);
+  assert.match(screen, /void retryPhysicalLocation\(token, true\)/);
+  assert.match(screen, /await loadViewport\(nextRegion, nextLocation, 'initial', authToken\)/);
   assert.match(settledHandler, /type: 'viewport-settled'/);
   assert.doesNotMatch(settledHandler, /loadViewport/);
   assert.match(screen, /onPress=\{refreshCurrentViewport\}/);

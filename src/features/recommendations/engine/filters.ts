@@ -47,7 +47,8 @@ export const createEligibilityContextFromRecommendation = (
 export const applyHardFilters = (
   candidates: DiscoveryCandidate[],
   context: RecommendationContext,
+  now: Date = new Date(),
 ): DiscoveryCandidate[] => buildResultControlledPool(
   candidates,
-  createEligibilityContextFromRecommendation(context),
+  createEligibilityContextFromRecommendation(context, now),
 ).eligibleCandidates;

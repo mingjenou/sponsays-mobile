@@ -127,7 +127,7 @@ export default function RecommendationActionScreen() {
         <PrimaryButton
           label="GET DIRECTIONS"
           onPress={() => void openDirections()}
-          icon={<Ionicons name="navigate" size={18} color={colors.surface} />}
+          icon={<Ionicons name="navigate" size={18} color={colors.brandForeground} />}
           accessibilityHint="Open directions in your maps app"
         />
         <Pressable
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   backButton: { left: spacing.md },
   saveButton: { right: spacing.md },
   sheet: { marginTop: -24, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
-  commitment: { ...typography.eyebrow, color: colors.coral },
+  commitment: { ...typography.eyebrow, color: colors.coralText },
   title: { ...typography.recommendationTitle, color: colors.charcoal },
   subtitle: { ...typography.body, color: colors.charcoalSoft, marginTop: -8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

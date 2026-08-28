@@ -35,17 +35,26 @@ export const normalizeLegacySpontaneityMode = (
 export type RecommendationFinalValidator = (
   candidate: DiscoveryCandidate,
   context: EligibilityContext,
+  now: Date,
 ) => EligibilityDecision;
 
 export const makeRecommendation = (
   candidates: DiscoveryCandidate[],
   context: RecommendationContext,
   random: () => number = Math.random,
-  finalValidator: RecommendationFinalValidator = validateFinalRecommendation,
+  finalValidatorOrNow: RecommendationFinalValidator | Date = validateFinalRecommendation,
+  now?: Date,
 ): RecommendationResult | undefined => {
-  const eligible = applyHardFilters(candidates, context);
-  const finalContext = createEligibilityContextFromRecommendation(context);
-  const finalValid = eligible.filter((candidate) => finalValidator(candidate, finalContext).eligible);
+  const finalValidator = finalValidatorOrNow instanceof Date
+    ? validateFinalRecommendation
+    : finalValidatorOrNow;
+  const decisionNow = finalValidatorOrNow instanceof Date
+    ? finalValidatorOrNow
+    : now ?? new Date();
+  const eligible = applyHardFilters(candidates, context, decisionNow);
+  const finalContext = createEligibilityContextFromRecommendation(context, decisionNow);
+  const finalValid = eligible.filter((candidate) =>
+    finalValidator(candidate, finalContext, decisionNow).eligible);
   const discoveryPool = preferDiscoveryIntentMatches(finalValid, context.discoveryIntent);
   const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));
   const diversityHistory = [
