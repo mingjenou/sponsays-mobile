@@ -693,7 +693,7 @@ export default function DoScreen() {
         );
       }
       const activeCandidates = invariant.candidates;
-      const next = makeRecommendation(activeCandidates, recommendationContext);
+      const next = makeRecommendation(activeCandidates, recommendationContext, Math.random, discoveryNow);
       setRecommendation(next);
       if (!next && providerContractRecovery) {
         setProviderMessage("We couldn't verify opening hours for this search. Try again shortly.");

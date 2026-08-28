@@ -161,7 +161,7 @@ const selectThroughDoPipeline = ({
     recommendationPool.candidates,
     context.discoveryContext!,
   );
-  const recommendation = makeRecommendation(invariant.candidates, context, sampleRandom);
+  const recommendation = makeRecommendation(invariant.candidates, context, sampleRandom, now);
   assert.ok(recommendation);
   return {
     recommendation,
