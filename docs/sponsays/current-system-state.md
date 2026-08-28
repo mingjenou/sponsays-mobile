@@ -75,18 +75,55 @@ Eight tracked migrations are present:
 
 The obsolete, never-committed `202608210001_milestone_2_accounts.sql` is historical recovery evidence only and must never be applied.
 
+## Step 6 live reconciliation
+
+The following read-only checks were completed on 2026-08-28. No migration,
+function deployment, secret change, branch change, merge, or release was made.
+
+| Historical or repository claim | Live/repository evidence | Classification |
+| --- | --- | --- |
+| PR #8 is the corrected reconciliation pull request | PR #8 is open, draft, unmerged, `MERGEABLE`, and `CLEAN`; base `25d82761...`, head `769523a...` | Confirmed current |
+| The corrected head passed automated Quality | GitHub run `33134988493` succeeded on exact head `769523a...`; install, tests, type-check, and lint all passed | Confirmed current |
+| PR #7 is obsolete and closed | PR #7 is closed, unmerged, and still points to legacy head `2c0c3fa...` | Confirmed current |
+| `main` has required protection/checks | GitHub's protection and ruleset APIs return `403` because the private repository's current plan does not provide the feature | Superseded by live evidence; protection is unavailable under the current plan |
+| Eight migrations are the complete live migration ledger | The repository has eight consolidated files; Supabase records eleven applied migration entries | Conflicting history, with current schema parity substantially confirmed |
+| Destination/event schema may be missing because four live entries do not match one repository filename | Live tables contain the destination, timezone, event, candidate-kind, and source-aware columns and constraints represented by the consolidated repository migrations | Confirmed current schema; migration-name/granularity drift remains |
+| User data is protected by RLS and Auth ownership | All nine public tables have RLS enabled; every user-owned table has a foreign key to `auth.users` | Confirmed current |
+| Seven server functions exist behind authenticated boundaries | All seven checked-in function slugs are deployed `ACTIVE` with `verify_jwt=true` | Confirmed current deployment surface |
+| Deployed functions represent current reconciliation source | Deployed source is a mixed historical set. `compute-route` and several function entrypoints match repository history, while `discover-web`, `lookup-destination`, and `discover-events` do not match the current reconciliation source | Superseded by live evidence; deployment parity is not established |
+| Supabase is healthy | The project is `ACTIVE_HEALTHY`, but its sole branch reports `MIGRATIONS_FAILED`; no branch-action log in the available 24-hour window explains the failure | Conflicting operational indicators; release-blocking until reconciled |
+| Supabase security is release-ready | Advisors report no missing-RLS exposure, but leaked-password protection is disabled | Partially confirmed; authentication hardening remains |
+| Database performance/security policies need no follow-up | Advisors flag the unindexed `planned_experiences.recommendation_id` foreign key and four non-initplan planned-experience policies; three unused-index notices are informational only at current scale | Confirmed current follow-up |
+
+Live migration history records eleven applied entries because the destination and
+event work was applied as four separate migrations, while the repository preserves
+the same resulting work in one consolidated migration file. Reporting/moderation
+migration versions `20260827130741` and `20260827131005` match repository filenames.
+The resulting schema checks confirm the expected columns and candidate-kind
+constraints; the ledger mismatch must still be normalized or explicitly accepted
+before a repeatable deployment is claimed.
+
+The live function set must not be described as deployed from `769523a...`.
+`discover-web` corresponds to an earlier gateway implementation and does not
+contain the later bounded web-evidence inspection/platform-policy source. Other
+deployed bundles also predate parts of the current discovery stack. This does not
+prove the live app is unavailable; it proves release provenance and current-source
+parity are incomplete.
+
 ## Current operational truth boundary
 
-Source control confirms checked-in code, migrations, configuration names, and tests. It does not prove:
+Source control and the Step 6 read-only checks now confirm Git/PR/CI state, the live
+table/RLS/Auth-FK surface, the applied migration ledger, and function activation/JWT
+configuration. They still do not prove:
 
-- which Edge Function SHA is deployed;
-- whether every tracked migration is applied to the live database;
+- which reviewed Git SHA produced every deployed Edge Function bundle;
+- why the Supabase branch reports `MIGRATIONS_FAILED`;
 - which provider secrets are currently configured or valid;
-- whether external APIs are healthy;
+- whether external APIs are healthy across success and degradation paths;
 - whether the current branch has passed the complete physical-device acceptance matrix;
 - whether Google Places persistence is compliant for private beta.
 
-Those items remain **Unverified** until Step 6 environment reconciliation.
+Those items remain **Unverified** or **Conflicting** and are explicit release gates.
 
 ## Historical conflicts resolved by the repository
 

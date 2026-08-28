@@ -12,18 +12,33 @@ Snapshot: 2026-08-28, Australia/Adelaide.
 | Reconciliation PR | #8, open, draft, unmerged, mergeable when checked |
 | Quality | Successful on exact head through run `33134988493` |
 | Migration-pack branch | `codex/chat-migration-pack`, based on `769523a...` |
-| Branch protection / required checks | Not established by this migration; verify before merge |
+| Branch protection / required checks | Unavailable for this private repository under its current GitHub plan; protection/ruleset APIs return `403` |
 
 The documentation branch must not be confused with the product review head. Its eventual documentation commit is not a new product baseline.
 
 ## Environment state
 
-- Checked-in Edge Function source: seven functions.
-- Checked-in database migrations: eight.
-- Live Edge deployment SHAs: **Unverified**.
-- Live migration application: **Unverified**.
-- Provider secret presence/validity: **Unverified sensitive status**.
+- Supabase project: **ACTIVE_HEALTHY** in `ap-southeast-1` on PostgreSQL 17.
+- Public database surface: nine tables, all with RLS enabled; user-owned tables
+  retain `auth.users` foreign-key ownership.
+- Repository migration surface: eight consolidated SQL files.
+- Live migration ledger: eleven applied entries. The destination/event work is
+  split into four live entries but consolidated into one repository file; the
+  resulting columns and constraints are present.
+- Supabase branch integration: **MIGRATIONS_FAILED**. No causal branch-action log
+  is available in the current 24-hour log window.
+- Edge Functions: all seven checked-in slugs are live, `ACTIVE`, and configured
+  with JWT verification.
+- Edge source parity: **not current**. The deployed set is a mixture of historical
+  function versions and must not be attributed to reconciliation head `769523a...`.
+- Provider secret presence/validity: **Unverified sensitive status**; no values were
+  requested or recorded.
 - Supabase Preview on PR #8: **Skipped**.
+- Security advisor: leaked-password protection is disabled; no missing-RLS table
+  exposure was reported.
+- Performance advisor: planned-experience foreign-key indexing and four RLS
+  initplan warnings require a reviewed migration; unused-index notices should be
+  observed rather than acted on solely from this low-volume snapshot.
 - Production/private beta release: **Not approved**.
 
 No Edge Function deployment, migration application, secret change, release, merge, or branch-protection change is authorized by this migration pack.
@@ -33,12 +48,15 @@ No Edge Function deployment, migration application, secret change, release, merg
 Before private beta:
 
 1. complete PR #8 subsystem review and approve integration;
-2. reconcile live migrations and Edge deployments;
+2. resolve the Supabase `MIGRATIONS_FAILED` state, document/normalize the 11-entry
+   live versus eight-file repository ledger, and deploy reviewed Edge source with
+   recorded provenance only after approval;
 3. complete Google Places persistence compliance review;
 4. verify authentication, RLS, provider failure, and privacy paths;
 5. run automated, founder, and physical-device acceptance;
 6. establish rollback/forward-fix and deployment provenance;
-7. protect `main` with required review and Quality checks;
+7. move to a GitHub plan/ownership arrangement that supports protection, then
+   protect `main` with required review and Quality checks;
 8. approve privacy-safe analytics and beta operations.
 
 ## Continuation checkpoint
@@ -51,12 +69,14 @@ Current reviewed SHA:
 769523a74a4d7eece32c2406e45d64a6381c0382
 
 Last completed milestone:
-Engineering-state/context stabilisation plus CI portability correction;
-GitHub Quality passed on the corrected 57-commit reconciliation head.
+Canonical chat migration pack plus Step 6 read-only GitHub/Supabase claim
+reconciliation. GitHub Quality remains successful on the corrected 57-commit
+reconciliation head.
 
 Corrections still outstanding:
-PR #8 subsystem review; live migration/function reconciliation; Google Places
-persistence compliance; branch protection; current physical-device acceptance.
+PR #8 subsystem review; Supabase branch migration failure and ledger normalization;
+current-source Edge deployment provenance; Google Places persistence compliance;
+GitHub protection capability; current physical-device acceptance.
 
 Deferred UX requirements:
 Physical filter cancellation/loading acceptance; full Around Me pin/live-dot
@@ -67,18 +87,21 @@ Physical validation outside Australia; London provider/locale/time/currency
 validation; evidence-backed market capability; future language policies.
 
 Current deployment state:
-Checked-in source is known. Live Edge Function SHAs, migration application,
-provider secret readiness, and production parity are unverified.
+All nine public tables have RLS and all seven function slugs are active with JWT
+verification. Eleven migrations are recorded live versus eight consolidated files.
+The deployed function set is a mixed historical set, the Supabase branch reports
+MIGRATIONS_FAILED, and provider readiness/production parity remain unverified.
 
 Next recommended task:
-Founder review and approval of this migration pack, followed by Main
-Reconciliation Gate 1 as a read-only repository/history and automated-quality
-review. Do not begin 4F.1D feature work yet.
+Step 7 founder review and explicit approval of this reconciled migration
+checkpoint, followed by Main Reconciliation Gate 1 as a read-only
+repository/history and automated-quality review. Do not begin 4F.1D feature work.
 
 Actions requiring human approval:
-Accept migration checkpoint; mark/advance PR #8; merge; deploy Edge Functions;
-apply migrations; change secrets; approve Google retention design; begin beta;
-create the next engineering branch from an exact reviewed base.
+Accept migration checkpoint; change GitHub plan/ownership; mark/advance PR #8;
+merge; deploy Edge Functions; normalize/apply migrations; change secrets; approve
+Google retention design; begin beta; create the next engineering branch from an
+exact reviewed base.
 ```
 
 ## Operating rule after approval

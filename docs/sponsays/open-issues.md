@@ -14,7 +14,19 @@ Draft PR #8 contains the current 57-commit product evolution and remains unmerge
 
 ### Live Supabase and Edge provenance
 
-Git does not prove which migrations or Edge Function SHAs are live. Reconcile the live migration table, deployed functions, JWT configuration, and secret-name availability without recording values.
+Step 6 confirmed nine RLS-enabled public tables, eleven applied migration entries,
+and seven active JWT-verified Edge Functions. It also confirmed that the deployed
+function source is a mixed historical set rather than the current reconciliation
+source. Resolve the Supabase branch's `MIGRATIONS_FAILED` state, normalize or
+document the eleven-entry live/eight-file repository migration history, and create
+reviewed deployment provenance before private beta. Provider secret presence and
+validity remain unverified without recording values.
+
+### GitHub protection capability
+
+The private repository's current GitHub plan does not expose branch protection or
+repository rulesets. Move to an account/organisation plan that supports these
+controls before relying on protected `main` and required checks as release gates.
 
 ### Google Places persistence compliance
 
@@ -41,6 +53,14 @@ Web evidence is diagnostics-only. 4F.1D needs an explicit task, reviewed base, p
 ### Route authority
 
 Route computation exists as a foundation, but assumed travel mode is not authoritative enough for hard exclusion. Product authority and fallback semantics are unresolved.
+
+### Supabase authentication and policy hardening
+
+Enable leaked-password protection before beta. Add a covering index for
+`planned_experiences.recommendation_id` and rewrite the four planned-experience RLS
+policies to use an initplan-friendly authenticated-user expression in a reviewed
+migration. Do not remove currently unused indexes solely because this low-volume
+environment has not used them yet.
 
 ## P2 — Global, research, and commercial questions
 

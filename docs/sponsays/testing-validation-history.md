@@ -24,6 +24,12 @@ At product head `769523a74a4d7eece32c2406e45d64a6381c0382`:
 
 This is **Confirmed current** as of 2026-08-28. It proves the automated repository gate on that SHA, not live deployment or physical usability.
 
+Step 6 also verified through read-only GitHub inspection that PR #8 still points to
+that exact head and remains open, draft, clean, mergeable, and unmerged. Local
+validation of the Step 6 documentation worktree completed with **471/471 tests
+passing**, TypeScript type-check passing, and lint passing. This is not evidence
+that live Edge Functions match the product head.
+
 ## Historical physical evidence
 
 Repository documentation records:
@@ -59,8 +65,11 @@ Validate signed-out demo and authenticated live-provider modes separately.
 - No-result guidance and poor-result exclusions, including supermarket/utility candidates.
 - Event start/end timing and unsupported “live now” claims.
 - Web evidence remains diagnostic-only and must not leak into recommendations.
-- Database/RLS integration against the actual live migration history.
-- Edge Function deployment parity and failure/degradation paths.
+- Database/RLS behaviour against the eleven-entry live migration history,
+  including planned-experience policy hardening.
+- Resolution of the Supabase branch `MIGRATIONS_FAILED` state.
+- Edge Function deployment parity from a reviewed Git SHA plus
+  failure/degradation paths. Activation and JWT configuration alone are not parity.
 - Physical validation outside Australia.
 
 ## Recovered screenshot evidence
