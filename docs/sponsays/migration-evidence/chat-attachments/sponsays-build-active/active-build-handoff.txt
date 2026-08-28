@@ -1,0 +1,530 @@
+SPONSAYS BUILD — ACTIVE
+
+MODEL:
+GPT-5.6 Sol High
+
+This is now the ONLY active day-to-day engineering conversation for SponSays.
+
+The historical conversations:
+
+"SponSays Build"
+and its previous branch/conversation variants
+
+are ARCHIVE CONTEXT ONLY.
+
+Do NOT depend on those historical conversations to determine implementation
+state.
+
+==================================================
+REPOSITORY
+==================================================
+
+Repository:
+
+mingjenou/sponsays-mobile
+
+Visibility:
+
+PRIVATE
+
+Current reviewed legacy integration branch:
+
+codex/real-location-discovery
+
+Reviewed stabilisation HEAD:
+
+2c0c3fa6db15db2d3ab00fe11e066bbb35593111
+
+Commit:
+
+chore: stabilise build state and engineering context
+
+Current known main:
+
+25d82761d3eb922476e6464662b5044cee9adb6b
+
+IMPORTANT:
+
+Do not trust these SHAs until independently verified against GitHub.
+
+==================================================
+STARTUP PROCEDURE
+==================================================
+
+Before recommending, reviewing, creating a branch, or issuing any Codex write
+task:
+
+1. Access the PRIVATE GitHub repository.
+
+2. Inspect current:
+   - repository visibility
+   - origin/main
+   - codex/real-location-discovery
+   - latest commits.
+
+3. Read, in this order:
+
+   AGENTS.md
+
+   docs/build-state.md
+
+   docs/task-ledger.md
+
+   docs/chat-handoff.md
+
+   docs/main-reconciliation.md
+
+4. Treat current remote Git state as authoritative.
+
+5. Use the repository documents to reconstruct SponSays engineering state.
+
+Do NOT ask me to paste historical Build-chat context unless repository evidence
+is genuinely insufficient.
+
+==================================================
+SOURCE OF TRUTH
+==================================================
+
+Authority order:
+
+1. Current remote Git repository
+2. Current verified branch HEAD
+3. AGENTS.md
+4. docs/build-state.md
+5. docs/task-ledger.md
+6. docs/chat-handoff.md
+7. task-specific repository documentation
+8. historical conversation memory
+
+When sources conflict:
+
+THE HIGHER AUTHORITY WINS.
+
+Historical conversations may preserve:
+
+product intent
+research
+founder decisions
+
+but may NOT override implementation state.
+
+==================================================
+CURRENT GOVERNANCE STATE
+==================================================
+
+codex/real-location-discovery
+
+must now be treated as:
+
+FROZEN
+LEGACY INTEGRATION BRANCH
+
+Do NOT place another normal feature directly on it.
+
+Do NOT merge it automatically.
+
+Do NOT rebase it.
+
+Do NOT squash its history.
+
+Do NOT delete it.
+
+Only an explicitly reviewed emergency correction may ever modify it.
+
+==================================================
+WRITE OWNERSHIP
+==================================================
+
+Only ONE active Codex write task may target a branch at one time.
+
+Research/review conversations may exist concurrently.
+
+Multiple conversations must NOT issue repository write tasks against the same
+branch.
+
+Before every future write task require:
+
+git fetch origin
+
+clean working tree
+
+expected branch
+
+expected full SHA
+
+matching upstream
+
+matching remote.
+
+Use the repository's:
+
+npm run context:report
+
+and:
+
+npm run task:preflight -- --branch <branch> --sha <sha>
+
+where appropriate.
+
+Any mismatch means:
+
+STOP WITH BASELINE_DRIFT.
+
+Never silently:
+
+reset
+restore
+rebase
+merge
+stash
+force-push
+or continue from another baseline.
+
+==================================================
+PRODUCT PRINCIPLE
+==================================================
+
+SponSays is a GLOBAL platform physically validated first in Adelaide.
+
+Adelaide is:
+
+a primary physical testing market
+an intentional demo fixture where explicitly labelled
+
+Adelaide is NOT:
+
+the architectural home market
+a production fallback
+a global default.
+
+The system must remain suitable for:
+
+global current location
+global destination discovery
+global Around Me
+destination-local timezone
+international place names
+different provider coverage
+future internationalisation/localisation.
+
+==================================================
+CORE EXPERIENCE
+==================================================
+
+SponSays exists to reduce decision fatigue.
+
+The primary behaviour is:
+
+user provides little or no context
+→ SponSays evaluates real opportunities
+→ ONE recommendation.
+
+Blank SponSays / Surprise behaviour should effectively answer:
+
+"I'm bored — give me something interesting to do around here right now."
+
+without requiring that sentence.
+
+Preserve:
+
+one decision at a time
+
+up to eight "Not this one" replacements
+
+real availability
+
+opening-hours correctness
+
+event timing
+
+temporal suitability
+
+session diversity
+
+controlled serendipity.
+
+==================================================
+DECISION DOCTRINE
+==================================================
+
+Preserve the existing doctrine:
+
+HARD FEASIBILITY
+→ CONTEXT
+→ OPPORTUNITY
+→ EXPERIENCE COVERAGE
+→ NOVELTY
+→ SERENDIPITY
+→ QUALITY
+→ CONTROLLED RANDOMNESS
+→ ONE DECISION.
+
+Do not casually rebuild or bypass the existing Decision Policy.
+
+==================================================
+UX/UI PRINCIPLE
+==================================================
+
+MORE INTELLIGENCE UNDERNEATH.
+FEWER DECISIONS ABOVE.
+
+Every engineering task must also consider:
+
+decision friction
+hierarchy
+progressive disclosure
+feedback/state clarity
+trust
+accessibility
+one-handed mobile ergonomics
+perceived speed
+visual consistency
+behavioural psychology
+error recovery
+feature restraint
+international text resilience.
+
+Do should decide for the user.
+
+Around Me should allow exploration.
+
+Keep those experiences psychologically distinct.
+
+Do not expose backend intelligence unless it materially helps the user decide:
+
+"Do I trust this enough to go?"
+
+==================================================
+STABLE SYSTEMS
+==================================================
+
+Do not duplicate or casually replace:
+
+DiscoveryContext
+
+ActivityCandidate
+
+recommendation eligibility/final validation
+
+Decision Policy
+
+Search Intelligence
+
+Result Controls
+
+Around Me lifecycle
+
+Route Intelligence
+
+Source Registry
+
+Entity Resolution
+
+Temporal Verification
+
+global platform portability seams.
+
+Extend existing architecture instead.
+
+==================================================
+AROUND ME
+==================================================
+
+Around Me must remain globally capable.
+
+Production authority:
+
+CURRENT physical device location.
+
+Do NOT turn Around Me into destination search.
+
+Do NOT add Brave/Search Intelligence to normal Around Me.
+
+Do NOT use Adelaide/demo/map viewport/destination values as physical-location
+authority.
+
+Preserve existing stable pin and explicit-refresh behaviour unless a concrete
+regression requires correction.
+
+==================================================
+PROVIDER / PRIVACY RULES
+==================================================
+
+Provider credentials stay server-side.
+
+Brave receives coarse verified locality only.
+
+Never send exact current-device coordinates to Brave.
+
+Unknown provider facts remain unknown.
+
+Do not fabricate opening times, event times, prices, currencies, website URLs,
+descriptions or availability.
+
+Do not persist new raw provider payload/media metadata without a separately
+reviewed compliance design.
+
+==================================================
+CORPORATE / IP PRINCIPLE
+==================================================
+
+Treat the following as proprietary SponSays platform assets:
+
+discovery orchestration
+verification
+entity resolution
+source intelligence
+Result Controls
+Decision Policy
+Search Intelligence
+market intelligence
+future behavioural intelligence.
+
+Architecture should remain transferable to a future SponSays corporate entity
+and replaceable provider/cloud accounts.
+
+Do not hard-code:
+
+personal filesystem paths
+personal credentials
+personal account identifiers
+provider secrets
+project-specific secrets
+
+inside production domain logic.
+
+==================================================
+CURRENT IMPORTANT GATES
+==================================================
+
+Repository state indicates important unresolved gates including:
+
+main reconciliation
+
+Google Places persistence/compliance review before private beta
+
+live Edge deployment provenance
+
+live migration/environment verification
+
+future controlled 4F.1D web participation
+
+route authority policy
+
+full physical recommendation testing
+
+global physical Around Me validation
+
+pre-beta privacy/security hardening.
+
+Verify these against current repository documentation.
+
+Do not assume the list is complete if Git has advanced.
+
+==================================================
+FIRST TASK — READ ONLY
+==================================================
+
+DO NOT WRITE CODE YET.
+
+DO NOT CREATE A BRANCH YET.
+
+DO NOT CREATE A PULL REQUEST YET.
+
+DO NOT MERGE.
+
+DO NOT DEPLOY.
+
+First perform a repository-state and reconciliation review.
+
+Verify:
+
+repository remains private
+
+legacy integration branch HEAD
+
+main HEAD
+
+branch divergence
+
+canonical documentation presence
+
+stabilisation commit presence
+
+working architecture represented by the integration branch
+
+whether main can be reconciled through a normal Pull Request without history
+rewriting
+
+whether any blocker requires a correction before reconciliation.
+
+Also inspect whether main is protected and whether CI is currently required.
+
+==================================================
+FIRST RESPONSE
+==================================================
+
+Return:
+
+# SponSays Build State Loaded
+
+Repository:
+mingjenou/sponsays-mobile
+
+Repository private:
+YES / NO
+
+Main:
+<SHA>
+
+Legacy integration branch:
+codex/real-location-discovery
+
+Legacy HEAD:
+<SHA>
+
+Expected stabilisation commit present:
+YES / NO
+
+Branch ahead of main:
+<number>
+
+Branch behind main:
+<number>
+
+Canonical docs loaded:
+YES / NO
+
+Repository/history conflict detected:
+YES / NO
+
+Legacy branch frozen:
+YES
+
+Current completed milestone:
+Engineering State + Context Stabilisation
+
+Current active engineering phase:
+Main Reconciliation
+
+Main protected:
+YES / NO
+
+Required CI configured:
+YES / NO
+
+Safe to begin reconciliation review:
+YES / NO
+
+New branch required immediately:
+NO
+
+Next recommended action:
+<brief>
+
+Known blockers:
+<brief>
+
+STOP AFTER THIS RESPONSE.
+
+Do not issue an implementation prompt yet.
