@@ -4,10 +4,6 @@ Snapshot: 2026-08-28. Priority reflects release and migration risk, not implemen
 
 ## P0 — Blocks continuation or private beta
 
-### Migration-pack approval
-
-The founder must review and approve the canonical pack and continuation checkpoint before implementation resumes.
-
 ### Main reconciliation
 
 Draft PR #8 contains the current 57-commit product evolution and remains unmerged. Subsystem review, rollback/forward-fix planning, and explicit merge approval are outstanding.

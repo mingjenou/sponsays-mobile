@@ -10,11 +10,18 @@ Read, in order, before every engineering task:
 2. `docs/build-state.md`
 3. `docs/task-ledger.md`
 4. `docs/chat-handoff.md`
-5. task-specific repository documentation.
+5. `docs/sponsays/current-system-state.md` and
+   `docs/sponsays/operations-release-state.md` for approved migration/release
+   reconciliation.
+6. task-specific repository documentation.
 
 Before any write task, run `git fetch origin`, confirm the expected branch and SHA, confirm its upstream SHA, and require a clean working tree. Use `npm run context:report` and the task's exact `npm run task:preflight -- --branch <branch> --sha <sha>` command. On any newer, older, wrong-branch, upstream, remote or dirty-tree mismatch: **STOP**. Never silently reset, restore, merge, rebase or continue.
 
 Only one active Codex write task may target a branch at a time. Research and review may run concurrently, but repository writes may not. `codex/real-location-discovery` is a temporary legacy integration branch and is ready to be frozen after its engineering-state stabilisation is reviewed; unrelated feature work must move to a scoped branch and Pull Request.
+
+The canonical chat migration checkpoint was approved on 2026-08-28. Historical
+chat content remains evidence only and cannot override repository or live-system
+verification.
 
 ## Product
 
@@ -47,6 +54,8 @@ Use npm only:
 
 ```bash
 npm install
+npm run context:report
+npm run task:preflight -- --branch <expected-branch> --sha <expected-sha>
 npm test
 npm run typecheck
 npm run lint
@@ -55,6 +64,45 @@ npx expo start --tunnel
 ```
 
 Do not commit yarn, pnpm or bun lockfiles. Do not generate `ios/` or `android/` folders for the Expo Go MVP.
+
+## Project agents
+
+Project-scoped Codex configuration lives in `.codex/`. Its custom agents are
+read-only specialists for repository mapping, implementation review, and release
+evidence. They may support one primary task, but they do not authorize parallel
+repository writes or replace the single write owner.
+
+Do not hard-code a model, provider, credential, or telemetry destination in the
+project configuration. Runtime model and permission choices remain controlled by
+the user and the active Codex environment.
+
+## Code review rules
+
+- Lead with concrete correctness, security, privacy, data-integrity, UX-regression,
+  and missing-test findings; omit style-only observations unless they obscure risk.
+- Trace recommendation changes through acquisition, normalization, eligibility,
+  decision, persistence, and presentation boundaries as applicable.
+- Treat provider facts, timezones, location authority, and unknown-state handling
+  as correctness boundaries rather than copy details.
+- Review Supabase changes for Auth ownership, RLS, least privilege, migration
+  repeatability, generated-type alignment, and demo-mode isolation.
+- Verify that tests prove the changed behavior and do not depend on paid live APIs
+  in ordinary Continuous Integration.
+- A successful automated check is evidence, not merge or release authorization.
+
+## Release and approval rules
+
+Explicit founder approval is required before any merge, migration application,
+Edge Function deployment, secret/configuration change, branch-protection change,
+production/private-beta release, or deletion/archival of migration evidence and
+source chats. Read-only repository, GitHub, and environment checks may proceed
+when they are within the requested review scope.
+
+Before proposing release, reconcile the reviewed Git SHA, Pull Request head,
+Continuous Integration result, live migration ledger, deployed Edge source,
+provider configuration status without values, rollback/forward-fix plan, and
+physical acceptance evidence. Never infer deployment parity from function names,
+an active project, or a green repository test run.
 
 ## Build discipline
 

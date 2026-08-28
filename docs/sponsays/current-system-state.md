@@ -131,3 +131,16 @@ Those items remain **Unverified** or **Conflicting** and are explicit release ga
 - Historical chats treated `codex/real-location-discovery` at several older SHAs as current. Those are historical milestones; `769523a...` is the reviewed reconciliation head at this snapshot.
 - Historical chats alternated between `SPONSAY ME`, `Sponsays Me`, and `SponSays`; current copy and repository conventions control final casing.
 - Earlier prompts proposed larger marketplaces, subscriptions, social systems, and direct AI orchestration. These are not current MVP scope.
+
+## Codex project control
+
+The founder approved the canonical migration checkpoint on 2026-08-28. The
+repository now contains a trusted `.codex/config.toml` plus three project-scoped,
+read-only custom agents for repository exploration, implementation review, and
+release auditing. The root `AGENTS.md` remains the durable authority for product,
+engineering, review, approval, and release rules.
+
+The configuration deliberately leaves model/provider selection, credentials,
+telemetry, and runtime user permissions out of version control. It does not permit
+parallel repository writes or authorize a merge, migration, deployment, secret
+change, branch-protection change, or release.

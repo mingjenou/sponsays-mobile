@@ -1,0 +1,10 @@
+# Trusted-project defaults for SponSays.
+# Runtime user choices can still impose stricter permissions or different models.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+interrupt_message = true

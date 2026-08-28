@@ -16,6 +16,17 @@ Snapshot: 2026-08-28, Australia/Adelaide.
 
 The documentation branch must not be confused with the product review head. Its eventual documentation commit is not a new product baseline.
 
+## Migration control
+
+- Step 7: canonical migration checkpoint **approved by the founder** on 2026-08-28.
+- Step 8: root agent guidance retained and extended with project-scoped Codex
+  configuration, read-only specialist definitions, review rules, release rules,
+  and required validation commands.
+- Step 9: original ChatGPT and Codex tasks remain intentionally retained. Do not
+  archive or delete them until a later explicit founder instruction.
+- Agent configuration selects no model/provider, credential, telemetry target, or
+  live integration and grants no release authority.
+
 ## Environment state
 
 - Supabase project: **ACTIVE_HEALTHY** in `ap-southeast-1` on PostgreSQL 17.
@@ -69,8 +80,9 @@ Current reviewed SHA:
 769523a74a4d7eece32c2406e45d64a6381c0382
 
 Last completed milestone:
-Canonical chat migration pack plus Step 6 read-only GitHub/Supabase claim
-reconciliation. GitHub Quality remains successful on the corrected 57-commit
+Canonical chat migration and reconciliation Steps 1-6; founder approval at Step 7;
+project agent/review/release configuration at Step 8; and explicit source-chat
+retention at Step 9. GitHub Quality remains successful on the corrected 57-commit
 reconciliation head.
 
 Corrections still outstanding:
@@ -93,15 +105,13 @@ The deployed function set is a mixed historical set, the Supabase branch reports
 MIGRATIONS_FAILED, and provider readiness/production parity remain unverified.
 
 Next recommended task:
-Step 7 founder review and explicit approval of this reconciled migration
-checkpoint, followed by Main Reconciliation Gate 1 as a read-only
-repository/history and automated-quality review. Do not begin 4F.1D feature work.
+Main Reconciliation Gate 1 as a read-only repository/history and
+automated-quality review. Do not begin 4F.1D feature work.
 
 Actions requiring human approval:
-Accept migration checkpoint; change GitHub plan/ownership; mark/advance PR #8;
-merge; deploy Edge Functions; normalize/apply migrations; change secrets; approve
-Google retention design; begin beta; create the next engineering branch from an
-exact reviewed base.
+Change GitHub plan/ownership; mark/advance PR #8; merge; deploy Edge Functions;
+normalize/apply migrations; change secrets; approve Google retention design;
+begin beta; create the next engineering branch from an exact reviewed base.
 ```
 
 ## Operating rule after approval

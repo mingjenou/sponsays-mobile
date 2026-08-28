@@ -68,9 +68,11 @@ These are accounted for as unavailable. Their absence does not block canonical m
 
 ## Retention rule
 
-Do not delete or archive original chats until:
+Step 9 retention is active. The original chats are intentionally being kept and
+must not be deleted or archived without a later explicit founder instruction.
+The conditions establishing the current retention baseline are complete:
 
-1. this index and the canonical pack are approved;
-2. attachment gaps are accepted or recovered;
-3. Step 6 repository/environment reconciliation is complete;
-4. the continuation checkpoint is approved.
+1. this index and the canonical pack were approved;
+2. attachment gaps were accepted or recovered as documented;
+3. Step 6 repository/environment reconciliation completed;
+4. the continuation checkpoint was approved.
