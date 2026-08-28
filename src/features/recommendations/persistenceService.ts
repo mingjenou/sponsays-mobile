@@ -44,13 +44,15 @@ export interface RecommendationPersistenceInput {
 
 export const createRecommendationSession = async (
   input: RecommendationSessionInput,
+  expectedUserId?: string,
 ): Promise<DataServiceResult<PersistedRecommendationSession>> => {
   const context = await getAuthenticatedContext();
   if (!context) return noAuthenticatedUser();
+  if (expectedUserId && context.user.id !== expectedUserId) return noAuthenticatedUser();
 
   const values: TablesInsert<'recommendation_sessions'> = {
     id: input.id,
-    user_id: context.user.id,
+    user_id: expectedUserId ?? context.user.id,
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
     mood: input.mood,
@@ -80,11 +82,13 @@ export const createRecommendationSession = async (
 
 export const persistShownRecommendation = async (
   input: RecommendationPersistenceInput,
+  expectedUserId?: string,
 ): Promise<DataServiceResult<PersistedRecommendation>> => {
   const context = await getAuthenticatedContext();
   if (!context) return noAuthenticatedUser();
+  if (expectedUserId && context.user.id !== expectedUserId) return noAuthenticatedUser();
 
-  const values = mapRecommendationPersistenceValues(input, context.user.id);
+  const values = mapRecommendationPersistenceValues(input, expectedUserId ?? context.user.id);
 
   try {
     const { data, error } = await withRequestTimeout(
@@ -102,9 +106,12 @@ const updateRecommendationDecision = async (
   recommendationId: string,
   update: { accepted?: boolean; rejected?: boolean },
   operation: string,
+  expectedUserId?: string,
 ): Promise<DataServiceResult<PersistedRecommendation>> => {
   const context = await getAuthenticatedContext();
   if (!context) return noAuthenticatedUser();
+  if (expectedUserId && context.user.id !== expectedUserId) return noAuthenticatedUser();
+  const userId = expectedUserId ?? context.user.id;
 
   try {
     const { data, error } = await withRequestTimeout(
@@ -112,7 +119,7 @@ const updateRecommendationDecision = async (
         .from('recommendations')
         .update(update)
         .eq('id', recommendationId)
-        .eq('user_id', context.user.id)
+        .eq('user_id', userId)
         .select('*')
         .single(),
       operation,
@@ -124,8 +131,18 @@ const updateRecommendationDecision = async (
   }
 };
 
-export const markRecommendationRejected = (recommendationId: string) =>
-  updateRecommendationDecision(recommendationId, { rejected: true }, 'reject-recommendation');
+export const markRecommendationRejected = (recommendationId: string, expectedUserId?: string) =>
+  updateRecommendationDecision(
+    recommendationId,
+    { rejected: true },
+    'reject-recommendation',
+    expectedUserId,
+  );
 
-export const markRecommendationAccepted = (recommendationId: string) =>
-  updateRecommendationDecision(recommendationId, { accepted: true }, 'accept-recommendation');
+export const markRecommendationAccepted = (recommendationId: string, expectedUserId?: string) =>
+  updateRecommendationDecision(
+    recommendationId,
+    { accepted: true },
+    'accept-recommendation',
+    expectedUserId,
+  );

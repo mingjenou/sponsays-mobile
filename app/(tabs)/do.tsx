@@ -84,6 +84,7 @@ import {
 } from '@/src/features/recommendations/engine';
 import { createRecommendationContext } from '@/src/features/recommendations/recommendationContext';
 import { createDecisionRequestLifecycle } from '@/src/features/recommendations/decisionRequestLifecycle';
+import { createRecommendationPersistenceCoordinator } from '@/src/features/recommendations/persistenceLifecycle';
 import { getDoProviderSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
 import { createEligibilityContextFromRecommendation } from '@/src/features/recommendations/engine/filters';
 import {
@@ -168,7 +169,6 @@ export default function DoScreen() {
   const suppressionSnapshot = useRef<CandidateSuppressionSnapshot | null>(null);
   const surpriseSession = useRef<SurpriseCandidateSession | null>(null);
   const discoveryContext = useRef<DiscoveryContext | null>(null);
-  const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
   const recommendationHistory = useRef<RecommendationHistoryEntry[]>([]);
@@ -179,6 +179,15 @@ export default function DoScreen() {
   } | null>(null);
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
+  const persistenceCoordinator = useRef<ReturnType<
+    typeof createRecommendationPersistenceCoordinator
+  > | null>(null);
+  if (!persistenceCoordinator.current) {
+    persistenceCoordinator.current = createRecommendationPersistenceCoordinator({
+      getActiveUserId: () => activeAuthIdentity.current,
+      onError: (error) => logDataError('persistence-operation', error),
+    });
+  }
 
   useEffect(() => {
     const reset = createAuthDiscoveryReset(authIdentity);
@@ -195,7 +204,6 @@ export default function DoScreen() {
     currentRecommendationId.current = reset.currentRecommendationId;
     recommendationHistory.current = [];
     recentContextSnapshot.current = null;
-    persistenceQueue.current = Promise.resolve();
     setRejectedIds(reset.rejectedIds);
     setReplacementCount(reset.replacementCount);
     setProviderMessage(reset.providerMessage);
@@ -229,25 +237,6 @@ export default function DoScreen() {
     setRecommendation(undefined);
     setStatus('idle');
     setLocationLabel(getIdleDiscoveryLocationLabel(locationSelection, Boolean(user)));
-  };
-
-  const enqueuePersistence = <T,>(
-    operation: () => Promise<T>,
-    isAllowed: () => boolean = () => true,
-  ): Promise<T | undefined> => {
-    const operationGeneration = authGeneration.current;
-    const queuedOperation = persistenceQueue.current.then(async () => {
-      if (authGeneration.current !== operationGeneration || !isAllowed()) return undefined;
-      return operation();
-    });
-    persistenceQueue.current = queuedOperation.then(
-      () => undefined,
-      (error: unknown) => logDataError('persistence-queue', error),
-    );
-    return queuedOperation.catch((error: unknown) => {
-      logDataError('persistence-operation', error);
-      return undefined;
-    });
   };
 
   const decide = async (rejections = rejectedIds, rankPosition = replacementCount + 1) => {
@@ -693,25 +682,6 @@ export default function DoScreen() {
     };
     if (__DEV__) console.info(`[SponSays discovery eligibility] ${JSON.stringify(lastDiscoveryTrace.current)}`);
     const providerContractRecovery = hardEligibleCount === 0 && eligibilityDiagnostics.providerDataIncomplete;
-    let session = persistenceSession.current;
-    if (user && !session) {
-      session = { id: createPersistenceId(), writable: true };
-      persistenceSession.current = session;
-      const capturedSession = session;
-      const capturedDiscoveryContext = activeDiscoveryContext;
-      enqueuePersistence(async () => {
-        const result = await createRecommendationSession({
-          id: capturedSession.id,
-          latitude: capturedDiscoveryContext.searchCenter.latitude,
-          longitude: capturedDiscoveryContext.searchCenter.longitude,
-          ...sessionFields,
-          spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
-        });
-        if (requestIsStale()) return;
-        if (result.error || !result.authenticated) capturedSession.writable = false;
-      }, () => !requestIsStale());
-    }
-
     decisionRequests.current.schedule(decisionRequestId, 450, () => {
       const invariant = surpriseSession.current
         ? applyFinalEmptySurpriseOutdoorInvariant(recommendationCandidates, activeDiscoveryContext)
@@ -775,22 +745,46 @@ export default function DoScreen() {
             selectedCandidateId: next.place.providerId ?? next.place.id,
           })}`);
         }
-        const recommendationId = user ? createPersistenceId() : null;
+        let session = persistenceSession.current;
+        let createSession: ((expectedUserId: string) => Promise<boolean>) | undefined;
+        if (decisionAuthIdentity && !session) {
+          session = { id: createPersistenceId(), writable: false };
+          persistenceSession.current = session;
+          const capturedSession = session;
+          const capturedDiscoveryContext = activeDiscoveryContext;
+          createSession = async (expectedUserId) => {
+            const result = await createRecommendationSession({
+              id: capturedSession.id,
+              latitude: capturedDiscoveryContext.searchCenter.latitude,
+              longitude: capturedDiscoveryContext.searchCenter.longitude,
+              ...sessionFields,
+              spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
+            }, expectedUserId);
+            capturedSession.writable = result.authenticated && !result.error && Boolean(result.data);
+            return capturedSession.writable;
+          };
+        }
+        const recommendationId = decisionAuthIdentity ? createPersistenceId() : null;
         currentRecommendationId.current = recommendationId;
         const capturedSession = session;
-        if (recommendationId && capturedSession) {
+        if (recommendationId && capturedSession && decisionAuthIdentity) {
           const capturedRecommendationId = recommendationId;
-          const persistence = enqueuePersistence(async () => {
-            if (!capturedSession.writable) return false;
-            const result = await persistShownRecommendation({
-              id: capturedRecommendationId,
-              sessionId: capturedSession.id,
-              recommendation: next,
-              rankPosition: effectiveRankPosition,
-            });
-            if (requestIsStale()) return false;
-            return result.authenticated && !result.error && Boolean(result.data);
-          }, () => !requestIsStale());
+          const persistence = persistenceCoordinator.current!.commitShownRecommendation(
+            decisionAuthIdentity,
+            {
+              createSession,
+              persistShownRecommendation: async (expectedUserId) => {
+                if (!capturedSession.writable) return false;
+                const result = await persistShownRecommendation({
+                  id: capturedRecommendationId,
+                  sessionId: capturedSession.id,
+                  recommendation: next,
+                  rankPosition: effectiveRankPosition,
+                }, expectedUserId);
+                return result.authenticated && !result.error && Boolean(result.data);
+              },
+            },
+          );
           trackRecommendationPersistence(capturedRecommendationId, persistence);
         }
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -802,7 +796,11 @@ export default function DoScreen() {
     if (!recommendation) return;
     const recommendationId = currentRecommendationId.current;
     if (persistRejection && user && recommendationId) {
-      enqueuePersistence(() => markRecommendationRejected(recommendationId));
+      const userId = user.id;
+      void persistenceCoordinator.current!.enqueueCommittedOperation(
+        userId,
+        (expectedUserId) => markRecommendationRejected(recommendationId, expectedUserId),
+      );
     }
     const rejectedProviderId = recommendation.place.providerId ?? recommendation.place.id;
     const nextRejectedIds = [...rejectedIds, rejectedProviderId];
@@ -881,9 +879,10 @@ export default function DoScreen() {
     const now = new Date().toISOString();
     cachePlannedExperience({ ...planned, ...(user ? { userId: user.id } : {}), createdAt: now, updatedAt: now });
     if (user) {
-      enqueuePersistence(async () => {
-        if (recommendationId) await markRecommendationAccepted(recommendationId);
-        await createMyPlannedExperience(planned);
+      const userId = user.id;
+      void persistenceCoordinator.current!.enqueueCommittedOperation(userId, async (expectedUserId) => {
+        if (recommendationId) await markRecommendationAccepted(recommendationId, expectedUserId);
+        await createMyPlannedExperience(planned, expectedUserId);
       });
     } else {
       void saveDemoPlannedExperience(planned);
