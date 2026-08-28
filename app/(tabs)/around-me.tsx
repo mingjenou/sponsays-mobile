@@ -406,7 +406,12 @@ export default function AroundMeScreen() {
               <Text numberOfLines={1} style={styles.confirmationName}>{plannedConfirmation.name}</Text>
               <Text accessibilityLiveRegion="polite" style={styles.confirmationPersistence}>{plannedPersistenceCopy}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/planned')} style={styles.viewPlannedButton}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="View accepted plan"
+              onPress={() => router.push({ pathname: '/planned/[id]', params: { id: plannedConfirmation.id } })}
+              style={styles.viewPlannedButton}
+            >
               <Text style={styles.viewPlannedText}>View Planned</Text>
             </Pressable>
           </View>

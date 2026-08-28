@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { beginAroundMeAcceptance } from '../src/features/planned/aroundMeAcceptance';
 import type { NewPlannedExperience, PlannedExperience } from '../src/features/planned/types';
@@ -72,4 +73,10 @@ test('demo and signed-out acceptance never writes to Supabase', async () => {
   assert.equal(await acceptance.persistence, 'saved-on-device');
   assert.equal(remoteWrites, 0);
   assert.equal(demoWrites, 1);
+});
+
+test('Around Me opens the accepted cached plan directly from its confirmation', async () => {
+  const screen = await readFile('app/(tabs)/around-me.tsx', 'utf8');
+  assert.match(screen, /pathname: '\/planned\/\[id\]'[\s\S]*id: plannedConfirmation\.id/);
+  assert.match(screen, /accessibilityLabel="View accepted plan"/);
 });
