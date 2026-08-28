@@ -119,3 +119,11 @@ Supabase Auth will own future identities. Future user tables must reference `aut
 ## Prohibited scope expansion
 
 Do not add social feeds, messaging, followers, influencer profiles, bookings, turn-by-turn navigation, cryptocurrency, points, business portals, large subscriptions or complicated agent infrastructure. Document any genuinely necessary architecture decision in `docs/architecture.md`.
+
+## Multi-agent work
+
+Project agents are defined under `.codex/agents`. Their roles, delegation rules, task envelope and handoff contract are documented in `docs/agent-team.md`.
+
+The parent agent owns requirements, sequencing, authority and the final decision. Use only the smallest relevant set of read-only specialists. Read-heavy exploration and review may run in parallel, but only one `scoped_implementer` may own repository writes on a branch.
+
+No agent may authorize its own scope expansion, merge, deployment, migration, secret change, live provider change or release. The existing exact-branch, exact-SHA, matching-upstream, clean-tree and one-writer rules apply to every delegated task.
