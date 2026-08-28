@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, extname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { DiscoveryContext } from '../src/features/discovery/context';
@@ -38,6 +37,25 @@ import { TEMPORAL_TIME_BANDS } from '../src/features/recommendations/temporalSui
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const root = resolve(directory, '..');
+const productionSourceRoots = ['app', 'src', 'supabase/functions'] as const;
+const productionSourceExtensions = new Set(['.ts', '.tsx', '.js', '.mjs']);
+const excludedSourceDirectories = new Set(['.git', 'node_modules']);
+
+const collectProductionSourceFiles = async (relativeDirectory: string): Promise<string[]> => {
+  const entries = await readdir(resolve(root, relativeDirectory), { withFileTypes: true });
+  const files = await Promise.all(entries.map(async (entry) => {
+    const relativePath = `${relativeDirectory}/${entry.name}`;
+    if (entry.isDirectory()) {
+      return excludedSourceDirectories.has(entry.name)
+        ? []
+        : collectProductionSourceFiles(relativePath);
+    }
+    return entry.isFile() && productionSourceExtensions.has(extname(entry.name))
+      ? [relativePath]
+      : [];
+  }));
+  return files.flat();
+};
 
 const providerLanguage = (value: string) => {
   const language = toProviderSearchLanguage(value);
@@ -266,11 +284,9 @@ test('Adelaide remains an explicit demo and cannot enter live Around Me acquisit
 });
 
 test('production source contains no personal path, personal account ID or hard-coded Supabase project reference', async () => {
-  const files = execFileSync('rg', [
-    '--files', 'app', 'src', 'supabase/functions',
-    '-g', '*.ts', '-g', '*.tsx', '-g', '*.js', '-g', '*.mjs',
-  ], { cwd: root, encoding: 'utf8' })
-    .trim().split('\n').filter(Boolean);
+  const files = (await Promise.all(
+    productionSourceRoots.map(collectProductionSourceFiles),
+  )).flat();
   const content = (await Promise.all(files.map((file) => readFile(resolve(root, file), 'utf8')))).join('\n');
   assert.doesNotMatch(content, /\/Users\/|mingvivana|mingjenou@|[a-z0-9]{20}\.supabase\.co/i);
   assert.doesNotMatch(content, /SUPABASE_(?:SERVICE_ROLE|SECRET)_KEY\s*=\s*['"][^'"]+/);
