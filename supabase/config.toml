@@ -1,0 +1,20 @@
+[functions.discover-places]
+verify_jwt = true
+
+[functions.discover-nearby]
+verify_jwt = true
+
+[functions.discover-events]
+verify_jwt = true
+
+[functions.lookup-destination]
+verify_jwt = true
+
+[functions.resolve-place-photo]
+verify_jwt = true
+
+[functions.discover-web]
+verify_jwt = true
+
+[functions.compute-route]
+verify_jwt = true

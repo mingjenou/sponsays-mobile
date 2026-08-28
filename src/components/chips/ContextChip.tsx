@@ -1,19 +1,27 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 interface ContextChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
   accent?: 'blue' | 'warm';
+  accessibilityLabel?: string;
 }
 
-export function ContextChip({ label, selected, onPress, accent = 'blue' }: ContextChipProps) {
+export function ContextChip({
+  label,
+  selected,
+  onPress,
+  accent = 'blue',
+  accessibilityLabel = label,
+}: ContextChipProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
+      hitSlop={2}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
@@ -28,7 +36,7 @@ export function ContextChip({ label, selected, onPress, accent = 'blue' }: Conte
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 44,
+    minHeight: controlHeights.compact,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
@@ -40,5 +48,5 @@ const styles = StyleSheet.create({
   selectedWarm: { borderColor: colors.yellow, backgroundColor: colors.yellowSoft },
   pressed: { transform: [{ scale: 0.97 }] },
   label: { ...typography.caption, color: colors.charcoalSoft },
-  selectedLabel: { color: colors.charcoal, fontWeight: '800' },
+  selectedLabel: { color: colors.charcoal },
 });

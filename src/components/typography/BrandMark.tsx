@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing } from '@/src/theme';
+import { colors, radius, spacing, typography } from '@/src/theme';
 
 interface BrandMarkProps {
   centered?: boolean;
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   lockup: { alignItems: 'flex-start', gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   centered: { alignItems: 'center' },
-  wordmark: { color: colors.charcoal, fontSize: 30, fontWeight: '900', letterSpacing: -1.4 },
+  wordmark: { ...typography.display, color: colors.charcoal, fontSize: 30, lineHeight: 34, letterSpacing: -1.2 },
   compact: { fontSize: 22, letterSpacing: -0.8 },
   mark: { width: 42, height: 48, alignItems: 'center' },
   markCompact: { width: 31, height: 36 },
@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   coralDashCompact: { width: 11, height: 4, left: -3 },
   sparkText: { color: colors.surface, fontSize: 21, fontWeight: '900', zIndex: 4 },
   sparkTextCompact: { fontSize: 15 },
-  tagline: { color: colors.blueDark, fontSize: 10, fontWeight: '800', letterSpacing: 1.7, marginLeft: 54 },
+  tagline: { ...typography.eyebrow, color: colors.blueDark, fontSize: 10, lineHeight: 14, letterSpacing: 1.5, marginLeft: 54 },
 });

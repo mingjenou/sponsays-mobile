@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
-import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
-import { FeedbackPanel } from '@/src/components/feedback/FeedbackPanel';
+import { CandidateHeroImage } from '@/src/components/cards/CandidateHeroImage';
+import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { useAuth } from '@/src/features/auth/useAuth';
@@ -15,47 +15,36 @@ import {
   removeFavourite,
   saveFavourite,
 } from '@/src/features/favourites/favouriteService';
-import {
-  getRecommendationFeedback,
-  saveRecommendationFeedback,
-} from '@/src/features/feedback/feedbackService';
-import { waitForRecommendationPersistence } from '@/src/features/recommendations/persistenceReadiness';
+import { getCachedRecommendation } from '@/src/features/recommendations/recommendationCache';
 import { findMockPlace } from '@/src/mocks/places';
-import { colors, radius, shadows, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
+import { isEventCandidate } from '@/src/types/place';
+import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export default function RecommendationActionScreen() {
   const { user } = useAuth();
-  const { id, reason, recommendationId } = useLocalSearchParams<{
+  const { id } = useLocalSearchParams<{
     id: string;
-    reason?: string;
-    recommendationId?: string;
   }>();
-  const place = findMockPlace(id);
-  const [feedback, setFeedback] = useState<'positive' | 'negative'>();
+  const cachedRecommendation = getCachedRecommendation(id);
+  const place = cachedRecommendation?.place ?? findMockPlace(id);
   const [saved, setSaved] = useState(false);
   const [savingFavourite, setSavingFavourite] = useState(false);
   const [persistenceMessage, setPersistenceMessage] = useState<string>();
-  const feedbackPersistenceQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     if (!user || !place) return;
 
     let mounted = true;
-    void getFavourite(place.id).then((result) => {
+    void getFavourite(place.providerId ?? place.id).then((result) => {
       if (mounted && !result.error) setSaved(Boolean(result.data));
     });
-    if (recommendationId) {
-      void getRecommendationFeedback(recommendationId).then((result) => {
-        if (!mounted || result.error || !result.data) return;
-        setFeedback(result.data.positive ? 'positive' : 'negative');
-      });
-    }
 
     return () => {
       mounted = false;
     };
-  }, [place, recommendationId, user]);
+  }, [place, user]);
 
   if (!place) {
     return (
@@ -68,10 +57,11 @@ export default function RecommendationActionScreen() {
 
   const openDirections = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-    const encodedAddress = encodeURIComponent(`${place.name}, ${place.address}`);
+    const coordinates = `${place.latitude},${place.longitude}`;
+    const encodedDestination = encodeURIComponent(coordinates);
     const url = Platform.OS === 'ios'
-      ? `http://maps.apple.com/?daddr=${encodedAddress}`
-      : `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`;
+      ? `http://maps.apple.com/?daddr=${encodedDestination}`
+      : place.googleMapsUri ?? `https://www.google.com/maps/dir/?api=1&destination=${encodedDestination}`;
     if (await Linking.canOpenURL(url)) await Linking.openURL(url);
   };
 
@@ -85,8 +75,8 @@ export default function RecommendationActionScreen() {
 
     setSavingFavourite(true);
     const result = nextSaved
-      ? await saveFavourite(place.id, place.name)
-      : await removeFavourite(place.id);
+      ? await saveFavourite(place.providerId ?? place.id, place.name)
+      : await removeFavourite(place.providerId ?? place.id);
     setSavingFavourite(false);
 
     if (result.error) {
@@ -95,27 +85,15 @@ export default function RecommendationActionScreen() {
     }
   };
 
-  const updateFeedback = (value: 'positive' | 'negative') => {
-    setFeedback(value);
-    setPersistenceMessage(undefined);
-    void Haptics.selectionAsync().catch(() => undefined);
 
-    if (!user || !recommendationId) return;
-    feedbackPersistenceQueue.current = feedbackPersistenceQueue.current.then(async () => {
-      await waitForRecommendationPersistence(recommendationId);
-      const result = await saveRecommendationFeedback(recommendationId, value === 'positive');
-      if (result.error) setPersistenceMessage(result.error.message);
-    });
-  };
-
-  const price = place.priceLevel === 0 ? 'Free' : '$'.repeat(place.priceLevel ?? 0);
-  const explanation =
-    reason ?? 'Close enough to go now, within the moment, and different enough to feel worthwhile.';
+  const time = isEventCandidate(place)
+    ? new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { timeZone: place.timeZone, weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(place.startsAt))
+    : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
 
   return (
     <ScreenContainer contentStyle={styles.page}>
       <View style={styles.hero}>
-        <ExperienceArtwork style={styles.artwork} rounded={false} />
+        <CandidateHeroImage candidate={place} showProviderAttribution={false} />
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.floatingButton, styles.backButton]}>
           <Ionicons name="chevron-back" size={23} color={colors.charcoal} />
         </Pressable>
@@ -134,24 +112,16 @@ export default function RecommendationActionScreen() {
       <View style={styles.sheet}>
         <Text style={styles.commitment}>YOU’RE GOING.</Text>
         <Text style={styles.title}>{place.name}</Text>
-        <Text style={styles.subtitle}>{place.address}</Text>
+        <Text style={styles.subtitle}>{place.address ?? 'Address not provided'}</Text>
+        <CandidateSourceSummary candidate={place} presentationContext={cachedRecommendation?.presentationContext} />
         <View style={styles.tags}>
-          <View style={styles.tag}><Text style={styles.tagText}>{place.category}</Text></View>
+          <View style={styles.tag}><Text style={styles.tagText}>{isEventCandidate(place) ? 'Scheduled event' : place.category ?? 'Place'}</Text></View>
         </View>
 
         <View style={styles.detailsCard}>
-          <DetailRow icon="time-outline" label="Time" value={formatDuration(place.estimatedDurationMinutes ?? 60)} />
-          <DetailRow icon="cash-outline" label="Cost" value={price} border />
-          <DetailRow icon="navigate-outline" label="Distance" value={`${place.distanceKm ?? '—'} km`} border />
-          <DetailRow icon="pricetag-outline" label="Category" value={place.category} border />
-        </View>
-
-        <View style={styles.whyCard}>
-          <View style={styles.whyIcon}><Text style={styles.whySpark}>✦</Text></View>
-          <View style={styles.whyCopy}>
-            <Text style={styles.whyTitle}>Why we picked this</Text>
-            <Text style={styles.whyText}>{explanation}</Text>
-          </View>
+          <DetailRow icon="time-outline" label="Time" value={time} />
+          <DetailRow icon="navigate-outline" label="Distance" value={place.distanceKm === undefined ? 'Not provided' : `${place.distanceKm} km`} border />
+          <DetailRow icon="pricetag-outline" label="Category" value={place.category ?? 'Not provided'} border />
         </View>
 
         <PrimaryButton
@@ -171,17 +141,9 @@ export default function RecommendationActionScreen() {
           <Text style={styles.saveText}>{saved ? 'Saved for later ✓' : 'Save for Later'}</Text>
         </Pressable>
 
-        <View style={styles.feedbackSection}>
-          <FeedbackPanel
-            value={feedback}
-            onChange={updateFeedback}
-          />
-          {persistenceMessage ? (
-            <Text accessibilityLiveRegion="polite" style={styles.persistenceMessage}>
-              {persistenceMessage}
-            </Text>
-          ) : null}
-        </View>
+        {persistenceMessage ? (
+          <Text accessibilityLiveRegion="polite" style={styles.persistenceMessage}>{persistenceMessage}</Text>
+        ) : null}
       </View>
     </ScreenContainer>
   );
@@ -200,31 +162,23 @@ function DetailRow({ icon, label, value, border = false }: { icon: keyof typeof 
 const styles = StyleSheet.create({
   missing: { justifyContent: 'center' },
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  hero: { height: 285, backgroundColor: colors.charcoal },
-  artwork: { height: '100%' },
-  floatingButton: { position: 'absolute', top: spacing.md, width: 44, height: 44, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', ...shadows.card },
+  hero: { height: 240, backgroundColor: colors.charcoal },
+  floatingButton: { position: 'absolute', top: spacing.md, width: controlHeights.icon, height: controlHeights.icon, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, alignItems: 'center', justifyContent: 'center', ...shadows.card },
   backButton: { left: spacing.md },
   saveButton: { right: spacing.md },
-  sheet: { marginTop: -26, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.md },
-  commitment: { ...typography.heading2, color: colors.coral, fontWeight: '800', letterSpacing: 0.6 },
-  title: { ...typography.heading1, color: colors.charcoal },
+  sheet: { marginTop: -24, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm },
+  commitment: { ...typography.eyebrow, color: colors.coral },
+  title: { ...typography.recommendationTitle, color: colors.charcoal },
   subtitle: { ...typography.body, color: colors.charcoalSoft, marginTop: -8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  tag: { borderRadius: radius.pill, backgroundColor: colors.blueSoft, paddingHorizontal: spacing.sm, paddingVertical: 6 },
-  tagText: { ...typography.caption, color: colors.blueDark, fontSize: 11 },
+  tag: { minHeight: controlHeights.metadata, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.blueSoft, paddingHorizontal: spacing.sm },
+  tagText: { ...typography.caption, color: colors.blueDark },
   detailsCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', marginTop: spacing.xs },
-  detailRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  detailRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   detailBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   detailLabel: { ...typography.caption, color: colors.charcoal, width: 65 },
   detailValue: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'right', flex: 1 },
-  whyCard: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.blueSoft },
-  whyIcon: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  whySpark: { color: colors.blueDark, fontSize: 18 },
-  whyCopy: { flex: 1, gap: spacing.xxs },
-  whyTitle: { ...typography.caption, color: colors.blueDark },
-  whyText: { ...typography.caption, color: colors.charcoalSoft, fontWeight: '500' },
-  saveTextButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  saveTextButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   saveText: { ...typography.bodyStrong, color: colors.blueDark },
-  feedbackSection: { marginTop: spacing.xl, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   persistenceMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
 });

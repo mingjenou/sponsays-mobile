@@ -1,0 +1,71 @@
+# SponSays task and commit ledger
+
+Generated from actual Git history between `origin/main` (`25d82761`) and the pre-stabilisation integration HEAD (`3b0f116`). Short SHAs identify exact commits. Where repository evidence does not establish a task number, the commit message is the milestone name; no task ID is invented.
+
+Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
+
+| Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
+| Real places discovery | `af1b984` | feat: add real places discovery | Feature | physical record + branch-tested | — | `discover-places` | Authenticated Google Text Search |
+| Auth discovery reset | `6748def` | fix: reset discovery state on auth change | Fix | branch-tested | — | — | Prevents demo/live pool crossover |
+| Decision controls | `d000e69` | feat: refine decision controls | Feature | branch-tested | — | — | CTA/replacement/filter refinements |
+| Timezone-safe summaries | `fa37452` | test: make datetime summary timezone-safe | Test | branch-tested | — | — | Destination-local test hardening |
+| When wheel | `a0b2eeb` | feat: refine when wheel picker | Feature | branch-tested | — | — | Paired local date/time selection |
+| Planned experiences | `734206e` | feat: add planned experiences | Feature | branch-tested | Adds planned migration | — | Calendar/reminder dependencies |
+| Around Me map | `f27f9fd` | feat: add interactive around me map | Feature | branch-tested | — | `discover-nearby` | Current-location map foundation |
+| Dependency lock | `1e42745` | chore: finalize Expo dependency lockfile | Chore | branch-tested | — | — | Expo-compatible lock state |
+| Destination + events | `fe16934` | feat: add destination and event discovery | Feature | branch-tested | Adds destination/event context | `discover-events`, `lookup-destination` | Ticketmaster and destination timezone |
+| Source-aware results | `4230e02` | feat: add source-aware result descriptions | Feature | branch-tested | Adds source-aware result fields | — | Read More/source content |
+| Around Me simplification | `abab005` | feat: simplify around me discovery map | Feature | branch-tested | — | Updates nearby/events | Pure map discovery direction |
+| Global visual system | `609959f` | style: align global sponsays visual system | Style | branch-tested | — | — | Shared Option 1 tokens/components |
+| Broad/open discovery | `75aea32` | fix: improve broad discovery and open nearby results | Fix | branch-tested | — | — | Open-now and broad acquisition |
+| Timezone fallback | `98ff606` | fix: add current location timezone fallback | Fix | branch-tested | — | — | Device IANA fallback for current only |
+| Marker clipping | `fd203a2` | fix: correct selected around me marker layout | Fix | branch-tested | — | — | Selected marker geometry attempt |
+| Place discovery enrichment | `88775fe` | feat: enrich around me place discovery | Feature | branch-tested | — | — | Place detail/action context |
+| What's On Now default | `71b9245` | feat: make whats on now the discovery default | Feature | branch-tested | — | Updates event function | Shared NOW semantics |
+| NOW stabilisation | `3cd1f5a` | fix: stabilize whats on now discovery | Fix | branch-tested | — | — | Zero/provider-state hardening |
+| Map + Surprise stability | `a2edd1a` | fix: stabilize map and surprise me diversity | Fix | branch-tested | — | — | Session/map corrections |
+| Around Me planning | `72c09fc` | fix: persist around me planning | Fix | branch-tested | Uses planned schema | — | Planned handoff |
+| Spontaneous diversity | `5a526b0` | fix: diversify spontaneous recommendations | Fix | branch-tested | — | — | Radius/diversity memory |
+| Global discovery location | `5c2cfe4` | fix: preserve global discovery location context | Fix | branch-tested | — | — | No destination/current substitution |
+| Discovery context | `7247a9f` | refactor: consolidate global discovery context | Refactor | branch-tested | — | — | One authoritative context |
+| Destination selection | `116a5bc` | fix: stabilize destination selection | Fix | branch-tested | — | Updates lookup | Resolved selection state machine |
+| Result/map actions | `f4f8257` | fix: separate result information and map actions | Fix | branch-tested | — | — | Read More vs Show Location |
+| Result context | `e575494` | fix: enrich result context and map handoff | Fix | branch-tested | — | — | Venue-aware presentation |
+| Multi-source foundation | `dd7b2a0` | feat: add multi-source discovery foundation | Feature | branch-tested | — | — | `ActivityCandidate`, registry/evidence |
+| Availability + markers | `b31ee7d` | fix: enforce real availability and rebuild map markers | Fix | branch-tested | — | Google field-mask implications | Future-hours and native assets |
+| Search/event recovery | `668eae8` | fix: recover discovery and enforce event start times | Fix | branch-tested | — | — | Strict event timing |
+| 24-hour + assets | `5af07be` | fix: improve 24-hour discovery and marker assets | Fix | branch-tested | — | — | Utility/transport exclusions |
+| Empty Surprise quality | `60bb682` | fix: improve empty surprise discovery quality | Fix | branch-tested | — | — | Semantic breadth/amendments |
+| Map pins/all-day | `417b0bc` | fix: stabilize map pins and enable all-day discovery | Fix | branch-tested | — | — | Native pin and temporal supply |
+| Around Me rebuild | `777f68e` | fix: rebuild around me discovery flow | Fix | branch-tested | — | — | Stable production lifecycle |
+| Task 4C.1 eligibility | `8f37184` | feat: add shared recommendation eligibility gate | Feature | branch-tested | — | — | Central hard/final gate |
+| Task 4C.2 diversity/media | `d6b085a` | feat: improve recommendation diversity and media | Feature | branch-tested | — | `resolve-place-photo` | Real result media |
+| Task 4C.2A hardening | `c206417` | fix: harden discovery before physical testing | Fix | branch-tested | — | — | Pre-device regression hardening |
+| Task 4C.3 Surprise rebuild | `bc79bbb` | feat: rebuild surprise discovery | Feature | branch-tested | — | — | Dedicated multi-source session universe |
+| Task 4C.4 decision policy | `2a2bdd9` | feat: strengthen SponSays decision policy | Feature | branch-tested | — | — | Decision lanes/zero replay |
+| Task 4C.4A lane integration | `3857805` | fix: integrate decision lanes before pool truncation | Fix | branch-tested | — | — | Correct pipeline placement |
+| Task 4C.4B result polish | `1a32ca9` | feat: polish recommendation card hierarchy | Feature | branch-tested | — | — | Factual hierarchy/attribution |
+| Task 4F.1A Search Intelligence | `42b9617` | feat: add search intelligence foundation | Feature | branch-tested | — | — | Offline planning/contracts |
+| Search Intelligence hardening | `08a8d11` | fix: harden search intelligence correctness | Fix | branch-tested | — | — | Temporal/budget/recovery correctness |
+| Task 4F.1B web gateway | `2367499` | feat: add live web search gateway | Feature | branch-tested | — | `discover-web` | Brave server boundary |
+| Destination market grounding | `0cdb792` | fix: ground web search destination markets | Fix | branch-tested | — | Updates lookup | Structured country metadata |
+| Live Brave smoke | `f6d7091` | feat: add live Brave smoke harness | Feature | branch-tested | — | Uses `discover-web` manually | Development-only diagnostics |
+| Route foundation | `1935d7f` | feat: add route arrival feasibility foundation | Feature | branch-tested | — | `compute-route` | Not normal-product activated |
+| Result Controls | `3c15b3d` | feat: add central result controls | Feature | branch-tested | — | — | Central participation policy |
+| Reporting/moderation | `a6df563` | feat: add reporting and moderation controls | Feature | branch-tested | Adds reports/blocks/moderation | — | RLS + suppression seam |
+| Migration alignment | `56bc95b` | chore: align Supabase migration history | Chore | branch-tested | Renames/adds reporting migrations | — | Repository/live-history alignment record |
+| Task 4F.1C web evidence | `a7261c5` | feat: add web evidence verification | Feature | branch-tested | — | Updates `discover-web` | Bounded source inspection |
+| Web source policy | `d4d25a2` | fix: harden web evidence source policy | Fix | branch-tested | — | — | Legal/authority/temporal controls |
+| Task 4F.1C.2 global harness | `ff02c13` | test: add global location validation harness | Test | branch-tested | — | Uses existing functions manually | 14-city validation |
+| Task 4F.1C.3 portability | `4919021` | feat: add global platform portability foundation | Feature | branch-tested | — | Adds shared platform policy | Market/language/unit seams |
+| Portability seam hardening | `f5627c7` | fix: harden global portability seams | Fix | branch-tested | — | — | Deterministic policies/privacy |
+| Low-friction filters | `3b0f116` | feat: add low-friction custom filters | Feature | branch-tested | — | — | Latest reconciled product baseline |
+
+## Ledger rules
+
+- This ledger records repository history, not live deployment or migration application.
+- Exact environment state must be checked separately before release.
+- New milestones must add an evidence-backed ledger entry; do not retrofit a task number from chat memory.
+- After stabilisation review, new feature work belongs on a scoped branch from an explicitly reviewed base SHA.

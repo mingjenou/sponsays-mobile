@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 interface FeedbackPanelProps {
   value?: 'positive' | 'negative';
@@ -36,13 +36,13 @@ function FeedbackButton({ label, selected, onPress }: { label: string; selected:
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  panel: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
   title: { ...typography.heading2, color: colors.charcoal },
   copy: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.xxs },
   options: { flexDirection: 'row', gap: spacing.sm },
   option: {
     flex: 1,
-    minHeight: 48,
+    minHeight: controlHeights.secondary,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,

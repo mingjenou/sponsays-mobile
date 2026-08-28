@@ -11,7 +11,7 @@ export function SectionHeader({ eyebrow, title, description }: SectionHeaderProp
   return (
     <View style={styles.container}>
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-      <Text style={styles.title}>{title}</Text>
+      <Text maxFontSizeMultiplier={1.5} style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
     </View>
   );
@@ -19,7 +19,7 @@ export function SectionHeader({ eyebrow, title, description }: SectionHeaderProp
 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
-  eyebrow: { ...typography.caption, color: colors.blueDark, textTransform: 'uppercase', letterSpacing: 1.3 },
+  eyebrow: { ...typography.eyebrow, color: colors.blueDark },
   title: { ...typography.heading1, color: colors.charcoal },
   description: { ...typography.body, color: colors.charcoalSoft },
 });

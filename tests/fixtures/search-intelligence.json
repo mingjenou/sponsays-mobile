@@ -1,0 +1,41 @@
+{
+  "adelaideNow": {
+    "title": "Adelaide Night Market",
+    "url": "https://events.example/adelaide-night-market",
+    "snippet": "Open now with verified current trading hours.",
+    "publishedAt": "2030-08-20T01:00:00.000Z",
+    "sourceDomain": "events.example"
+  },
+  "officialCurrentEvent": {
+    "title": "Official Melbourne Live Music",
+    "url": "https://official.example/melbourne-live",
+    "snippet": "Official event listing for tonight.",
+    "publishedAt": "2030-08-20T02:00:00.000Z",
+    "sourceDomain": "official.example"
+  },
+  "stalePreviousYear": {
+    "title": "Last year's festival guide",
+    "url": "https://archive.example/festival-2029",
+    "snippet": "Published last year; no current event date evidence.",
+    "publishedAt": "2029-08-20T02:00:00.000Z",
+    "sourceDomain": "archive.example"
+  },
+  "localExperience": {
+    "title": "Local makers trail",
+    "url": "https://tourism.example/makers",
+    "snippet": "A distinctive local experience.",
+    "sourceDomain": "tourism.example"
+  },
+  "partialFailure": {
+    "successfulDomains": ["official.example"],
+    "failedProvider": "mock-secondary"
+  },
+  "lowResultRecovery": {
+    "primaryResultCount": 0,
+    "expectedFirstRecovery": "WIDEN_TERMS"
+  },
+  "saturation": {
+    "highConfidenceLeadCount": 6,
+    "sourceDomainCount": 3
+  }
+}

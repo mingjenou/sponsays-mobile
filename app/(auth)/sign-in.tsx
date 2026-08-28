@@ -16,7 +16,7 @@ import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
-import { colors, radius, spacing, typography } from '@/src/theme';
+import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 type PendingAction = 'sign-in' | 'sign-up' | null;
 
@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: spacing.xl, paddingBottom: spacing.xxl },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backButton: {
-    width: 44,
-    height: 44,
+    width: controlHeights.icon,
+    height: controlHeights.icon,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -183,9 +183,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerSpacer: { width: 44 },
-  heading: { gap: spacing.sm, marginTop: spacing.xxl },
-  eyebrow: { ...typography.caption, color: colors.blueDark, letterSpacing: 1.2 },
+  headerSpacer: { width: controlHeights.icon },
+  heading: { gap: spacing.sm, marginTop: spacing.xl },
+  eyebrow: { ...typography.eyebrow, color: colors.blueDark },
   title: { ...typography.heading1, color: colors.charcoal },
   copy: { ...typography.body, color: colors.charcoalSoft },
   demoNotice: {
@@ -202,13 +202,13 @@ const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   label: { ...typography.bodyStrong, color: colors.charcoal },
   input: {
-    minHeight: 54,
+    minHeight: controlHeights.input,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     color: colors.charcoal,
-    fontSize: 16,
+    ...typography.body,
     paddingHorizontal: spacing.md,
   },
   errorText: { ...typography.caption, color: colors.danger },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   demoAction: {
     gap: spacing.xxs,
     marginTop: spacing.xl,
-    padding: spacing.lg,
+    padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.creamDeep,
     alignItems: 'center',

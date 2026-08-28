@@ -1,0 +1,182 @@
+import type { DiscoveryCandidate } from '@/src/types/place';
+import {
+  buildEligibleCandidatePool,
+  createEligibilityContextFromDiscovery,
+  type EligibleCandidatePoolDiagnostics,
+} from '@/src/features/recommendations/eligibility';
+import { createMapViewportDiscoveryContext } from './context';
+import {
+  createMapViewportSearchContext,
+  selectMapViewportTimeZone,
+} from './destination';
+import type { EventIntelligenceProvider } from './eventIntelligence';
+import { distanceInKm } from './googlePlaces';
+import type { DiscoveryLocation } from './locationService';
+import type { MapIntelligenceProvider, SemanticGroundingStatus } from './mapIntelligence';
+import type { ProviderHealth } from './providerTypes';
+import {
+  AROUND_ME_EVENT_HORIZON_MINUTES,
+  createAroundMeOpportunityDiagnostics,
+  MAX_AROUND_ME_VISIBLE_CANDIDATES,
+  toNearbyViewportRequest,
+  type MapViewport,
+} from './aroundMeViewport';
+import {
+  createWhatsOnNowTrace,
+  DEFAULT_WHATS_ON_NOW_CONTROLS,
+} from './whatsOnNow';
+
+export interface AroundMeAcquisitionInput {
+  readonly viewport: MapViewport;
+  readonly physicalLocation: DiscoveryLocation;
+  readonly deviceTimeZone?: string;
+  readonly requestedAt?: Date;
+  readonly isCancelled?: () => boolean;
+}
+
+export interface AroundMeAcquisitionDependencies {
+  readonly resolveTimeZone: (latitude: number, longitude: number) => Promise<string | undefined>;
+  readonly mapProvider: MapIntelligenceProvider;
+  readonly eventProvider: EventIntelligenceProvider;
+}
+
+export interface AroundMeAcquisitionResult {
+  readonly candidates: readonly DiscoveryCandidate[];
+  readonly rawCandidates: readonly DiscoveryCandidate[];
+  readonly providerHealth: ProviderHealth;
+  readonly timeZone?: string;
+  readonly semanticGrounding: SemanticGroundingStatus;
+  readonly diagnostics: Readonly<Record<string, unknown>>;
+  readonly providerMessages: readonly string[];
+}
+
+const loadProductionDependencies = async (): Promise<AroundMeAcquisitionDependencies> => {
+  const [{ resolveLocationTimeZone }, { googleMapsIntelligenceProvider }, { ticketmasterEventIntelligenceProvider }] = await Promise.all([
+    import('./destinationService'),
+    import('./mapIntelligence'),
+    import('./eventIntelligence'),
+  ]);
+  return {
+    resolveTimeZone: async (latitude, longitude) => {
+      const result = await resolveLocationTimeZone(latitude, longitude);
+      return result.ok ? result.value : undefined;
+    },
+    mapProvider: googleMapsIntelligenceProvider,
+    eventProvider: ticketmasterEventIntelligenceProvider,
+  };
+};
+
+const combinedProviderHealth = (
+  places: ProviderHealth,
+  events: ProviderHealth,
+): ProviderHealth => places === 'HEALTHY' && events === 'HEALTHY'
+  ? 'HEALTHY'
+  : places === 'UNAVAILABLE' && events === 'UNAVAILABLE'
+    ? 'UNAVAILABLE'
+    : 'DEGRADED';
+
+/** Shared production acquisition path. Test/dev callers may inject location/provider dependencies. */
+export const acquireAroundMeViewport = async (
+  {
+    viewport,
+    physicalLocation,
+    deviceTimeZone,
+    requestedAt,
+    isCancelled,
+  }: AroundMeAcquisitionInput,
+  dependencies?: AroundMeAcquisitionDependencies,
+): Promise<AroundMeAcquisitionResult> => {
+  const activeDependencies = dependencies ?? await loadProductionDependencies();
+  const contextRequestedAt = requestedAt ?? new Date();
+  const nearbyRequest = toNearbyViewportRequest(viewport);
+  const serverTimeZone = await activeDependencies.resolveTimeZone(viewport.latitude, viewport.longitude);
+  if (isCancelled?.()) {
+    return {
+      candidates: [],
+      rawCandidates: [],
+      providerHealth: 'UNAVAILABLE',
+      semanticGrounding: 'disabled',
+      diagnostics: { cancelled: true },
+      providerMessages: [],
+    };
+  }
+  const matchesPhysicalCenter = physicalLocation.source === 'device' && distanceInKm(
+    viewport.latitude,
+    viewport.longitude,
+    physicalLocation.latitude,
+    physicalLocation.longitude,
+  ) <= 1;
+  const resolvedTimeZone = selectMapViewportTimeZone({
+    serverTimeZone,
+    matchesPhysicalCenter,
+    deviceTimeZone,
+  });
+  const searchContext = resolvedTimeZone
+    ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
+    : undefined;
+  const discoveryContext = searchContext
+    ? createMapViewportDiscoveryContext(searchContext, contextRequestedAt.toISOString())
+    : undefined;
+  const intelligenceOptions = {
+    radiusMeters: nearbyRequest.radiusMeters!,
+    availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+    nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
+  };
+  const [places, events] = discoveryContext
+    ? await Promise.all([
+        activeDependencies.mapProvider.discoverStructured(discoveryContext, {
+          ...intelligenceOptions,
+          maxCandidates: nearbyRequest.maxCandidates!,
+          strategy: 'broad_nearby',
+        }),
+        activeDependencies.eventProvider.discover(discoveryContext, {
+          ...intelligenceOptions,
+          maxCandidates: 10,
+        }),
+      ])
+    : [{
+        candidates: [],
+        health: 'UNAVAILABLE' as const,
+        semanticGrounding: 'disabled' as const,
+        message: "Couldn't confirm the map's local time.",
+      }, {
+        candidates: [],
+        health: 'UNAVAILABLE' as const,
+        message: "Couldn't confirm the map's local time.",
+      }];
+  const rawCandidates: DiscoveryCandidate[] = [...places.candidates, ...events.candidates];
+  const evaluatedAt = requestedAt ?? new Date();
+  const eligiblePool = discoveryContext
+    ? buildEligibleCandidatePool(
+        rawCandidates,
+        createEligibilityContextFromDiscovery(discoveryContext, {
+          availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
+          maximumDistanceKm: nearbyRequest.radiusMeters! / 1_000,
+          evidenceObservedAt: evaluatedAt.toISOString(),
+          now: evaluatedAt,
+        }),
+      )
+    : undefined;
+  const providerHealth = combinedProviderHealth(places.health, events.health);
+  const eligibilityDiagnostics: Partial<EligibleCandidatePoolDiagnostics> = eligiblePool?.diagnostics ?? {};
+  return {
+    candidates: eligiblePool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [],
+    rawCandidates,
+    providerHealth,
+    ...(resolvedTimeZone ? { timeZone: resolvedTimeZone } : {}),
+    semanticGrounding: places.semanticGrounding,
+    diagnostics: {
+      ...createWhatsOnNowTrace(rawCandidates, '', evaluatedAt),
+      ...createAroundMeOpportunityDiagnostics(rawCandidates, evaluatedAt, resolvedTimeZone),
+      ...eligibilityDiagnostics,
+      resolvedTimeZone,
+      locationMode: 'map_viewport',
+      searchLocationLabel: 'Map viewport',
+      searchTimeZone: resolvedTimeZone,
+      searchCenterSource: 'map_viewport',
+      semanticGrounding: places.semanticGrounding,
+      providerHealth,
+    },
+    providerMessages: [places.message, events.message].filter((message): message is string => Boolean(message)),
+  };
+};

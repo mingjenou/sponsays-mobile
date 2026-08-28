@@ -90,6 +90,11 @@ export type Database = {
           budget: string | null;
           available_minutes: number | null;
           radius_km: number | null;
+          search_latitude: number | null;
+          search_longitude: number | null;
+          search_location_label: string | null;
+          search_timezone: string | null;
+          requested_datetime: string | null;
           spontaneity_mode: string;
           created_at: string;
         };
@@ -103,6 +108,11 @@ export type Database = {
           budget?: string | null;
           available_minutes?: number | null;
           radius_km?: number | null;
+          search_latitude?: number | null;
+          search_longitude?: number | null;
+          search_location_label?: string | null;
+          search_timezone?: string | null;
+          requested_datetime?: string | null;
           spontaneity_mode?: string;
           created_at?: string;
         };
@@ -116,6 +126,11 @@ export type Database = {
           budget?: string | null;
           available_minutes?: number | null;
           radius_km?: number | null;
+          search_latitude?: number | null;
+          search_longitude?: number | null;
+          search_location_label?: string | null;
+          search_timezone?: string | null;
+          requested_datetime?: string | null;
           spontaneity_mode?: string;
           created_at?: string;
         };
@@ -128,6 +143,12 @@ export type Database = {
           user_id: string;
           external_place_id: string | null;
           source: string | null;
+          candidate_kind: string;
+          source_url: string | null;
+          source_name: string | null;
+          source_type: string | null;
+          event_starts_at: string | null;
+          event_ends_at: string | null;
           place_name: string;
           category: string | null;
           latitude: number | null;
@@ -148,6 +169,12 @@ export type Database = {
           user_id: string;
           external_place_id?: string | null;
           source?: string | null;
+          candidate_kind?: string;
+          source_url?: string | null;
+          source_name?: string | null;
+          source_type?: string | null;
+          event_starts_at?: string | null;
+          event_ends_at?: string | null;
           place_name: string;
           category?: string | null;
           latitude?: number | null;
@@ -168,6 +195,12 @@ export type Database = {
           user_id?: string;
           external_place_id?: string | null;
           source?: string | null;
+          candidate_kind?: string;
+          source_url?: string | null;
+          source_name?: string | null;
+          source_type?: string | null;
+          event_starts_at?: string | null;
+          event_ends_at?: string | null;
           place_name?: string;
           category?: string | null;
           latitude?: number | null;
@@ -228,6 +261,127 @@ export type Database = {
             referencedRelation: 'recommendations';
             referencedColumns: ['id'];
           },
+        ];
+      };
+      recommendation_reports: {
+        Row: {
+          id: string;
+          user_id: string;
+          recommendation_id: string | null;
+          provider: string;
+          provider_id: string;
+          candidate_kind: 'PLACE' | 'EVENT' | 'ACTIVITY';
+          reason: 'CLOSED_OR_GONE' | 'EVENT_CANCELLED_OR_OVER' | 'INCORRECT_INFORMATION' |
+            'WRONG_LOCATION' | 'UNSAFE' | 'INAPPROPRIATE' | 'DUPLICATE_OR_WRONG_RESULT' | 'OTHER';
+          notes: string | null;
+          status: 'SUBMITTED' | 'REVIEWED' | 'DISMISSED';
+          created_at: string;
+          reviewed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          recommendation_id: string;
+          provider?: string;
+          provider_id?: string;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY';
+          reason: 'CLOSED_OR_GONE' | 'EVENT_CANCELLED_OR_OVER' | 'INCORRECT_INFORMATION' |
+            'WRONG_LOCATION' | 'UNSAFE' | 'INAPPROPRIATE' | 'DUPLICATE_OR_WRONG_RESULT' | 'OTHER';
+          notes?: string | null;
+          status?: 'SUBMITTED' | 'REVIEWED' | 'DISMISSED';
+          created_at?: string;
+          reviewed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          recommendation_id?: string | null;
+          provider?: string;
+          provider_id?: string;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY';
+          reason?: 'CLOSED_OR_GONE' | 'EVENT_CANCELLED_OR_OVER' | 'INCORRECT_INFORMATION' |
+            'WRONG_LOCATION' | 'UNSAFE' | 'INAPPROPRIATE' | 'DUPLICATE_OR_WRONG_RESULT' | 'OTHER';
+          notes?: string | null;
+          status?: 'SUBMITTED' | 'REVIEWED' | 'DISMISSED';
+          created_at?: string;
+          reviewed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recommendation_reports_recommendation_id_fkey';
+            columns: ['recommendation_id'];
+            isOneToOne: false;
+            referencedRelation: 'recommendations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      candidate_suppressions: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          provider: string;
+          provider_id: string;
+          status: 'REVIEW_REQUIRED' | 'SUPPRESSED';
+          reason: 'USER_BLOCK' | 'SAFETY_REVIEW' | 'LEGAL_REVIEW' |
+            'USER_REPORT_THRESHOLD' | 'MODERATION_POLICY' | 'PROVIDER_SUPPRESSION';
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          provider: string;
+          provider_id: string;
+          status: 'REVIEW_REQUIRED' | 'SUPPRESSED';
+          reason: 'USER_BLOCK' | 'SAFETY_REVIEW' | 'LEGAL_REVIEW' |
+            'USER_REPORT_THRESHOLD' | 'MODERATION_POLICY' | 'PROVIDER_SUPPRESSION';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          provider?: string;
+          provider_id?: string;
+          status?: 'REVIEW_REQUIRED' | 'SUPPRESSED';
+          reason?: 'USER_BLOCK' | 'SAFETY_REVIEW' | 'LEGAL_REVIEW' |
+            'USER_REPORT_THRESHOLD' | 'MODERATION_POLICY' | 'PROVIDER_SUPPRESSION';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      planned_experiences: {
+        Row: {
+          id: string; user_id: string; recommendation_id: string | null; external_place_id: string;
+          provider: string; place_name: string; description: string | null; source_url: string | null; source_name: string | null; source_type: string | null;
+          candidate_kind: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at: string | null; time_zone: string | null;
+          address: string | null; latitude: number | null; longitude: number | null; category: string | null;
+          planned_for: string; status: 'planned' | 'completed' | 'cancelled'; calendar_event_id: string | null;
+          notification_id: string | null; reminder_offset_minutes: number | null; estimated_duration_minutes: number | null;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; user_id: string; recommendation_id?: string | null; external_place_id: string;
+          provider: string; place_name: string; description?: string | null; source_url?: string | null; source_name?: string | null; source_type?: string | null;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
+          address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
+          planned_for: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;
+          notification_id?: string | null; reminder_offset_minutes?: number | null; estimated_duration_minutes?: number | null;
+          created_at?: string; updated_at?: string;
+        };
+        Update: {
+          id?: string; user_id?: string; recommendation_id?: string | null; external_place_id?: string;
+          provider?: string; place_name?: string; description?: string | null; source_url?: string | null; source_name?: string | null; source_type?: string | null;
+          candidate_kind?: 'PLACE' | 'EVENT' | 'ACTIVITY'; ends_at?: string | null; time_zone?: string | null;
+          address?: string | null; latitude?: number | null; longitude?: number | null; category?: string | null;
+          planned_for?: string; status?: 'planned' | 'completed' | 'cancelled'; calendar_event_id?: string | null;
+          notification_id?: string | null; reminder_offset_minutes?: number | null; estimated_duration_minutes?: number | null;
+          created_at?: string; updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: 'planned_experiences_recommendation_id_fkey'; columns: ['recommendation_id']; isOneToOne: false; referencedRelation: 'recommendations'; referencedColumns: ['id'] },
         ];
       };
       favourites: {

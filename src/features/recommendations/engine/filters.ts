@@ -1,24 +1,53 @@
-import type { PlaceCandidate } from '@/src/types/place';
+import type { DiscoveryCandidate } from '@/src/types/place';
+import {
+  createEligibilityContextFromDiscovery,
+  type EligibilityContext,
+} from '@/src/features/recommendations/eligibility';
+import { buildResultControlledPool } from '@/src/features/recommendations/resultControls';
 import type { RecommendationContext } from './types';
 
-export const applyHardFilters = (
-  candidates: PlaceCandidate[],
+export const createEligibilityContextFromRecommendation = (
   context: RecommendationContext,
-): PlaceCandidate[] =>
-  candidates.filter((place) => {
-    const hasValidCoordinates = Number.isFinite(place.latitude) && Number.isFinite(place.longitude);
-    const fitsDistance = (place.distanceKm ?? Number.POSITIVE_INFINITY) <= context.maximumDistanceKm;
-    const fitsTime = (place.estimatedDurationMinutes ?? Number.POSITIVE_INFINITY) <= context.availableMinutes;
-    const fitsBudget =
-      context.maximumPriceLevel === undefined ||
-      (place.priceLevel ?? context.maximumPriceLevel) <= context.maximumPriceLevel;
+  now = new Date(),
+): EligibilityContext => {
+  const timeMode = context.timeMode ?? context.discoveryIntent.filters.timeMode;
+  const timeZone = context.timeZone ?? context.discoveryIntent.filters.location.timeZone;
+  return context.discoveryContext
+    ? createEligibilityContextFromDiscovery(context.discoveryContext, {
+        availabilityMinutes: context.availableMinutes,
+        maximumDistanceKm: Math.min(
+          context.maximumDistanceKm,
+          context.hardMaximumDistanceKm ?? context.maximumDistanceKm,
+        ),
+        maximumPriceLevel: context.maximumPriceLevel,
+        rejectedPlaceIds: context.rejectedPlaceIds,
+        recentRecommendations: context.recentRecommendations,
+        evidenceObservedAt: context.evidenceObservedAt,
+        now,
+      })
+    : {
+      locationMode: 'CURRENT',
+      timeZone,
+      requestedDateTime: context.requestedDateTime,
+      timeMode,
+      availabilityMinutes: context.availableMinutes,
+      maximumDistanceKm: Math.min(
+        context.maximumDistanceKm,
+        context.hardMaximumDistanceKm ?? context.maximumDistanceKm,
+      ),
+      maximumPriceLevel: context.maximumPriceLevel,
+      query: context.discoveryIntent.normalizedQuery,
+      rejectedPlaceIds: context.rejectedPlaceIds,
+      recentRecommendations: context.recentRecommendations ?? [],
+      evidenceObservedAt: context.evidenceObservedAt,
+      now,
+    };
+};
 
-    return (
-      place.isOpen !== false &&
-      hasValidCoordinates &&
-      fitsDistance &&
-      fitsTime &&
-      fitsBudget &&
-      !context.rejectedPlaceIds.includes(place.id)
-    );
-  });
+export const applyHardFilters = (
+  candidates: DiscoveryCandidate[],
+  context: RecommendationContext,
+): DiscoveryCandidate[] => buildResultControlledPool(
+  candidates,
+  createEligibilityContextFromRecommendation(context),
+).eligibleCandidates;
