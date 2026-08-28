@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   summaryNumber: { ...typography.heading2, color: colors.charcoal },
   summaryLabel: { ...typography.caption, color: colors.charcoalSoft },
   summarySpark: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
-  summarySparkText: { fontSize: 20, color: colors.surface },
+  summarySparkText: { fontSize: 20, color: colors.brandForeground },
   month: { ...typography.eyebrow, color: colors.charcoalMuted, marginTop: spacing.lg },
   list: { gap: spacing.sm, marginTop: spacing.sm },
   memoryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },

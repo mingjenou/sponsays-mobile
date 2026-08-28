@@ -128,6 +128,7 @@ test('explicit refresh replaces the viewport universe and failure keeps existing
   state = aroundMeReducer(state, { type: 'load-failed' });
   assert.equal(state.candidates, retained);
   assert.equal(state.loadStatus, 'retry');
+  assert.equal(state.message, "Live providers couldn't refresh this area. Existing pins are still available.");
 });
 
 test('Around Me screen uses one reducer state and native pinColor markers only', async () => {
@@ -136,7 +137,9 @@ test('Around Me screen uses one reducer state and native pinColor markers only',
   assert.match(screen, /mapState\.candidates\.map/);
   assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /key=\{identity\}[\s\S]*coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
-  assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=/);
+  const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.doesNotMatch(marker, /identifier=|zIndex=|accessibilityState=/);
+  assert.match(screen, /accessibilityState=\{\{ disabled: mapLoading, busy: mapLoading \}\}/);
   assert.doesNotMatch(screen, /image=|tracksViewChanges|preloadAroundMeMarkerAssets|markerAssetsReady/);
   assert.doesNotMatch(screen, /viewportRequestGeneration/);
 });

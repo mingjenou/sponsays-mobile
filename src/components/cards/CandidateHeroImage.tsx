@@ -66,7 +66,7 @@ export function CandidateHeroImage({
           <View accessibilityLabel={`No provider photo available for ${candidate.name}`} style={styles.fallback}>
             {state === 'loading'
               ? <ActivityIndicator color={colors.blueDark} />
-              : <Ionicons name="sparkles" size={27} color={colors.coral} />}
+              : <Ionicons name="sparkles" size={27} color={colors.coralText} />}
             <Text style={styles.fallbackText}>{state === 'loading' ? 'Loading provider photo' : 'A SponSays pick'}</Text>
           </View>
         )}

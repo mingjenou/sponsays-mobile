@@ -16,9 +16,13 @@ import {
 
 const selectFields = 'id, user_id, recommendation_id, external_place_id, provider, candidate_kind, place_name, description, source_url, source_name, source_type, address, latitude, longitude, category, planned_for, time_zone, ends_at, status, calendar_event_id, notification_id, reminder_offset_minutes, estimated_duration_minutes, created_at, updated_at';
 
-export const createMyPlannedExperience = async (input: NewPlannedExperience): Promise<DataServiceResult<PlannedExperience>> => {
+export const createMyPlannedExperience = async (
+  input: NewPlannedExperience,
+  expectedUserId?: string,
+): Promise<DataServiceResult<PlannedExperience>> => {
   const context = await getAuthenticatedContext();
   if (!context) return noAuthenticatedUser();
+  if (expectedUserId && context.user.id !== expectedUserId) return noAuthenticatedUser();
   const result = await upsertPlannedExperience(input, context.user.id, {
     upsert: async (values) => {
       const result = await withRequestTimeout(

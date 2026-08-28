@@ -12,12 +12,13 @@ import {
   mapMarkerClass,
 } from '@/src/features/discovery/aroundMeViewport';
 import { acquireAroundMeViewport } from '@/src/features/discovery/aroundMeAcquisition';
+import { createAroundMeLocationRetryController } from '@/src/features/discovery/aroundMeLocationRetry';
 import {
   aroundMeReducer,
   createAroundMeState,
 } from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
-import { ADELAIDE_DEMO_LOCATION, getDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
+import { acquireDiscoveryLocation, ADELAIDE_DEMO_LOCATION, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
 import { distanceInKm } from '@/src/features/discovery/googlePlaces';
 import {
@@ -37,7 +38,10 @@ import {
 } from '@/src/features/planned/aroundMePlanning';
 import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
-import type { PlannedExperience } from '@/src/features/planned/types';
+import {
+  beginAroundMeAcceptance,
+  type AroundMePersistenceState,
+} from '@/src/features/planned/aroundMeAcceptance';
 import { createPlannedExperienceId } from '@/src/features/planned/plannedLifecycle';
 import { openDirections } from '@/src/features/places/placeLinks';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
@@ -77,7 +81,9 @@ export default function AroundMeScreen() {
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
   const authGeneration = useRef(0);
+  const activeAuthIdentity = useRef<string | null>(authIdentity);
   const loadGeneration = useRef(0);
+  const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
   const deviceTimeZone = useRef(getDeviceTimeZone());
   const [mapState, dispatchMap] = useReducer(
     aroundMeReducer,
@@ -88,7 +94,11 @@ export default function AroundMeScreen() {
   const [planningTimeZone, setPlanningTimeZone] = useState(() => getDeviceTimeZone());
   const [planningAnchor, setPlanningAnchor] = useState(() => new Date());
   const [planningMessage, setPlanningMessage] = useState<string>();
-  const [plannedConfirmation, setPlannedConfirmation] = useState<{ id: string; name: string }>();
+  const [plannedConfirmation, setPlannedConfirmation] = useState<{
+    id: string;
+    name: string;
+    persistence: AroundMePersistenceState | 'saving-to-account';
+  }>();
   const [savingPlan, setSavingPlan] = useState(false);
   const initialMarkerRenderLogged = useRef(false);
 
@@ -136,9 +146,46 @@ export default function AroundMeScreen() {
     }
   };
 
+  const retryPhysicalLocation = async (
+    authToken = authGeneration.current,
+    retryAfterBusy = false,
+  ) => {
+    const status = await locationRetry.current.retry({
+      isCurrent: () => authToken === authGeneration.current,
+      onStarted: () => dispatchMap({ type: 'location-acquisition-started' }),
+      onFailure: (status) => dispatchMap({
+        type: 'load-failed',
+        message: status === 'permission-denied'
+          ? 'Location permission is off. Enable it, then try again.'
+          : "We couldn't get your current location. Try again.",
+      }),
+      onSuccess: async (nextLocation) => {
+        if (authToken !== authGeneration.current) return;
+        const nextRegion = {
+          latitude: nextLocation.latitude,
+          longitude: nextLocation.longitude,
+          latitudeDelta: 0.08,
+          longitudeDelta: 0.08,
+        };
+        dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
+        map.current?.animateToRegion(nextRegion, 350);
+        await loadViewport(nextRegion, nextLocation, 'initial', authToken);
+      },
+    });
+    if (status === 'busy' && retryAfterBusy) {
+      await locationRetry.current.waitUntilIdle();
+      if (authToken === authGeneration.current) {
+        await retryPhysicalLocation(authToken, true);
+      }
+    }
+  };
+
   useEffect(() => {
     authGeneration.current += 1;
     loadGeneration.current += 1;
+    activeAuthIdentity.current = authIdentity;
+    setPlannedConfirmation(undefined);
+    setPlanningCandidate(undefined);
     const token = authGeneration.current;
 
     if (!authIdentity) {
@@ -155,19 +202,7 @@ export default function AroundMeScreen() {
     }
 
     dispatchMap({ type: 'reset-live', viewport: initialRegion, timeZone: deviceTimeZone.current });
-    void getDiscoveryLocation().then((nextLocation) => {
-      if (token !== authGeneration.current) return;
-      if (!nextLocation) {
-        dispatchMap({ type: 'load-failed', message: "We couldn't confirm your current location. Try again." });
-        return;
-      }
-      const nextRegion = { latitude: nextLocation.latitude, longitude: nextLocation.longitude, latitudeDelta: 0.08, longitudeDelta: 0.08 };
-      dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
-      map.current?.animateToRegion(nextRegion, 350);
-      return loadViewport(nextRegion, nextLocation, 'initial', token);
-    }).catch(() => {
-      if (token === authGeneration.current) dispatchMap({ type: 'load-failed' });
-    });
+    void retryPhysicalLocation(token, true);
   // Identity changes create one new map session. The initial map callback cannot invalidate its load token.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authIdentity]);
@@ -197,8 +232,12 @@ export default function AroundMeScreen() {
   };
 
   const refreshCurrentViewport = () => {
-    if (!mapState.location || mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing') return;
+    if (mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing') return;
     const token = authGeneration.current;
+    if (!mapState.location) {
+      void retryPhysicalLocation(token);
+      return;
+    }
     void loadViewport(mapState.viewport, mapState.location, 'refresh', token).catch(() => {
       if (token === authGeneration.current) dispatchMap({ type: 'load-failed' });
     });
@@ -226,7 +265,7 @@ export default function AroundMeScreen() {
     planningPlanId.current = undefined;
   };
 
-  const savePlan = async (candidate: DiscoveryCandidate) => {
+  const savePlan = (candidate: DiscoveryCandidate) => {
     if (saveInFlight.current) return;
     saveInFlight.current = true;
     setSavingPlan(true);
@@ -235,23 +274,27 @@ export default function AroundMeScreen() {
     planningPlanId.current = planId;
     const plan = buildAroundMePlannedExperience(candidate, planningSelection, planningTimeZone, planId);
     try {
-      let savedPlan: PlannedExperience;
-      if (user) {
-        const result = await createMyPlannedExperience(plan);
-        if (!result.data) {
-          setPlanningMessage("We couldn't save this plan. Try again.");
-          return;
-        }
-        savedPlan = result.data;
-      } else {
-        savedPlan = await saveDemoPlannedExperience(plan);
-      }
-      cachePlannedExperience(savedPlan);
+      const acceptedUserId = user?.id ?? null;
+      const acceptance = beginAroundMeAcceptance(plan, acceptedUserId, {
+        cache: cachePlannedExperience,
+        saveAuthenticated: createMyPlannedExperience,
+        saveDemo: saveDemoPlannedExperience,
+      });
       setPlanningCandidate(undefined);
-      setPlannedConfirmation({ id: savedPlan.id, name: savedPlan.placeName });
+      setPlannedConfirmation({
+        id: acceptance.acceptedPlan.id,
+        name: acceptance.acceptedPlan.placeName,
+        persistence: acceptedUserId ? 'saving-to-account' : 'available-locally',
+      });
       planningPlanId.current = undefined;
+      void acceptance.persistence.then((persistence) => {
+        if ((acceptedUserId ?? null) !== (activeAuthIdentity.current ?? null)) return;
+        setPlannedConfirmation((current) => current?.id === acceptance.acceptedPlan.id
+          ? { ...current, persistence }
+          : current);
+      });
     } catch {
-      setPlanningMessage("We couldn't save this plan. Try again.");
+      setPlanningMessage("We couldn't prepare this plan. Try again.");
     } finally {
       saveInFlight.current = false;
       setSavingPlan(false);
@@ -292,6 +335,16 @@ export default function AroundMeScreen() {
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
   const mapLoading = mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing';
   const refreshFailed = mapState.loadStatus === 'retry';
+  const retryNeedsLocation = refreshFailed && !mapState.location;
+  const plannedPersistenceCopy = plannedConfirmation?.persistence === 'saved-to-account'
+    ? 'Saved to your account.'
+    : plannedConfirmation?.persistence === 'saving-to-account'
+      ? 'Available locally. Saving to your account…'
+      : plannedConfirmation?.persistence === 'saved-on-device'
+        ? 'Saved on this device.'
+        : authIdentity
+          ? 'Available locally. Not synced to your account.'
+          : 'Available locally for this session.';
 
   return (
     <ScreenContainer scroll={false} contentStyle={styles.page}>
@@ -334,14 +387,15 @@ export default function AroundMeScreen() {
         {authIdentity && (mapLoading || mapState.searchAreaDirty || refreshFailed) ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
+            accessibilityLabel={retryNeedsLocation ? 'Retry current location' : refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
+            accessibilityState={{ disabled: mapLoading, busy: mapLoading }}
             disabled={mapLoading}
             onPress={refreshCurrentViewport}
             style={[styles.refreshButton, refreshFailed && styles.refreshButtonRetry]}
           >
             {mapLoading
               ? <ActivityIndicator size="small" color={colors.blueDark} />
-              : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coral : colors.blueDark} />}
+              : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coralText : colors.blueDark} />}
           </Pressable>
         ) : null}
 
@@ -350,6 +404,7 @@ export default function AroundMeScreen() {
             <View style={styles.confirmationCopy}>
               <Text accessibilityLiveRegion="polite" style={styles.confirmationTitle}>You’re going.</Text>
               <Text numberOfLines={1} style={styles.confirmationName}>{plannedConfirmation.name}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.confirmationPersistence}>{plannedPersistenceCopy}</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={() => router.push('/planned')} style={styles.viewPlannedButton}>
               <Text style={styles.viewPlannedText}>View Planned</Text>
@@ -391,7 +446,7 @@ export default function AroundMeScreen() {
                 <Text style={styles.secondaryActionText}>Get Directions</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={savingPlan} onPress={planSelected} style={styles.planAction}>
-                {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.planActionText}>I’M IN</Text>}
+                {savingPlan ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.planActionText}>I’M IN</Text>}
               </Pressable>
             </View>
           </View>
@@ -412,7 +467,7 @@ export default function AroundMeScreen() {
             </Text>
             {planningCandidate && isEventCandidate(planningCandidate) ? (
               <View style={styles.eventSchedule}>
-                <Ionicons name="calendar-outline" size={20} color={colors.coral} />
+                <Ionicons name="calendar-outline" size={20} color={colors.coralText} />
                 <Text style={styles.eventScheduleText}>{eventDateLabel(planningCandidate)}</Text>
               </View>
             ) : (
@@ -430,7 +485,7 @@ export default function AroundMeScreen() {
             {planningMessage ? <Text accessibilityLiveRegion="polite" style={styles.planningMessage}>{planningMessage}</Text> : null}
             <Text style={styles.persistenceNote}>{user ? 'This will save to your private Planned list.' : 'Demo plans stay on this device.'}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Plan this experience" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate)} style={[styles.confirmPlanButton, savingPlan && styles.disabled]}>
-              {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
+              {savingPlan ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
             </Pressable>
             <Pressable accessibilityRole="button" disabled={savingPlan} onPress={closePlanning} style={styles.cancelButton}>
               <Text style={styles.cancelText}>Cancel</Text>
@@ -448,7 +503,7 @@ const styles = StyleSheet.create({
   map: { flex: 1 },
   headerOverlay: { position: 'absolute', top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
-  locationLabel: { ...typography.eyebrow, color: colors.coral, fontSize: 10, lineHeight: 14 },
+  locationLabel: { ...typography.eyebrow, color: colors.coralText, fontSize: 10, lineHeight: 14 },
   nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
   refreshButton: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
   refreshButtonRetry: { borderColor: colors.coral },
@@ -458,8 +513,9 @@ const styles = StyleSheet.create({
   confirmationCopy: { flex: 1 },
   confirmationTitle: { ...typography.bodyStrong, color: colors.charcoal },
   confirmationName: { ...typography.caption, color: colors.charcoalSoft },
+  confirmationPersistence: { ...typography.caption, color: colors.charcoalMuted },
   viewPlannedButton: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.blue },
-  viewPlannedText: { ...typography.caption, color: colors.surface },
+  viewPlannedText: { ...typography.caption, color: colors.brandForeground },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: 292, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
@@ -468,18 +524,18 @@ const styles = StyleSheet.create({
   previewCopy: { flex: 1 },
   previewName: { ...typography.heading2, color: colors.charcoal },
   previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs },
-  eventTime: { ...typography.bodyStrong, color: colors.coral, marginTop: spacing.xxs },
+  eventTime: { ...typography.bodyStrong, color: colors.coralText, marginTop: spacing.xxs },
   close: { width: controlHeights.icon, height: controlHeights.icon, marginTop: -spacing.xs, marginRight: -spacing.xs, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.sm },
   secondaryAction: { flex: 1, minHeight: controlHeights.secondary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   secondaryActionText: { ...typography.caption, color: colors.blueDark },
   planAction: { minWidth: 94, minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
-  planActionText: { ...typography.button, color: colors.surface, fontSize: 14 },
+  planActionText: { ...typography.button, color: colors.brandForeground, fontSize: 14 },
   tapHint: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.mapOverlayCharcoal },
   tapHintText: { ...typography.caption, color: colors.surface },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', padding: spacing.lg, backgroundColor: colors.modalBackdrop },
   modalCard: { padding: spacing.xl, borderRadius: radius.xl, backgroundColor: colors.surface, ...shadows.card },
-  modalEyebrow: { ...typography.caption, color: colors.coral, letterSpacing: 1 },
+  modalEyebrow: { ...typography.caption, color: colors.coralText, letterSpacing: 1 },
   modalTitle: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xs },
   modalCopy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs, marginBottom: spacing.md },
   eventSchedule: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.creamDeep, borderWidth: 1, borderColor: colors.coral },
@@ -487,7 +543,7 @@ const styles = StyleSheet.create({
   planningMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
   persistenceNote: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.sm, textAlign: 'center' },
   confirmPlanButton: { minHeight: controlHeights.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
-  confirmPlanText: { ...typography.button, color: colors.surface },
+  confirmPlanText: { ...typography.button, color: colors.brandForeground },
   disabled: { opacity: 0.6 },
   cancelButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
   cancelText: { ...typography.bodyStrong, color: colors.charcoalSoft },

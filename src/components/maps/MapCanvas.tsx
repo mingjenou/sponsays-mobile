@@ -55,7 +55,7 @@ export function MapCanvas({ children, style, muted = false }: MapCanvasProps) {
                 },
               ]}
             >
-              <Ionicons name={pin.icon} size={16} color={colors.surface} />
+              <Ionicons name={pin.icon} size={16} color={colors.brandForeground} />
               <View style={[styles.pinTail, { backgroundColor: pin.color }]} />
             </View>
           ))

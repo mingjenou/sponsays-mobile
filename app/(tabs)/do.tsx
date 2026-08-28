@@ -83,6 +83,7 @@ import {
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
 import { createRecommendationContext } from '@/src/features/recommendations/recommendationContext';
+import { createDecisionRequestLifecycle } from '@/src/features/recommendations/decisionRequestLifecycle';
 import { getDoProviderSearchRadiusMeters } from '@/src/features/recommendations/distanceStrategy';
 import { createEligibilityContextFromRecommendation } from '@/src/features/recommendations/engine/filters';
 import {
@@ -160,7 +161,7 @@ export default function DoScreen() {
   const [providerMessage, setProviderMessage] = useState<string>();
   const providerHealth = useRef<'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE'>('HEALTHY');
   const lastDiscoveryTrace = useRef<Record<string, unknown> | undefined>(undefined);
-  const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const decisionRequests = useRef(createDecisionRequestLifecycle());
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const candidatePoolKey = useRef<string | null>(null);
   const candidatePoolObservedAt = useRef<string | null>(null);
@@ -183,8 +184,7 @@ export default function DoScreen() {
     const reset = createAuthDiscoveryReset(authIdentity);
     authGeneration.current += 1;
     activeAuthIdentity.current = authIdentity;
-    if (decisionTimer.current) clearTimeout(decisionTimer.current);
-    decisionTimer.current = null;
+    decisionRequests.current.invalidate();
     candidatePool.current = reset.candidatePool;
     candidatePoolKey.current = reset.candidatePoolKey;
     candidatePoolObservedAt.current = null;
@@ -206,15 +206,12 @@ export default function DoScreen() {
   }, [authIdentity]);
 
   useEffect(
-    () => () => {
-      if (decisionTimer.current) clearTimeout(decisionTimer.current);
-    },
+    () => () => decisionRequests.current.invalidate(),
     [],
   );
 
   const invalidateDiscoverySession = (locationSelection = filters.location) => {
-    if (decisionTimer.current) clearTimeout(decisionTimer.current);
-    decisionTimer.current = null;
+    decisionRequests.current.invalidate();
     candidatePool.current = null;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
@@ -234,10 +231,13 @@ export default function DoScreen() {
     setLocationLabel(getIdleDiscoveryLocationLabel(locationSelection, Boolean(user)));
   };
 
-  const enqueuePersistence = <T,>(operation: () => Promise<T>): Promise<T | undefined> => {
+  const enqueuePersistence = <T,>(
+    operation: () => Promise<T>,
+    isAllowed: () => boolean = () => true,
+  ): Promise<T | undefined> => {
     const operationGeneration = authGeneration.current;
     const queuedOperation = persistenceQueue.current.then(async () => {
-      if (authGeneration.current !== operationGeneration) return undefined;
+      if (authGeneration.current !== operationGeneration || !isAllowed()) return undefined;
       return operation();
     });
     persistenceQueue.current = queuedOperation.then(
@@ -251,9 +251,11 @@ export default function DoScreen() {
   };
 
   const decide = async (rejections = rejectedIds, rankPosition = replacementCount + 1) => {
+    const decisionRequestId = decisionRequests.current.begin();
     const decisionAuthIdentity = authIdentity;
     const decisionGeneration = authGeneration.current;
-    const authChanged = () =>
+    const requestIsStale = () =>
+      !decisionRequests.current.isCurrent(decisionRequestId) ||
       authGeneration.current !== decisionGeneration ||
       activeAuthIdentity.current !== decisionAuthIdentity;
     const discoveryNow = new Date();
@@ -339,7 +341,6 @@ export default function DoScreen() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setStatus('deciding');
     setRecommendation(undefined);
-    if (decisionTimer.current) clearTimeout(decisionTimer.current);
 
     let candidates = candidatePool.current;
     let acquiredSurprise: SurpriseDiscoveryResult | undefined;
@@ -369,7 +370,7 @@ export default function DoScreen() {
             )
           )?.timeZone,
         });
-        if (authChanged()) return;
+        if (requestIsStale()) return;
         if (!location) {
           setProviderMessage(activeFilters.location.mode === 'destination'
             ? "We couldn't confirm that destination. Choose another result."
@@ -430,7 +431,7 @@ export default function DoScreen() {
             maps: googleMapsIntelligenceProvider,
             events: ticketmasterEventIntelligenceProvider,
           });
-          if (authChanged()) return;
+          if (requestIsStale()) return;
           semanticGrounding = acquiredSurprise.semanticGrounding;
           placeProviderHealth = acquiredSurprise.providerHealth;
           providerHealth.current = acquiredSurprise.providerHealth === 'HEALTHY'
@@ -455,7 +456,7 @@ export default function DoScreen() {
               })
             : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
           const [places, events] = await Promise.all([placePromise, eventPromise]);
-          if (authChanged()) return;
+          if (requestIsStale()) return;
           semanticGrounding = places.semanticGrounding;
           placeProviderHealth = places.health;
           const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
@@ -589,7 +590,7 @@ export default function DoScreen() {
         candidates ?? [],
         suppressionSnapshot.current,
       );
-      if (authChanged()) return;
+      if (requestIsStale()) return;
     }
     let sharedEligibilityPool = buildResultControlledPool(
       candidates ?? [],
@@ -606,7 +607,7 @@ export default function DoScreen() {
         { maps: googleMapsIntelligenceProvider, events: ticketmasterEventIntelligenceProvider },
         acquiredSurprise,
       );
-      if (authChanged()) return;
+      if (requestIsStale()) return;
       const unseenCandidates = excludeRecentSurpriseVenues(
         acquiredSurprise.candidates,
         recentContextSnapshot.current.exactProviderIdentities,
@@ -635,7 +636,7 @@ export default function DoScreen() {
           candidates,
           suppressionSnapshot.current,
         );
-        if (authChanged()) return;
+        if (requestIsStale()) return;
       }
       sharedEligibilityPool = buildResultControlledPool(
         candidates,
@@ -706,12 +707,12 @@ export default function DoScreen() {
           ...sessionFields,
           spontaneityMode: CURRENT_RECOMMENDATION_BEHAVIOUR,
         });
+        if (requestIsStale()) return;
         if (result.error || !result.authenticated) capturedSession.writable = false;
-      });
+      }, () => !requestIsStale());
     }
 
-    decisionTimer.current = setTimeout(() => {
-      if (authChanged()) return;
+    decisionRequests.current.schedule(decisionRequestId, 450, () => {
       const invariant = surpriseSession.current
         ? applyFinalEmptySurpriseOutdoorInvariant(recommendationCandidates, activeDiscoveryContext)
         : { candidates: recommendationCandidates, rejectedCount: 0 };
@@ -787,13 +788,14 @@ export default function DoScreen() {
               recommendation: next,
               rankPosition: effectiveRankPosition,
             });
+            if (requestIsStale()) return false;
             return result.authenticated && !result.error && Boolean(result.data);
-          });
+          }, () => !requestIsStale());
           trackRecommendationPersistence(capturedRecommendationId, persistence);
         }
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       }
-    }, 450);
+    });
   };
 
   const advanceFromCurrentRecommendation = (persistRejection: boolean) => {
@@ -899,10 +901,7 @@ export default function DoScreen() {
   };
 
   const resetSession = () => {
-    if (decisionTimer.current) {
-      clearTimeout(decisionTimer.current);
-      decisionTimer.current = null;
-    }
+    decisionRequests.current.invalidate();
     setStatus('idle');
     setRecommendation(undefined);
     setRejectedIds([]);
@@ -1081,7 +1080,7 @@ function DecisionMark({ loading = false }: { loading?: boolean }) {
   return (
     <View style={styles.decisionMark}>
       <Text style={styles.markSpark}>✦</Text>
-      {loading ? <ActivityIndicator color={colors.surface} style={styles.markLoader} /> : null}
+      {loading ? <ActivityIndicator color={colors.brandForeground} style={styles.markLoader} /> : null}
     </View>
   );
 }
@@ -1248,7 +1247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadows.card,
   },
-  markSpark: { color: colors.surface, fontSize: 28 },
+  markSpark: { color: colors.brandForeground, fontSize: 28 },
   markLoader: { position: 'absolute', bottom: -32 },
   resultContent: { alignItems: 'center', paddingTop: spacing.lg },
   resultEyebrow: { ...typography.eyebrow, color: colors.blueDark },
@@ -1270,7 +1269,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
-  categoryText: { ...typography.eyebrow, color: colors.surface, fontSize: 11, lineHeight: 14 },
+  categoryText: { ...typography.eyebrow, color: colors.brandForeground, fontSize: 11, lineHeight: 14 },
   cardContent: { padding: spacing.sm, gap: spacing.sm },
   cardTitle: { ...typography.recommendationTitle, color: colors.charcoal },
   rejectButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
