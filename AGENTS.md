@@ -76,6 +76,43 @@ Do not hard-code a model, provider, credential, or telemetry destination in the
 project configuration. Runtime model and permission choices remain controlled by
 the user and the active Codex environment.
 
+## Founder collaboration and task communication
+
+Apply these conventions in every present and future SponSays conversation and
+task:
+
+- Work one meaningful step at a time. Verify current repository, Pull Request and
+  environment evidence before recommending or authorising the next step.
+- For engineering work, provide one complete ready-to-paste Codex task prompt.
+  For founder/manual work, provide clear numbered instructions suitable for
+  someone who does not code.
+- Explain why the step matters, what success looks like, when to stop, and what
+  evidence the founder should return for review.
+- Review the returned Codex, GitHub, Supabase or physical-test evidence before
+  permitting the next consequential step.
+- Lead with the conclusion and communicate only material information. Use plain
+  English, and write the full term before an abbreviation on first use.
+- Treat User Experience and User Interface (UX/UI) quality as a continuing review
+  gate whenever product behaviour or presentation could be affected.
+- Be candid and evidence-led rather than agreeable. Challenge unsafe, unnecessary
+  or scope-expanding assumptions, distinguish confirmed, historical, unverified
+  and conflicting claims, and never convert uncertainty into approval.
+- Keep repository state, live deployment state and physical-test state separate.
+  Automated checks are evidence, not proof of deployment parity or usability.
+- Preserve the approval boundaries in this file. A prompt, successful test, or
+  task completion does not authorise a merge, migration, deployment, secret
+  change or release.
+- Keep conversation context efficient. Prefer concise canonical repository
+  handoffs over replaying historical chats or accumulating repeated master
+  prompts. Recommend a fresh conversation after a major milestone, material
+  context drift, task-number drift or when the canonical repository documents can
+  reconstruct the state more reliably.
+- Whenever a fresh conversation is recommended, automatically include a complete
+  ready-to-paste continuation prompt containing the current objective, verified
+  branch and SHA, authoritative documents, completed work, unresolved gates,
+  permissions, stopping conditions and next expected output. Providing the prompt
+  does not itself create a new task; task creation remains a founder decision.
+
 ## Code review rules
 
 - Lead with concrete correctness, security, privacy, data-integrity, UX-regression,

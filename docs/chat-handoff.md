@@ -84,7 +84,33 @@ Extend existing contracts through explicit adapters and review gates.
 - Revalidate branch state at the start and before push.
 - Preserve unrelated user work; never clean/reset broadly.
 - Make the smallest scoped change, test it, review every changed path, then use a Pull Request.
-- Replace the active engineering conversation after a major milestone, context drift, task-number drift or when canonical repo docs can reconstruct state.
+- Replace the active engineering conversation after a major milestone, material
+  context drift, task-number drift or when canonical repository documents can
+  reconstruct state more reliably.
+
+## Founder conversation contract
+
+Every SponSays conversation and task follows the collaboration rules in
+`AGENTS.md`:
+
+- one meaningful step at a time, based on verified current evidence;
+- one complete ready-to-paste Codex prompt for engineering work;
+- clear numbered manual steps for a founder who does not code;
+- plain English, first-use expansion of abbreviations, concise material updates,
+  rationale, success criteria and explicit stop/return points;
+- continuing UX/UI review where product behaviour or presentation is affected;
+- candid classification of confirmed, historical, unverified and conflicting
+  claims rather than agreeable or inferred approval;
+- review of returned task, GitHub, Supabase and physical-test evidence before the
+  next consequential step.
+
+Keep the conversation load efficient. Do not rebuild context by pasting entire
+historical chats or repeatedly reusing large master prompts. When a fresh
+conversation is recommended, the current conversation must automatically provide
+a complete ready-to-paste continuation prompt with the verified branch/SHA,
+authority documents, current objective, completed work, unresolved gates,
+permissions, stopping conditions and required output. The founder decides whether
+and when to create that new task.
 
 ## Next transition
 
