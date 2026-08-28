@@ -22,6 +22,20 @@ is genuinely in dispute.
 
 Read-only agents may run in parallel when their scopes do not depend on one another. Only one `scoped_implementer` may own repository writes on a branch. Never ask multiple agents to edit overlapping production paths.
 
+## Bounded execution protocol
+
+- Run branch/SHA/upstream/clean-tree preflight once before delegation, then have
+  the writer confirm the snapshot rather than repeat broad repository discovery.
+- Confirm the required dependency toolchain exists before editing. A worktree
+  without `node_modules` is a validation blocker to surface early, not a reason
+  to install packages implicitly.
+- Read each authority document once. Reuse the `repo_mapper` evidence instead of
+  making every specialist rescan the same files.
+- For a small UI change, run the focused check first, typecheck and lint second,
+  and the full suite once after the diff is stable.
+- Prefer concise evidence and explicit file/symbol references. Do not spend
+  frontier-model effort on mechanical mapping or repeat already-settled context.
+
 ## Required task envelope
 
 Every delegated task must state:
@@ -51,5 +65,8 @@ Every agent returns:
 
 The parent must reconcile contradictions rather than forwarding raw subagent
 output. It must refresh and compare the remote baseline again after a long
-review and immediately before any write or commit. No subagent may authorize
-its own scope expansion, deployment, migration, merge or release.
+review and immediately before any write or commit. The parent must independently
+inspect the final diff and rerun at least the focused test, typecheck, lint, and
+`git diff --check` before accepting an implementation handoff. A handoff with a
+required failing or missing check is not complete. No subagent may authorize its
+own scope expansion, deployment, migration, merge or release.
