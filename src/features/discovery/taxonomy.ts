@@ -113,6 +113,8 @@ const STOP_WORDS = new Set([
 
 const NEGATION_PREFIXES = ['anything but', 'avoid', 'except', 'no', 'not', 'without'] as const;
 
+const REQUEST_FRAMING_TERMS = new Set(['visit']);
+
 const LOCATION_FRAMING_TERMS = new Set(['adelaide', 'sa']);
 
 const BROAD_DISCOVERY_TERMS = new Set(['anything', 'something']);
@@ -135,16 +137,20 @@ export const includesDiscoveryPhrase = (text: string, phrase: string): boolean =
 export const isNegatedDiscoveryPhrase = (query: string, phrase: string): boolean =>
   NEGATION_PREFIXES.some((prefix) => includesDiscoveryPhrase(query, `${prefix} ${phrase}`));
 
-export const getDiscoveryQueryTerms = (query: string): string[] =>
-  normalizeDiscoveryText(query)
+export const getDiscoveryQueryTerms = (query: string): string[] => {
+  const normalizedQuery = normalizeDiscoveryText(query);
+  return normalizedQuery
     .split(' ')
     .filter(
       (term) =>
         term.length > 1 &&
         !STOP_WORDS.has(term) &&
+        (!REQUEST_FRAMING_TERMS.has(term) ||
+          isNegatedDiscoveryPhrase(normalizedQuery, term)) &&
         !LOCATION_FRAMING_TERMS.has(term) &&
         !NEGATION_PREFIXES.some((prefix) => prefix === term),
     );
+};
 
 export const getPositiveDiscoveryQueryTerms = (query: string): string[] => {
   const negatedTerms = new Set(

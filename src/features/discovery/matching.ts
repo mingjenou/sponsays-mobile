@@ -123,9 +123,13 @@ export const preferDiscoveryIntentMatches = (
   candidates: PlaceCandidate[],
   intent: DiscoveryIntent,
 ): PlaceCandidate[] => {
-  const exactNameMatches = candidates.filter(
-    (candidate) => normalizeDiscoveryText(candidate.name) === intent.normalizedQuery,
-  );
+  const meaningfulQuerySignature = meaningfulTermsFor(intent.normalizedQuery).join(' ');
+  const exactNameMatches = candidates.filter((candidate) => {
+    const normalizedCandidateName = normalizeDiscoveryText(candidate.name);
+    return normalizedCandidateName === intent.normalizedQuery ||
+      (meaningfulQuerySignature.length > 0 &&
+        meaningfulQuerySignature === meaningfulTermsFor(normalizedCandidateName).join(' '));
+  });
   if (exactNameMatches.length > 0) return exactNameMatches;
 
   const matchedCandidates = candidates.filter(
