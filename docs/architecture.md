@@ -119,3 +119,21 @@ Blocking navigation until every database write completed was rejected because a 
 **Future implication**
 
 The local Adelaide provider can later be replaced behind the existing place model without changing persistence ownership or the Option 1A screens.
+
+## ADR-009 — Mock-backed discovery contract for rules-v2
+
+**Decision**
+
+Keep candidate retrieval, normalization, hard eligibility, deterministic ranking and controlled selection as separate stages. For this milestone, retrieve only from the credential-free Adelaide fixture through the bounded mock-provider contract.
+
+**Reason**
+
+This keeps mock retrieval out of the screen, preserves the one-result product boundary and lets the rules-v2 engine remain deterministic and testable without credentials or network services.
+
+**Alternative considered**
+
+Adding live-provider IDs, adapters, credentials or HTTP calls now would expand the milestone before the mock-backed behaviour and shared engine authority are settled.
+
+**Future implication**
+
+Any later live-discovery or Edge implementation requires a separate founder-authorized architecture task to decide repository authority and design one shared portable engine first.

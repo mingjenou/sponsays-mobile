@@ -24,6 +24,8 @@ const flexibleFilters: DiscoveryFilters = {
   partySize: 'two',
 };
 
+const DETERMINISTIC_RANDOM_VALUES = [0, 0.35, 0.999] as const;
+
 const contextFor = (
   query: string,
   rejectedPlaceIds: string[] = [],
@@ -50,6 +52,72 @@ test('DiscoveryIntent preserves raw query and normalizes only its matching form'
   const intent = createDiscoveryIntent('  Vegetarian   Food  ', DEFAULT_DISCOVERY_FILTERS);
   assert.equal(intent.rawQuery, '  Vegetarian   Food  ');
   assert.equal(intent.normalizedQuery, 'vegetarian food');
+});
+
+test('request-framed place names retain exact precedence across sampling', () => {
+  for (const [query, expectedId] of [
+    ['visit Adelaide Himeji Garden', 'himeji-garden'],
+    ['visit Adelaide Botanic Garden', 'botanic-garden'],
+    ['visit Adelaide Central Market', 'central-market'],
+  ] as const) {
+    for (const random of DETERMINISTIC_RANDOM_VALUES) {
+      const result = makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => random);
+      assert.equal(result?.place.id, expectedId, `${query} at random ${random}`);
+    }
+  }
+});
+
+test('exact place-name behavior retains case and whitespace normalization', () => {
+  for (const query of [
+    'Adelaide Central Market',
+    'adelaide central market',
+    '  Adelaide Central Market  ',
+  ]) {
+    const result = makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => 0);
+    assert.equal(result?.place.id, 'central-market', query);
+  }
+});
+
+test('request-framed broad concepts retain bounded sampling variation', () => {
+  const selectedPlaceIds = DETERMINISTIC_RANDOM_VALUES.map((random) =>
+    makeRecommendation(ADELAIDE_PLACES, contextFor('visit garden'), () => random)?.place.id,
+  );
+  assert.ok(selectedPlaceIds.every(Boolean));
+  assert.ok(new Set(selectedPlaceIds).size > 1);
+});
+
+test('negated visit phrasing remains an honest no-result', () => {
+  for (const prefix of ['anything but', 'avoid', 'except', 'no', 'not', 'without']) {
+    const query = `${prefix} visit Adelaide Central Market`;
+    assert.equal(makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => 0), undefined, query);
+  }
+});
+
+test('unsupported place intent remains an honest no-result', () => {
+  for (const query of ['Adelaide tattoo studio', 'visit Adelaide tattoo studio']) {
+    assert.equal(makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => 0), undefined, query);
+  }
+});
+
+test('request-framed exact intent remains subject to hard eligibility and rejection', () => {
+  const himejiGarden = ADELAIDE_PLACES.find((place) => place.id === 'himeji-garden');
+  assert.ok(himejiGarden);
+  assert.equal(
+    makeRecommendation(
+      [{ ...himejiGarden, isOpen: false }],
+      contextFor('visit Adelaide Himeji Garden'),
+      () => 0,
+    ),
+    undefined,
+  );
+  assert.notEqual(
+    makeRecommendation(
+      ADELAIDE_PLACES,
+      contextFor('visit Adelaide Himeji Garden', ['himeji-garden']),
+      () => 0,
+    )?.place.id,
+    'himeji-garden',
+  );
 });
 
 test('When, Budget and Who filters map to typed constraints and summary copy', () => {
@@ -122,12 +190,39 @@ test('Vegetarian Food prefers candidates with supported vegetarian food metadata
   }
 });
 
-test('Live Music falls back to appropriate existing culture, entertainment or nightlife metadata', () => {
-  const result = makeRecommendation(ADELAIDE_PLACES, contextFor('Live Music'), () => 0);
-  assert.ok(result);
-  assert.ok(
-    result.place.tags.some((tag) => ['culture', 'entertainment', 'nightlife'].includes(tag)),
+test('Live Music requires explicit live-music evidence', () => {
+  const fixture = ADELAIDE_PLACES[0]!;
+  for (const genericTag of ['culture', 'entertainment', 'nightlife']) {
+    const genericCandidate = {
+      ...fixture,
+      id: `${genericTag}-only`,
+      name: `${genericTag} test venue`,
+      category: 'Test venue',
+      tags: [genericTag],
+    };
+    assert.equal(
+      makeRecommendation([genericCandidate], contextFor('Live Music'), () => 0),
+      undefined,
+      genericTag,
+    );
+  }
+
+  const explicitCandidate = {
+    ...fixture,
+    id: 'explicit-live-music',
+    name: 'Explicit live-music test venue',
+    category: 'Test venue',
+    tags: ['live music'],
+  };
+  const explicitResult = makeRecommendation(
+    [explicitCandidate],
+    contextFor('Live Music'),
+    () => 0,
   );
+  assert.equal(explicitResult?.place.id, explicitCandidate.id);
+  for (const query of ['Live Music', 'visit Live Music']) {
+    assert.equal(makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => 0), undefined, query);
+  }
 });
 
 test('session filter overrides do not mutate saved preference defaults', () => {

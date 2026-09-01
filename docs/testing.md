@@ -10,6 +10,8 @@ npm test
 
 The CI workflow runs the same commands after `npm ci`.
 
+Rules-v2 tests additionally cover unsupported-query no results without constraint mutation, Adelaide framing, broad discovery, explicit live-music evidence, negative intent, fail-closed unknown mock fields, deterministic score weights, review-count confidence, bounded top-pool selection, truthful provider request semantics, reveal projection, unique rejected places and atomic enforcement of exactly three replacements.
+
 ## Milestone 1 manual acceptance
 
 1. Run `npx expo start` and confirm a QR code appears.
@@ -26,7 +28,9 @@ The CI workflow runs the same commands after `npm ci`.
 12. Visit all four tabs.
 13. Stop Expo, restart it, scan again and confirm there is no fatal error.
 
-Repeat the Do test with **Vegetarian Food** and **Live Music**. These are mock-metadata intent checks, not live provider searches.
+Repeat the Do test with **Vegetarian Food** and confirm a relevant result. Enter **Live Music** and confirm the current fixtures return no result because none contains explicit live-music evidence. These are mock-metadata intent checks, not live provider searches.
+
+Also enter an unsupported idea such as **Tattoo studio** and confirm SponSays asks for a broader idea rather than returning an unrelated place. Enter **Not outdoors** and confirm an outdoor-tagged place is not selected.
 
 ## Scope note
 
