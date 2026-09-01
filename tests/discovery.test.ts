@@ -122,12 +122,37 @@ test('Vegetarian Food prefers candidates with supported vegetarian food metadata
   }
 });
 
-test('Live Music falls back to appropriate existing culture, entertainment or nightlife metadata', () => {
-  const result = makeRecommendation(ADELAIDE_PLACES, contextFor('Live Music'), () => 0);
-  assert.ok(result);
-  assert.ok(
-    result.place.tags.some((tag) => ['culture', 'entertainment', 'nightlife'].includes(tag)),
+test('Live Music requires explicit live-music evidence', () => {
+  const fixture = ADELAIDE_PLACES[0]!;
+  for (const genericTag of ['culture', 'entertainment', 'nightlife']) {
+    const genericCandidate = {
+      ...fixture,
+      id: `${genericTag}-only`,
+      name: `${genericTag} test venue`,
+      category: 'Test venue',
+      tags: [genericTag],
+    };
+    assert.equal(
+      makeRecommendation([genericCandidate], contextFor('Live Music'), () => 0),
+      undefined,
+      genericTag,
+    );
+  }
+
+  const explicitCandidate = {
+    ...fixture,
+    id: 'explicit-live-music',
+    name: 'Explicit live-music test venue',
+    category: 'Test venue',
+    tags: ['live music'],
+  };
+  const explicitResult = makeRecommendation(
+    [explicitCandidate],
+    contextFor('Live Music'),
+    () => 0,
   );
+  assert.equal(explicitResult?.place.id, explicitCandidate.id);
+  assert.equal(makeRecommendation(ADELAIDE_PLACES, contextFor('Live Music'), () => 0), undefined);
 });
 
 test('session filter overrides do not mutate saved preference defaults', () => {

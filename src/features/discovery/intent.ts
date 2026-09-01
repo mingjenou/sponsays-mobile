@@ -10,15 +10,14 @@ import type {
   DiscoverySessionFields,
 } from './types';
 
-const normalizeQuery = (query: string): string =>
-  query.trim().toLowerCase().replace(/\s+/g, ' ');
+import { normalizeDiscoveryText } from './taxonomy';
 
 export const createDiscoveryIntent = (
   rawQuery: string,
   filters: DiscoveryFilters,
 ): DiscoveryIntent => ({
   rawQuery,
-  normalizedQuery: normalizeQuery(rawQuery),
+  normalizedQuery: normalizeDiscoveryText(rawQuery),
   filters: { ...filters },
 });
 

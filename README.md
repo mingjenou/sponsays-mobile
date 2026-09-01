@@ -103,6 +103,7 @@ src/
   features/favourites/       Save-for-later persistence
   features/feedback/         One feedback answer per recommendation
   features/recommendations/  Credential-free recommendation rules
+  features/discovery/        Intent matching and credential-free mock discovery
   mocks/                     Curated Adelaide demo places
   theme/                     Brand colours, spacing and typography
   types/                     Shared domain types
@@ -137,5 +138,6 @@ Never place an OpenAI key, Google server key or Supabase service-role key in an 
 - Task 3A: optional Supabase client, email-auth boundary, database schema and RLS foundation
 - Task 3C: signed-in profiles, preferences, recommendations, Memories, favourites and feedback persistence
 - Task 4A: mock-backed idea search, compact When/Budget/Who filters and one internal recommendation behaviour
+- Task 4B foundation: rules-v2 eligibility/ranking, honest no-result guidance and a bounded mock-provider contract
 
-The recommendation engine and Adelaide place source remain local. Google Places, OpenAI, analytics and subscriptions are intentionally not part of this milestone.
+The Adelaide engine and candidate source remain local and credential-free. Live discovery providers, provider HTTP calls and a recommendation-decision backend are not part of the current milestone.

@@ -46,3 +46,7 @@ npx supabase gen types typescript --project-id "$PROJECT_REF" --schema public > 
 ## Security Advisor
 
 After applying migrations, review the Supabase Database Security Advisor. It should remain clean. Fix legitimate findings at the schema or policy level; never silence an advisor by disabling or weakening RLS.
+
+## Recommendation scope
+
+Rules-v2 recommendation selection and mock-backed discovery remain in the mobile application for the current milestone. No recommendation-decision Edge Function, provider integration or related migration is part of this milestone. Backend consolidation requires a separate founder-authorized architecture decision first.

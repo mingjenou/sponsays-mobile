@@ -14,7 +14,6 @@ import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { ExperienceArtwork } from '@/src/components/cards/ExperienceArtwork';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
-import { MAX_REPLACEMENTS_PER_SESSION } from '@/src/constants/recommendations';
 import { DiscoveryFilterModal } from '@/src/features/discovery/DiscoveryFilterModal';
 import {
   createDiscoveryIntent,
@@ -23,11 +22,13 @@ import {
   mapDiscoveryFiltersToSessionFields,
 } from '@/src/features/discovery/intent';
 import { DEFAULT_DISCOVERY_FILTERS } from '@/src/features/discovery/options';
+import { mockCandidateProvider } from '@/src/features/discovery/providers/mockProvider';
+import { createCandidateSearchRequest } from '@/src/features/discovery/providers/request';
 import type { DiscoveryFilters } from '@/src/features/discovery/types';
 import { useAuth } from '@/src/features/auth/useAuth';
 import {
   CURRENT_RECOMMENDATION_BEHAVIOUR,
-  makeRecommendation,
+  makeRecommendationDecision,
   type RecommendationContext,
   type RecommendationResult,
 } from '@/src/features/recommendations/engine';
@@ -38,7 +39,11 @@ import {
   persistShownRecommendation,
 } from '@/src/features/recommendations/persistenceService';
 import { trackRecommendationPersistence } from '@/src/features/recommendations/persistenceReadiness';
-import { ADELAIDE_PLACES } from '@/src/mocks/places';
+import { projectRecommendationReveal } from '@/src/features/recommendations/revealViewModel';
+import {
+  beginReplacementTransition,
+  type ReplacementTransitionState,
+} from '@/src/features/recommendations/replacementTransition';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
 import { colors, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
@@ -62,12 +67,18 @@ export default function DoScreen() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [status, setStatus] = useState<DecisionStatus>('idle');
   const [recommendation, setRecommendation] = useState<RecommendationResult>();
+  const [decisionGuidance, setDecisionGuidance] = useState<string>();
   const [rejectedIds, setRejectedIds] = useState<string[]>([]);
   const [replacementCount, setReplacementCount] = useState(0);
   const decisionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const persistenceQueue = useRef<Promise<void>>(Promise.resolve());
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
+  const replacementTransition = useRef<ReplacementTransitionState>({
+    rejectedPlaceIds: [],
+    replacementCount: 0,
+    inFlightRecommendationId: null,
+  });
 
   useEffect(
     () => () => {
@@ -125,50 +136,84 @@ export default function DoScreen() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     setStatus('deciding');
     setRecommendation(undefined);
+    setDecisionGuidance(undefined);
     if (decisionTimer.current) clearTimeout(decisionTimer.current);
     decisionTimer.current = setTimeout(() => {
-      const next = makeRecommendation(ADELAIDE_PLACES, recommendationContext);
-      setRecommendation(next);
-      setStatus(next ? 'result' : 'empty');
-      if (next) {
-        const recommendationId = user ? createPersistenceId() : null;
-        currentRecommendationId.current = recommendationId;
-        const capturedSession = session;
-        if (recommendationId && capturedSession) {
-          const capturedRecommendationId = recommendationId;
-          const persistence = enqueuePersistence(async () => {
-            if (!capturedSession.writable) return;
-            await persistShownRecommendation({
-              id: capturedRecommendationId,
-              sessionId: capturedSession.id,
-              recommendation: next,
-              rankPosition,
-            });
-          });
-          trackRecommendationPersistence(capturedRecommendationId, persistence);
-        }
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      }
+      void mockCandidateProvider
+        .search(
+          createCandidateSearchRequest({
+            radiusMeters: recommendationContext.maximumDistanceKm * 1_000,
+            limit: 50,
+          }),
+        )
+        .then((response) => {
+          const decision = makeRecommendationDecision(response.candidates, recommendationContext);
+          const next = decision.kind === 'recommendation' ? decision.recommendation : undefined;
+          replacementTransition.current = {
+            ...replacementTransition.current,
+            inFlightRecommendationId: null,
+          };
+          setRecommendation(next);
+          setDecisionGuidance(
+            decision.kind === 'no_result' ? decision.suggestions[0]?.message : undefined,
+          );
+          setStatus(next ? 'result' : 'empty');
+          if (next) {
+            const recommendationId = user ? createPersistenceId() : null;
+            currentRecommendationId.current = recommendationId;
+            const capturedSession = session;
+            if (recommendationId && capturedSession) {
+              const capturedRecommendationId = recommendationId;
+              const persistence = enqueuePersistence(async () => {
+                if (!capturedSession.writable) return;
+                await persistShownRecommendation({
+                  id: capturedRecommendationId,
+                  sessionId: capturedSession.id,
+                  recommendation: next,
+                  rankPosition,
+                });
+              });
+              trackRecommendationPersistence(capturedRecommendationId, persistence);
+            }
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+          }
+        })
+        .catch((error: unknown) => {
+          replacementTransition.current = {
+            ...replacementTransition.current,
+            inFlightRecommendationId: null,
+          };
+          logDataError('mock-candidate-provider', error);
+          setDecisionGuidance('The local ideas could not be loaded. Please try again.');
+          setStatus('empty');
+        });
     }, 900);
   };
 
   const rejectRecommendation = () => {
     if (!recommendation) return;
+    const transition = beginReplacementTransition(
+      replacementTransition.current,
+      recommendation.place.id,
+    );
+    if (transition.kind === 'ignored') return;
+    replacementTransition.current = transition.state;
+
     const recommendationId = currentRecommendationId.current;
     if (user && recommendationId) {
       enqueuePersistence(() => markRecommendationRejected(recommendationId));
     }
-    const nextRejectedIds = [...rejectedIds, recommendation.place.id];
+    const nextRejectedIds = [...transition.state.rejectedPlaceIds];
     setRejectedIds(nextRejectedIds);
+    setReplacementCount(transition.state.replacementCount);
 
-    if (replacementCount >= MAX_REPLACEMENTS_PER_SESSION) {
+    if (transition.kind === 'limit') {
       setStatus('limit');
       setRecommendation(undefined);
       return;
     }
 
-    setReplacementCount((count) => count + 1);
-    decide(nextRejectedIds, replacementCount + 2);
+    decide(nextRejectedIds, transition.nextRankPosition);
   };
 
   const acceptRecommendation = () => {
@@ -195,8 +240,14 @@ export default function DoScreen() {
     }
     setStatus('idle');
     setRecommendation(undefined);
+    setDecisionGuidance(undefined);
     setRejectedIds([]);
     setReplacementCount(0);
+    replacementTransition.current = {
+      rejectedPlaceIds: [],
+      replacementCount: 0,
+      inFlightRecommendationId: null,
+    };
     persistenceSession.current = null;
     currentRecommendationId.current = null;
   };
@@ -227,7 +278,7 @@ export default function DoScreen() {
             <Text style={styles.resultEyebrow}>SPONSAYS SAYS…</Text>
             <Text style={styles.resultTitle}>This is the one.</Text>
             <RevealCard
-              recommendation={recommendation}
+              recommendation={projectRecommendationReveal(recommendation)}
               onAccept={acceptRecommendation}
               onReject={rejectRecommendation}
             />
@@ -242,7 +293,7 @@ export default function DoScreen() {
             <Text style={styles.messageCopy}>
               {status === 'limit'
                 ? 'We’re clearly missing it. Change one thing and I’ll make another call.'
-                : 'Try a broader idea or relax one filter and I’ll make another call.'}
+                : decisionGuidance ?? 'Try a broader idea or relax one filter and I’ll make another call.'}
             </Text>
             <PrimaryButton label="ADJUST SEARCH" onPress={resetSession} />
           </View>
@@ -314,7 +365,7 @@ export default function DoScreen() {
           </View>
           <View style={styles.locationCopy}>
             <Text style={styles.locationTitle}>Mock-backed ideas around Adelaide</Text>
-            <Text style={styles.locationMeta}>Real discovery providers arrive in the next milestone</Text>
+            <Text style={styles.locationMeta}>Credential-free local fixture data</Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>
@@ -346,7 +397,7 @@ function RevealCard({
   onAccept,
   onReject,
 }: {
-  recommendation: RecommendationResult;
+  recommendation: ReturnType<typeof projectRecommendationReveal>;
   onAccept: () => void;
   onReject: () => void;
 }) {
