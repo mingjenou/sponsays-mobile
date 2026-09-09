@@ -18,10 +18,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(isSupabaseAvailable);
 
   useEffect(() => {
-    if (!isSupabaseAvailable) {
-      setLoading(false);
-      return;
-    }
+    if (!isSupabaseAvailable) return;
 
     let mounted = true;
     const unsubscribe = subscribeToAuthChanges((nextSession) => {

@@ -27,7 +27,8 @@
           "backgroundColor": "#FFFCF7"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

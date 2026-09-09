@@ -370,15 +370,17 @@ export default function DoScreen() {
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>
       </ScreenContainer>
-      <DiscoveryFilterModal
-        filters={filters}
-        visible={filtersVisible}
-        onApply={(nextFilters) => {
-          setFilters(nextFilters);
-          setFiltersVisible(false);
-        }}
-        onClose={() => setFiltersVisible(false)}
-      />
+      {filtersVisible ? (
+        <DiscoveryFilterModal
+          filters={filters}
+          visible
+          onApply={(nextFilters) => {
+            setFilters(nextFilters);
+            setFiltersVisible(false);
+          }}
+          onClose={() => setFiltersVisible(false)}
+        />
+      ) : null}
     </>
   );
 }
