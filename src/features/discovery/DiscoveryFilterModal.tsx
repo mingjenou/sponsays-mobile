@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Modal,
@@ -30,10 +30,6 @@ export function DiscoveryFilterModal({
   visible,
 }: DiscoveryFilterModalProps) {
   const [draft, setDraft] = useState(filters);
-
-  useEffect(() => {
-    if (visible) setDraft(filters);
-  }, [filters, visible]);
 
   return (
     <Modal

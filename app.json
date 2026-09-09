@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "sponsays",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "backgroundColor": "#FFFCF7",
     "ios": {
       "supportsTablet": true,
@@ -14,7 +13,6 @@
     },
     "android": {
       "package": "com.sponsays.preview",
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -28,7 +26,9 @@
         {
           "backgroundColor": "#FFFCF7"
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
