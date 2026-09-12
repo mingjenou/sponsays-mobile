@@ -4,6 +4,10 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## Build Control 5 candidate
+
+`codex/sdk57-mvp-candidate` was created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Commit `bbba45f8dbc269d4a276135cbb28791f110a94f3` consolidates Expo SDK 57, stale-request/auth cancellation, ordered non-blocking persistence, one-clock selection/final validation, retained `ActivityCandidate` finalist identity, exact-name/negation matching, Around Me retry/local-first acceptance, accessible foreground tokens and current founder-journey flows. Validation is 523/523 tests, typecheck, lint, Expo Doctor 21/21 and both credential-free platform exports. Branch publication is authorized; physical iPhone, physical Android, live service, deployment, merge and release remain independent evidence states.
+
 | Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
@@ -62,6 +66,8 @@ Review state `branch-tested` means represented by the current branch and automat
 | Task 4F.1C.3 portability | `4919021` | feat: add global platform portability foundation | Feature | branch-tested | — | Adds shared platform policy | Market/language/unit seams |
 | Portability seam hardening | `f5627c7` | fix: harden global portability seams | Fix | branch-tested | — | — | Deterministic policies/privacy |
 | Low-friction filters | `3b0f116` | feat: add low-friction custom filters | Feature | branch-tested | — | — | Latest reconciled product baseline |
+| Build Control 5 base | `c5e75bd` | PR #15 head: finalist identity / decision clock | Reviewed candidate base | open draft PR at preflight | — | — | Exact reviewed base of the SDK 57 candidate; not merge or release evidence |
+| Build Control 5 candidate | `bbba45f` | feat: assemble SDK 57 MVP candidate | Integrated candidate | branch-tested | — | — | 523/523 plus SDK 57 automated gates; physical and live-service acceptance remain open |
 
 ## Ledger rules
 

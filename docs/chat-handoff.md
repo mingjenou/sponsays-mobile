@@ -16,7 +16,7 @@
 Repository: `mingjenou/sponsays-mobile`
 Visibility: **PRIVATE**
 
-`codex/real-location-discovery` is a long-lived legacy integration branch. The stabilisation commit is intended to be its final direct engineering-state change before review and freeze. Do not place unrelated features on it.
+The governed SDK 57 candidate is `codex/sdk57-mvp-candidate`, created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Its implementation commit is `bbba45f8dbc269d4a276135cbb28791f110a94f3`; verify the current branch HEAD, upstream and remote before acting because the publication-record commit follows it. `codex/real-location-discovery` remains a historical legacy integration branch.
 
 ## Product purpose
 
@@ -28,7 +28,7 @@ SponSays is a global platform physically validated first in Adelaide. Adelaide r
 
 ## Implemented architecture
 
-- Expo SDK 54 / React Native / TypeScript / Expo Router.
+- Expo SDK 57 / React Native 0.86 / React 19 / TypeScript 6 / Expo Router; Node 22 and npm 10.9.3 are the CI/install baseline.
 - Optional Supabase authentication and private RLS-backed persistence; signed-out demo stays local.
 - Google Places and Ticketmaster via authenticated Edge Functions.
 - Destination identity plus destination-local timezone and datetime.
@@ -39,6 +39,8 @@ SponSays is a global platform physically validated first in Adelaide. Adelaide r
 - Route feasibility foundation, Result Controls, reporting/personal blocks/moderation.
 - Global validation and portability seams for market, language, units, currency and provider capability.
 - Low-friction preset/custom filter UX with staged Apply/Cancel.
+- One immutable request clock plus stale-request/auth cancellation, ordered non-blocking persistence and local-first Around Me acceptance.
+- Retained live `ActivityCandidate` identity through selection; only the chosen finalist is validated, with no extra provider request, no substitution and fail-closed mismatch handling. Demo evidence stays explicitly non-live.
 
 ## Stable systems
 
@@ -88,11 +90,4 @@ Extend existing contracts through explicit adapters and review gates.
 
 ## Next transition
 
-The engineering reviewer must first review this stabilisation, then decide:
-
-1. how the legacy branch reconciles into main;
-2. when a fresh “SponSays Build — Active” conversation starts;
-3. the next scoped branch name;
-4. its exact reviewed base SHA.
-
-Do not create that branch or begin 4F.1D automatically.
+Verify the published SDK 57 candidate branch is clean and identical to its upstream, then run credential-free iPhone and physical Android acceptance against that exact branch head. Keep live provider/Supabase verification, deployment, migration, merge and release as separate gates; do not begin Build 4B.2 automatically.

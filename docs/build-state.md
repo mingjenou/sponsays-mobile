@@ -6,9 +6,11 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current integration branch: `codex/real-location-discovery`
-- State reconciled through before this stabilisation commit: `3b0f116df7c8dd1f12545401c483ad3e78a885c1`
-- Reconciled commit message: `feat: add low-friction custom filters`
+- Current governed candidate branch: `codex/sdk57-mvp-candidate`
+- Exact reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
+- Candidate implementation commit: `bbba45f8dbc269d4a276135cbb28791f110a94f3` (`feat: assemble SDK 57 MVP candidate`)
+- Candidate state: implementation committed and branch publication authorized; verify current HEAD, upstream and remote before relying on this snapshot
+- Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
 - **MAIN IS NOT THE CURRENT PRODUCT BASELINE.**
@@ -36,7 +38,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 ## Implemented systems
 
-- Expo SDK 54, React Native, TypeScript and Expo Router with the shared Option 1 visual system.
+- Expo SDK 57, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared Option 1 visual system; dependency and lockfile generation use npm 10.9.3.
 - Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data; demo activity remains local.
 - Google Places Text and Nearby discovery through authenticated server boundaries; credentials never enter the mobile client.
 - Ticketmaster scheduled-event discovery normalized into the shared candidate pipeline.
@@ -53,6 +55,9 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
 - Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party and semantic relative budget.
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
+- Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
+- One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
+- Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 
 ## Edge Function inventory
 
@@ -113,19 +118,33 @@ Exact current coordinates may support device-authoritative location/route paths.
 - Google Places persistence compliance review is required before private beta; current durable provider-derived fields need an approved retention/rehydration design.
 - Live Edge deployment SHAs, secrets/configuration and database migration history require explicit environment verification.
 - Web evidence is development-only/non-participating until controlled 4F.1D activation through existing verification, Result Controls and Decision Policy.
-- Main needs a reviewed integration Pull Request; do not merge this legacy branch automatically.
+- The candidate needs a reviewed integration Pull Request; do not merge it automatically.
 - Route policy needs explicit product authority before assumed travel modes can create hard exclusions.
 - Global provider capability remains evidence-based and defaults unknown; English is the replaceable MVP provider-search policy, not a universal assumption.
 
 ## Physical-test state and gates
 
-- Milestones 0/1 and Task 4B real-place discovery are recorded as physically verified in Expo Go/iPhone documentation.
+- Historical SDK 54/PR #13 phone evidence does not transfer to this SDK 57 candidate.
+- The final committed candidate SHA must pass a fresh credential-free founder journey on an iPhone and on a physical Android phone. An emulator does not satisfy Android physical acceptance.
 - Simulated global validation does not replace a physical current-location check in other countries.
 - Around Me acceptance remains: automatic initial pins, 30 sequential selections, stable selected coral pin, material pan, explicit refresh, replacement pins and failure retry without losing old pins.
 - The low-friction filter modal and its cancellation/loading fix require the normal physical/simulator founder-flow check when a compatible development harness is available.
 
+## SDK 57 candidate evidence — 2026-09-13 Adelaide
+
+- npm 10.9.3 clean install: passed; Expo resolves to 57.0.22 and the lock retains separate compatible worklets peers for Expo modules and Router/Reanimated.
+- TypeScript and lint: passed.
+- Behavioral suite: **523/523 passed**, comprising all 500 pre-candidate tests plus 23 added Build Control 5 cases.
+- Expo Doctor: **21/21 passed**; public config reports SDK 57.0.0.
+- iOS and Android production exports: passed both with normal local configuration and with dotenv disabled; the two temporary smoke directories were then removed.
+- Production dependency audit disclosure: 14 moderate transitive advisories; no audit fix was run because the proposed changes are breaking SDK downgrades.
+- Credential-free demo behavior: automated exact-name → one recommendation → local-first acceptance passed, with zero authenticated writes.
+- Physical iPhone: not accepted; no physical iPhone was exercised against candidate implementation commit `bbba45f`.
+- Physical Android: not accepted; `adb` is unavailable, no physical device was exercised and an emulator would not satisfy this gate.
+- Live provider, Supabase account, deployment, migration, merge and release state: not exercised and not implied by this evidence.
+
 ## Engineering next step
 
-This stabilisation is the final intended engineering-state commit on `codex/real-location-discovery`. After review, freeze it as a **LEGACY INTEGRATION BRANCH**. The reviewer must decide main reconciliation and the exact base SHA/branch name for the next scoped milestone. Do not start 4F.1D from chat memory.
+Verify that the published branch HEAD and upstream remain identical, then run fresh bounded credential-free iPhone and physical Android acceptance against that exact branch head before any merge or release decision. Do not begin Build 4B.2, deploy, migrate or infer live-service parity from repository tests.
 
 Historical ChatGPT conversation rendering performance is outside the mobile repository. The repository mitigation is context reduction: compact canonical docs, `npm run context:report`, one active write task, scoped branches and fresh conversations reconstructed from current Git.
