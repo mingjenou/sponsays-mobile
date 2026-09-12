@@ -24,11 +24,11 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-The global discovery, verification, decision, persistence and low-friction filter foundations are implemented on the legacy integration branch. Verified current state, release gates and the next engineering transition live in `docs/build-state.md`; historical chat memory is not authoritative. The credential-free Adelaide demo remains intentional, while live production architecture remains global.
+The canonical MVP candidate is assembled on `codex/sdk57-mvp-candidate` from the reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. It consolidates the global discovery, verification, decision, persistence and low-friction filter foundations on Expo SDK 57. Verify its exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative. The credential-free Adelaide demo remains intentional, while live production architecture remains global.
 
 ## Stack and architecture
 
-- Expo SDK 54, React Native, TypeScript and Expo Router
+- Expo SDK 57, React Native 0.86, React 19, TypeScript 6 and Expo Router
 - Expo-compatible Inter font weights loaded once in the root layout
 - File-based routes in `app/`
 - Reusable UI in `src/components/`
@@ -46,7 +46,7 @@ Keep screens, domain logic and data separate. Prefer small readable functions ov
 Use npm only:
 
 ```bash
-npm install
+npx --yes npm@10.9.3 ci
 npm test
 npm run typecheck
 npm run lint
@@ -55,6 +55,8 @@ npx expo start --tunnel
 ```
 
 Do not commit yarn, pnpm or bun lockfiles. Do not generate `ios/` or `android/` folders for the Expo Go MVP.
+
+Quality CI uses Node 22 and npm 10.9.3. Dependency or lockfile changes must be generated and reproduced with npm 10.9.3.
 
 ## Build discipline
 
@@ -94,6 +96,8 @@ Do not scatter hard-coded design values through screens. Extend the theme tokens
 5. Never return the same rejected place in the current session.
 6. Limit easy replacements to `MAX_REPLACEMENTS_PER_SESSION`.
 7. Explain the choice concisely with deterministic copy; do not call AI for simple sentences.
+
+Capture one immutable decision clock per request and pass it through provider context, eligibility, selection and finalist validation. Retain the selected live `ActivityCandidate`, capture its identity before validation, validate only that finalist, make no extra provider request, never substitute a different candidate, fail closed on invalid or changed identity and ignore stale request results. Curated demo candidates stay explicitly labelled demo evidence and must not claim `VERIFIED` or `APPROVED` authority.
 
 ## Security
 

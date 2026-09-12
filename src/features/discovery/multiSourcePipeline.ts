@@ -36,6 +36,7 @@ export interface MultiSourceDiscoveryPipeline {
     context: DiscoveryContext,
     validator: FinalRecommendationValidator,
     expectedFinalist?: unknown,
+    now?: Date,
   ): ReturnType<FinalRecommendationValidator['validate']>;
 }
 
@@ -54,7 +55,11 @@ export const createMultiSourceDiscoveryPipeline = (
       providerHealth: discovered.health,
     };
   },
-  async finalValidate(candidate, context, validator, expectedFinalist) {
+  async finalValidate(candidate, context, validator, expectedFinalist, now = new Date()) {
+    const decisionTimestamp = now.getTime();
+    if (!Number.isFinite(decisionTimestamp)) {
+      return { valid: false, reason: 'INVALID_FINALIST_GUARD', field: 'finalistGuard' };
+    }
     // Stage 2 is intentionally a selected-finalist hook, not a second call for every candidate.
     // Capture happens before a validator may refresh volatile facts.
     const expected = expectedFinalist === undefined
@@ -66,7 +71,7 @@ export const createMultiSourceDiscoveryPipeline = (
       if (!selectedIdentity.valid) return selectedIdentity satisfies FinalValidationResult;
     }
 
-    const validation = await validator.validate(candidate, context);
+    const validation = await validator.validate(candidate, context, new Date(decisionTimestamp));
     if (!validation.valid) return validation;
     const identity = compareFinalistIdentity(
       validation.refreshedCandidate ?? candidate,

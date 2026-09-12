@@ -37,10 +37,10 @@ export function PrimaryButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.surface} />
+        <ActivityIndicator color={tone === 'charcoal' ? colors.surface : colors.brandForeground} />
       ) : (
         <View style={styles.content}>
-          <Text maxFontSizeMultiplier={1.5} style={styles.label}>{label}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={[styles.label, tone === 'charcoal' && styles.charcoalLabel]}>{label}</Text>
           {icon}
         </View>
       )}
@@ -62,5 +62,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.92 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  label: { ...typography.button, color: colors.surface },
+  label: { ...typography.button, color: colors.brandForeground },
+  charcoalLabel: { color: colors.surface },
 });

@@ -48,6 +48,8 @@ const flexibleFilters: DiscoveryFilters = {
   partySize: 'two',
 };
 
+const DETERMINISTIC_RANDOM_VALUES = [0, 0.35, 0.999] as const;
+
 const contextFor = (
   query: string,
   rejectedPlaceIds: string[] = [],
@@ -74,6 +76,26 @@ test('DiscoveryIntent preserves raw query and normalizes only its matching form'
   const intent = createDiscoveryIntent('  Vegetarian   Food  ', DEFAULT_DISCOVERY_FILTERS);
   assert.equal(intent.rawQuery, '  Vegetarian   Food  ');
   assert.equal(intent.normalizedQuery, 'vegetarian food');
+});
+
+test('request-framed exact full names retain precedence across sampling', () => {
+  for (const [query, expectedId] of [
+    ['visit Adelaide Himeji Garden', 'himeji-garden'],
+    ['visit Adelaide Botanic Garden', 'botanic-garden'],
+    ['visit Adelaide Central Market', 'central-market'],
+  ] as const) {
+    for (const random of DETERMINISTIC_RANDOM_VALUES) {
+      const result = makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => random);
+      assert.equal(result?.place.id, expectedId, `${query} at random ${random}`);
+    }
+  }
+});
+
+test('six supported negation prefixes never silently substitute for a named place', () => {
+  for (const prefix of ['anything but', 'avoid', 'except', 'no', 'not', 'without']) {
+    const query = `${prefix} visit Adelaide Central Market`;
+    assert.equal(makeRecommendation(ADELAIDE_PLACES, contextFor(query), () => 0), undefined, query);
+  }
 });
 
 test('When, Budget and Who filters map to typed constraints and summary copy', () => {

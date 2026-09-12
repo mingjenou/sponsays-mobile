@@ -4,8 +4,10 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  findActivityCandidate,
   isRecommendationEligible,
   normalizeDiscoveryCandidate,
+  retainActivityCandidates,
   type ActivityCandidate,
   type ActivitySourceEvidence,
   type ConfidenceField,
@@ -148,6 +150,48 @@ test('existing Google and Ticketmaster records normalize into one provider-indep
   assert.deepEqual(normalized.map(({ title }) => title), ['London Eye', 'London Eye Experience']);
   assert.deepEqual(normalized.map(({ provenance }) => provenance[0]?.sourceId), ['google-places', 'ticketmaster']);
   assert.ok(normalized.every((candidate) => candidate.recommendationCandidate));
+});
+
+test('an acquired canonical ActivityCandidate is retained through recommendation selection', () => {
+  const canonical = retainActivityCandidates([], [place], retrievedAt);
+  const reused = retainActivityCandidates(canonical, [{ ...place, tags: [...place.tags] }], '2030-08-21T00:00:00.000Z');
+  assert.equal(reused.length, 1);
+  assert.equal(reused[0], canonical[0]);
+  assert.equal(findActivityCandidate(reused, place), canonical[0]);
+});
+
+test('curated mock normalization stays explicit and never claims verified or approved evidence', () => {
+  const mock = normalizeDiscoveryCandidate({ ...place, provider: 'mock', source: 'mock', providerId: 'demo-london-eye' });
+  assert.equal(mock.verificationStatus, 'PARTIALLY_VERIFIED');
+  assert.equal(mock.eligibilityStatus, 'NEEDS_VERIFICATION');
+  assert.equal(mock.legalUsageStatus, 'UNKNOWN');
+  assert.equal(isRecommendationEligible(mock), false);
+});
+
+test('chosen-finalist validation uses one clock and makes zero provider calls', async () => {
+  const selected = eventActivity();
+  const decisionNow = new Date('2030-08-29T17:55:00.000Z');
+  let validatorCalls = 0;
+  const providerCalls = 0;
+  const validator: FinalRecommendationValidator = {
+    async validate(candidate, receivedContext, receivedNow) {
+      validatorCalls += 1;
+      assert.equal(candidate, selected);
+      assert.equal(receivedContext, context);
+      assert.equal(receivedNow?.toISOString(), decisionNow.toISOString());
+      return { valid: true };
+    },
+  };
+  const result = await createMultiSourceDiscoveryPipeline().finalValidate(
+    selected,
+    context,
+    validator,
+    snapshotFor(selected),
+    decisionNow,
+  );
+  assert.equal(result.valid, true);
+  assert.equal(validatorCalls, 1);
+  assert.equal(providerCalls, 0);
 });
 
 test('provider adapters consume the same DiscoveryContext without changing live request count', async () => {

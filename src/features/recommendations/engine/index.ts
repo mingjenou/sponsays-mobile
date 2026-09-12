@@ -35,6 +35,7 @@ export const normalizeLegacySpontaneityMode = (
 export type RecommendationFinalValidator = (
   candidate: DiscoveryCandidate,
   context: EligibilityContext,
+  decisionInstant: Date,
 ) => EligibilityDecision;
 
 export const makeRecommendation = (
@@ -51,6 +52,7 @@ export const makeRecommendation = (
   const finalValid = eligible.filter((candidate) => finalValidator(
     candidate,
     createEligibilityContextFromRecommendation(context, new Date(decisionTimestamp)),
+    new Date(decisionTimestamp),
   ).eligible);
   const discoveryPool = preferDiscoveryIntentMatches(finalValid, context.discoveryIntent);
   const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));

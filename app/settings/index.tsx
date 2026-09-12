@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import type { User } from '@supabase/supabase-js';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -39,23 +40,21 @@ const DEFAULT_SETTINGS: SettingsFormValue = {
 
 export default function SettingsScreen() {
   const { user } = useAuth();
+
+  return <SettingsContent key={user?.id ?? 'signed-out'} user={user} />;
+}
+
+function SettingsContent({ user }: { user: User | null }) {
   const [settings, setSettings] = useState<SettingsFormValue>(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(user));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string>();
   const [messageTone, setMessageTone] = useState<'success' | 'error'>('success');
 
   useEffect(() => {
-    if (!user) {
-      setSettings(DEFAULT_SETTINGS);
-      setLoading(false);
-      setMessage(undefined);
-      return;
-    }
+    if (!user) return;
 
     let active = true;
-    setLoading(true);
-    setMessage(undefined);
     void Promise.all([getMyProfile(), getMyPreferences()]).then(([profileResult, preferencesResult]) => {
       if (!active) return;
       setLoading(false);

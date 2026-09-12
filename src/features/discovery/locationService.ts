@@ -14,11 +14,16 @@ export interface DiscoveryLocation {
   message?: string;
 }
 
-export const getDiscoveryLocation = async (): Promise<DiscoveryLocation | undefined> => {
+export type DiscoveryLocationResult =
+  | { status: 'success'; location: DiscoveryLocation }
+  | { status: 'permission-denied' }
+  | { status: 'unavailable' };
+
+export const acquireDiscoveryLocation = async (): Promise<DiscoveryLocationResult> => {
   try {
     const existing = await Location.getForegroundPermissionsAsync();
     const permission = existing.granted ? existing : await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) return undefined;
+    if (!permission.granted) return { status: 'permission-denied' };
 
     const position = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
@@ -27,10 +32,18 @@ export const getDiscoveryLocation = async (): Promise<DiscoveryLocation | undefi
       ),
     ]);
     return {
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
-      source: 'device',
-      label: 'Current location',
+      status: 'success',
+      location: {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        source: 'device',
+        label: 'Current location',
+      },
     };
-  } catch { return undefined; }
+  } catch { return { status: 'unavailable' }; }
+};
+
+export const getDiscoveryLocation = async (): Promise<DiscoveryLocation | undefined> => {
+  const result = await acquireDiscoveryLocation();
+  return result.status === 'success' ? result.location : undefined;
 };

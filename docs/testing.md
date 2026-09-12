@@ -3,14 +3,23 @@
 ## Automated checks available now
 
 ```bash
-npm run typecheck
+npx --yes npm@10.9.3 ci
+npm run typecheck -- --pretty false
 npm run lint
-npm test
+npx --no-install tsx --test
+npx expo-doctor@latest
+npx expo config --type public
+npx expo export --platform ios --output-dir .expo/mvp-smoke-ios
+npx expo export --platform android --output-dir .expo/mvp-smoke-android
+npm audit --omit=dev
+git diff --check
 ```
 
-The CI workflow runs the same commands after `npm ci`.
+Quality CI pins Node 22 and npm 10.9.3, then gates test, typecheck and lint. Audit output is disclosure only; do not run `npm audit fix`. Smoke output is temporary and only `.expo/mvp-smoke-ios` and `.expo/mvp-smoke-android` may be removed after validation.
 
-## Milestone 1 manual acceptance
+## SDK 57 credential-free founder-journey acceptance
+
+Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results do not transfer, and an emulator does not satisfy physical Android acceptance. If the candidate is uncommitted, the steps may guide an exploratory check but cannot close either physical gate.
 
 1. Run `npx expo start` and confirm a QR code appears.
 2. Open the QR code in Expo Go on a physical iPhone or Android phone.
@@ -21,8 +30,8 @@ The CI workflow runs the same commands after `npm ci`.
 7. Confirm the deciding state is followed by one demo recommendation.
 8. Tap **Not this one** and confirm the rejected place is not immediately repeated.
 9. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
-10. Tap **I’M IN**, open the action view, and test feedback.
-11. Test the directions deep link. It intentionally opens the phone’s external maps app.
+10. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
+11. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
 12. Visit all four tabs.
 13. Stop Expo, restart it, scan again and confirm there is no fatal error.
 
@@ -45,4 +54,4 @@ Development logs identify `source=google_places` and the provider place ID. Norm
 
 ## Scope note
 
-The checked-in Maestro flows describe the future development-build journey. Expo Go itself is not identified as `com.sponsays.preview`, so those flows are not part of this QR milestone’s acceptance gate.
+The two checked-in Maestro flows describe the actual **SponSays → one result → Not this one or I’M IN → YOU’RE GOING. → planned detail → GET DIRECTIONS → MARK AS DONE → feedback** journey for the `com.sponsays.preview` development-build identifier. Passing Maestro or a simulator remains automated evidence, not physical Android evidence.

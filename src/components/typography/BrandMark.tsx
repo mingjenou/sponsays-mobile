@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     zIndex: 3,
   },
   coralDashCompact: { width: 11, height: 4, left: -3 },
-  sparkText: { color: colors.surface, fontSize: 21, fontWeight: '900', zIndex: 4 },
+  sparkText: { color: colors.brandForeground, fontSize: 21, fontWeight: '900', zIndex: 4 },
   sparkTextCompact: { fontSize: 15 },
   tagline: { ...typography.eyebrow, color: colors.blueDark, fontSize: 10, lineHeight: 14, letterSpacing: 1.5, marginLeft: 54 },
 });

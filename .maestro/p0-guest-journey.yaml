@@ -6,10 +6,15 @@ name: P0 guest recommendation journey
 - assertVisible: 'Stop deciding.*'
 - tapOn: 'Try SponSays without an account'
 - assertVisible: 'What should we do?'
-- tapOn: 'SPONSAY ME ✦'
-- assertVisible: 'SponSays says…'
+- tapOn: 'SponSays'
+- extendedWaitUntil:
+    visible: 'SponSays says…'
+    timeout: 10000
 - tapOn: "I’M IN"
 - assertVisible: "YOU’RE GOING."
 - assertVisible: 'GET DIRECTIONS'
+- tapOn: 'MARK AS DONE'
+- assertVisible: 'YOU DID IT.'
+- assertVisible: 'Good call?'
 - tapOn: '👍 Yes'
 - assertVisible: 'Got it — thanks.'

@@ -66,14 +66,40 @@ interface DiscoveryFilterModalProps {
   visible: boolean;
 }
 
+const createVisibleDiscoveryFilterDraft = (
+  visible: boolean,
+  filters: DiscoveryFilters,
+) => {
+  if (!visible) {
+    return;
+  }
+  return createDiscoveryFilterDraft(filters);
+};
+
 export function DiscoveryFilterModal({
   filters,
   onApply,
   onClose,
   visible,
 }: DiscoveryFilterModalProps) {
-  const [draft, setDraft] = useState(filters);
-  const [optionAnchor, setOptionAnchor] = useState(() => new Date());
+  const [optionAnchor] = useState(() => new Date());
+  const [draft, setDraft] = useState(() => {
+    const initialDraft = createVisibleDiscoveryFilterDraft(visible, filters)
+      ?? createDiscoveryFilterDraft(filters);
+    const selection = ensureZonedSelectionIsFuture(
+      filters.requestedLocalDate,
+      filters.requestedLocalTime,
+      filters.location.timeZone,
+      optionAnchor,
+    );
+    return {
+      ...initialDraft,
+      availability: normalizeDiscoveryAvailability(filters.availability),
+      requestedLocalDate: selection.dateKey,
+      requestedLocalTime: selection.timeKey,
+      requestedDateTime: selection.requestedDateTime,
+    };
+  });
   const [expandedEditor, setExpandedEditor] = useState<ExpandedCustomEditor>();
   const [destinationState, dispatchDestination] = useReducer(
     destinationUiReducer,
@@ -89,28 +115,6 @@ export function DiscoveryFilterModal({
     [draft.location.timeZone, optionAnchor],
   );
   const timeOptions = useMemo(() => createTimeOptions(), []);
-
-  useEffect(() => {
-    destinationResolutionId.current += 1;
-    if (!visible) {
-      setExpandedEditor(undefined);
-      return;
-    }
-    const now = new Date();
-    const selection = ensureZonedSelectionIsFuture(filters.requestedLocalDate, filters.requestedLocalTime, filters.location.timeZone, now);
-    applyInFlight.current = false;
-    setDraft({
-      ...createDiscoveryFilterDraft(filters),
-      availability: normalizeDiscoveryAvailability(filters.availability),
-      requestedLocalDate: selection.dateKey,
-      requestedLocalTime: selection.timeKey,
-      requestedDateTime: selection.requestedDateTime,
-    });
-    setOptionAnchor(now);
-    setExpandedEditor(undefined);
-    dispatchDestination({ type: 'RESET', location: filters.location });
-    setFilterMessage(undefined);
-  }, [filters, visible]);
 
   useEffect(() => () => {
     destinationResolutionId.current += 1;

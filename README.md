@@ -6,7 +6,7 @@ This repository contains the Expo QR prototype plus optional Supabase accounts, 
 
 ## RUN SPONSAYS ON YOUR PHONE
 
-You do not need to know how to code. You need a computer with Node.js installed and a phone connected to the internet.
+You do not need to know how to code. You need Node.js 22, npm 10.9.3 and a phone connected to the internet.
 
 ### Step 1 — install Expo Go
 
@@ -27,12 +27,12 @@ Open the SponSays project folder, then open Terminal in that folder. The folder 
 Run this once, or whenever someone tells you the dependencies changed:
 
 ```bash
-npm install
+npx --yes npm@10.9.3 ci
 ```
 
 Wait until the command finishes.
 
-If Terminal says `command not found: npm`, install the current **LTS** version from [nodejs.org](https://nodejs.org/), close and reopen Terminal, then repeat `npm install`.
+If Terminal says `command not found: npm`, install Node.js 22 from [nodejs.org](https://nodejs.org/), close and reopen Terminal, then repeat the install command.
 
 ### Step 4 — start SponSays
 
@@ -61,7 +61,7 @@ npx expo start --tunnel
 
 Scan the new QR code. Tunnel mode can be slower, but it usually works when home, office or guest Wi-Fi blocks a direct connection.
 
-If Expo Go says the project SDK is incompatible, update Expo Go from the phone’s app store. This project intentionally uses Expo SDK 54 because Expo’s current physical-device guidance during the SDK 57 transition says to use SDK 54 for App Store / Play Store Expo Go.
+This project uses Expo SDK 57. Update Expo Go before scanning; if the store build cannot run SDK 57, use the repository's approved SDK 57 development-build harness. An emulator is useful automation evidence but does not satisfy the physical Android gate.
 
 ## What to test
 
@@ -79,14 +79,14 @@ If Expo Go says the project SDK is incompatible, update Expo Go from the phone�
 Use npm only. Do not add yarn, pnpm or bun lockfiles.
 
 ```bash
-npm install
+npx --yes npm@10.9.3 ci
 npm test
 npm run typecheck
 npm run lint
 npx expo start
 ```
 
-Focused tests cover discovery intent, date/time selection, candidate-cache invalidation, nine-result replacement sessions, recommendation variation, authenticated settings mapping, persistence readiness and auth error copy.
+Focused tests cover discovery intent, one-clock consistency, stale request cancellation, authenticated persistence ordering, exact-name and negation matching, finalist identity, demo isolation, Around Me retry/local-first acceptance, accessible contrast, candidate-cache invalidation and nine-result replacement sessions.
 
 ## Project map
 
@@ -134,6 +134,8 @@ Never place an OpenAI key, Google server key or Supabase service-role key in an 
 
 ## Current milestone
 
+- Build Control 5: an Expo SDK 57 canonical MVP candidate assembled and branch-published from the reviewed PR #15 head; physical device acceptance remains a separate evidence gate
+
 - Milestones 0 and 1: implemented and physically verified in Expo Go
 - Task 3A: optional Supabase client, email-auth boundary, database schema and RLS foundation
 - Task 3C: signed-in profiles, preferences, recommendations, Memories, favourites and feedback persistence
@@ -142,3 +144,5 @@ Never place an OpenAI key, Google server key or Supabase service-role key in an 
 - Task 4B.2–4B.3: the **SponSays** CTA, eight replacement opportunities and paired local date/time wheel controls
 
 Google supplies bounded real candidate pools; the SponSays engine still chooses one result. Google Places does not prove that a live event is currently occurring. OpenAI, event sources, analytics and subscriptions remain out of scope.
+
+For live candidates, SponSays retains the canonical `ActivityCandidate` through selection and calls final validation only for the chosen finalist. Identity is captured before validation, no extra provider call is made, a mismatch fails closed and no alternate candidate is silently substituted. The curated signed-out path is explicitly demo evidence, not verified live evidence.

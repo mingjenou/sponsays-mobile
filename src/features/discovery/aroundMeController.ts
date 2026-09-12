@@ -32,6 +32,7 @@ export type AroundMeAction =
       timeZone: string;
     }
   | { type: 'location-resolved'; viewport: MapViewport; location: DiscoveryLocation }
+  | { type: 'location-acquisition-started' }
   | { type: 'load-started'; phase: 'initial' | 'refresh' }
   | {
       type: 'load-committed';
@@ -94,6 +95,13 @@ export const aroundMeReducer = (
         location: action.location,
         initializingMap: true,
       };
+    case 'location-acquisition-started':
+      return {
+        ...state,
+        loadStatus: 'initial-loading',
+        initializingMap: true,
+        message: undefined,
+      };
     case 'load-started':
       return {
         ...state,
@@ -118,7 +126,9 @@ export const aroundMeReducer = (
         loadStatus: 'retry',
         searchAreaDirty: true,
         initializingMap: false,
-        message: action.message,
+        message: action.message ?? (state.candidates.length
+          ? "Live providers couldn't refresh this area. Existing pins are still available."
+          : "Live discovery couldn't load this area. Try again."),
       };
     case 'viewport-settled':
       return {

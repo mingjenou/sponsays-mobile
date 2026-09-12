@@ -78,7 +78,7 @@ const formatPlanDate = (value: string, timeZone?: string) => new Intl.DateTimeFo
 const formatPlanDatePart = (value: string, timeZone: string | undefined, part: 'day' | 'month') => new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...(timeZone ? { timeZone } : {}), [part]: part === 'day' ? 'numeric' : 'short' }).format(new Date(value));
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, close: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { ...typography.eyebrow, color: colors.coral, marginTop: spacing.xl }, title: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xxs }, copy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },
+  eyebrow: { ...typography.eyebrow, color: colors.coralText, marginTop: spacing.xl }, title: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xxs }, copy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs },
   loader: { marginTop: spacing.xxl }, empty: { marginTop: spacing.xl, gap: spacing.lg }, list: { gap: spacing.sm, marginTop: spacing.xl },
   card: { minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   date: { width: 48, height: 50, borderRadius: radius.md, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }, day: { ...typography.heading2, color: colors.blueDark }, month: { ...typography.eyebrow, fontSize: 9, lineHeight: 12, color: colors.blueDark },

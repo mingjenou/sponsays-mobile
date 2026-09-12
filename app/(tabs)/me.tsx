@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,6 +29,12 @@ const PREFERENCES = [
 ];
 
 export default function MeScreen() {
+  const { user } = useAuth();
+
+  return <MeContent key={user?.id ?? 'signed-out'} />;
+}
+
+function MeContent() {
   const { user, signOut } = useAuth();
   const [profile, setProfile] = useState<Profile>();
   const [preferences, setPreferences] = useState<UserPreferences>();
@@ -42,16 +48,6 @@ export default function MeScreen() {
   const [globalSearchResults, setGlobalSearchResults] = useState<readonly GlobalSearchValidationResult[]>([]);
   const [globalAroundResults, setGlobalAroundResults] = useState<readonly GlobalAroundMeValidationResult[]>([]);
   const [globalError, setGlobalError] = useState<string>();
-
-  useEffect(() => {
-    setSmokeRunning(false);
-    setSmokeResults([]);
-    setSmokeError(undefined);
-    setGlobalRunning(undefined);
-    setGlobalSearchResults([]);
-    setGlobalAroundResults([]);
-    setGlobalError(undefined);
-  }, [user?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -495,7 +491,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { ...typography.heading2, color: colors.surface },
+  avatarText: { ...typography.heading2, color: colors.brandForeground },
   profileCopy: { flex: 1, gap: spacing.xxs },
   name: { ...typography.heading2, color: colors.charcoal },
   location: { ...typography.caption, color: colors.charcoalMuted },

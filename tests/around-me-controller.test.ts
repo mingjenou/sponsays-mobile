@@ -102,6 +102,56 @@ test('selecting every native pin preserves the stable candidate array and identi
   assert.equal(state.candidates, originalCandidates);
 });
 
+test('device location survives selection, pan, refresh, failure, and provider messages', () => {
+  const candidates = Array.from({ length: 3 }, (_, index) => candidate(index));
+  const refreshed = Array.from({ length: 3 }, (_, index) => candidate(index + 10));
+  const [firstCandidate] = candidates;
+  assert.ok(firstCandidate);
+  const moved = { ...initialViewport, longitude: initialViewport.longitude + 0.05 };
+  let state = aroundMeReducer(createAroundMeState(initialViewport), {
+    type: 'location-resolved',
+    viewport: initialViewport,
+    location,
+  });
+  state = aroundMeReducer(state, {
+    type: 'load-committed',
+    viewport: initialViewport,
+    candidates,
+    timeZone: 'Australia/Adelaide',
+  });
+
+  state = aroundMeReducer(state, {
+    type: 'select-candidate',
+    candidateId: `${firstCandidate.provider}:${firstCandidate.providerId}`,
+  });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, { type: 'viewport-settled', viewport: moved, live: true });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, { type: 'load-started', phase: 'refresh' });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, {
+    type: 'load-committed',
+    viewport: moved,
+    candidates: refreshed,
+    timeZone: 'Australia/Adelaide',
+    message: 'Provider refresh completed.',
+  });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, { type: 'load-started', phase: 'refresh' });
+  state = aroundMeReducer(state, { type: 'load-failed', message: 'Provider refresh failed.' });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, { type: 'set-message', message: 'Provider notice.' });
+  assert.equal(state.location, location);
+
+  state = aroundMeReducer(state, { type: 'dismiss-message' });
+  assert.equal(state.location, location);
+});
+
 test('explicit refresh replaces the viewport universe and failure keeps existing pins', () => {
   const first = Array.from({ length: 10 }, (_, index) => candidate(index));
   const refreshed = Array.from({ length: 8 }, (_, index) => candidate(index + 20));

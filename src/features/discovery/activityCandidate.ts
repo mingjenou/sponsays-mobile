@@ -262,7 +262,7 @@ export const normalizeDiscoveryCandidate = (
     ...(candidate.category ? { category: candidate.category } : {}),
     subcategories: [candidate.subCategory, candidate.primaryType, ...(candidate.types ?? [])]
       .filter((value): value is string => Boolean(value)),
-    tags: candidate.tags,
+    tags: [...candidate.tags],
     venueName: candidate.kind === 'EVENT' ? candidate.venueName : candidate.name,
     latitude: candidate.latitude,
     longitude: candidate.longitude,
@@ -283,11 +283,45 @@ export const normalizeDiscoveryCandidate = (
     freshness: { retrievedAt, lastVerifiedAt: retrievedAt },
     scarcity: scarcityFor(candidate),
     verificationStatus: candidate.provider === 'mock' ? 'PARTIALLY_VERIFIED' : 'VERIFIED',
-    eligibilityStatus: 'RECOMMENDATION_ELIGIBLE',
+    eligibilityStatus: candidate.provider === 'mock'
+      ? 'NEEDS_VERIFICATION'
+      : 'RECOMMENDATION_ELIGIBLE',
     legalUsageStatus: candidate.provider === 'mock' ? 'UNKNOWN' : 'APPROVED',
-    recommendationCandidate: candidate,
+    recommendationCandidate: {
+      ...candidate,
+      tags: [...candidate.tags],
+      ...(candidate.types ? { types: [...candidate.types] } : {}),
+    },
   };
 };
+
+const recommendationIdentity = (candidate: DiscoveryCandidate): string =>
+  `${candidate.provider}\u0000${candidate.providerId ?? candidate.id}`;
+
+/**
+ * Keeps the first canonical record acquired for a provider identity while a
+ * decision session reuses or expands its normalized recommendation pool.
+ */
+export const retainActivityCandidates = (
+  existing: readonly ActivityCandidate[],
+  candidates: readonly DiscoveryCandidate[],
+  retrievedAt: string,
+): readonly ActivityCandidate[] => {
+  const retained = new Map(existing.flatMap((candidate) => candidate.recommendationCandidate
+    ? [[recommendationIdentity(candidate.recommendationCandidate), candidate] as const]
+    : []));
+  return candidates.map((candidate) => (
+    retained.get(recommendationIdentity(candidate)) ?? normalizeDiscoveryCandidate(candidate, retrievedAt)
+  ));
+};
+
+export const findActivityCandidate = (
+  candidates: readonly ActivityCandidate[],
+  selected: DiscoveryCandidate,
+): ActivityCandidate | undefined => candidates.find((candidate) => (
+  candidate.recommendationCandidate &&
+  recommendationIdentity(candidate.recommendationCandidate) === recommendationIdentity(selected)
+));
 
 export const isRecommendationEligible = (
   candidate: ActivityCandidate,

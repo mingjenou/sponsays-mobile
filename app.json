@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "sponsays",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "backgroundColor": "#FFFCF7",
     "ios": {
       "supportsTablet": true,
@@ -14,7 +13,6 @@
     },
     "android": {
       "package": "com.sponsays.preview",
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -32,7 +30,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow SponSays to use your location once to find relevant places nearby."
+          "locationWhenInUsePermission": "Allow SponSays to use your location while Around Me is open to show where you are and find relevant places nearby."
         }
       ],
       [
@@ -46,7 +44,9 @@
         {
           "color": "#5BA7FF"
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  spark: { fontSize: 25, color: colors.surface },
+  spark: { fontSize: 25, color: colors.brandForeground },
   title: { ...typography.display, color: colors.charcoal },
   copy: { ...typography.body, color: colors.charcoalSoft, maxWidth: 340 },
   promises: { gap: spacing.sm, marginTop: spacing.xl },

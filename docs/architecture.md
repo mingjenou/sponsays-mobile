@@ -2,19 +2,19 @@
 
 SponSays is a global platform physically validated first in Adelaide. Global differences belong in derived platform context, presentation, source capability and replaceable policy—not duplicate discovery or candidate models. See [global-platform-portability.md](global-platform-portability.md), [technical-asset-register.md](technical-asset-register.md), and [repository-governance.md](repository-governance.md).
 
-## ADR-001 — Expo SDK 54 for the QR prototype
+## ADR-001 — Expo SDK 57 canonical MVP candidate
 
 **Decision**  
-Use Expo SDK 54 for Milestone 1.
+Use Expo SDK 57 with React Native 0.86, React 19 and TypeScript 6 for the canonical MVP candidate. Pin Quality CI to Node 22 and npm 10.9.3, and generate the lockfile with npm 10.9.3.
 
 **Reason**  
-During the current SDK 57 transition, Expo’s official create-project guidance says physical-device Expo Go users should use an SDK 54 project. Physical phone testing is the milestone’s primary acceptance goal.
+The modern PR #15 application and its discovery, location, calendar, notification, maps, font, Supabase and routing dependencies now need one supported runtime baseline. SDK compatibility is an automated gate; current physical behavior still requires fresh acceptance on both phone platforms.
 
 **Alternative considered**  
-SDK 57 is the latest stable SDK, but currently requires a development build or a different Expo Go distribution for this use case.
+Retaining SDK 54 or merging historical SDK branches was rejected because it would discard or obscure the modern canonical application. Historical SDK commits are compatibility/version references only.
 
 **Future implication**  
-Review the SDK after the founder confirms the prototype and before release hardening. Upgrade as a dedicated, tested change.
+Do not generate native `ios/` or `android/` projects for this Expo MVP. Historical SDK 54 or PR #13 device evidence does not transfer; the exact committed SDK 57 candidate SHA needs fresh credential-free iPhone and physical Android acceptance.
 
 ## ADR-002 — Local state and mock data first
 
@@ -227,3 +227,17 @@ Keeping location and time together prevents a selected destination from being re
 **Cost and eligibility**
 
 Task 4B.10 adds no provider calls. Semantic, Routes and weather adapters remain disabled. The exact current/future call budgets and hard-versus-soft signal contract are documented in `docs/discovery-intelligence.md`.
+
+## ADR-018 — One-clock finalist validation and identity retention
+
+**Decision**
+
+Capture one immutable `discoveryNow` for each request and pass it through provider context, hard eligibility, selection and finalist validation. Retain each already-acquired live `ActivityCandidate` alongside its normalized recommendation candidate. After selection, capture the chosen canonical identity, call the PR #15 final-validation boundary only for that finalist and reject invalid, changed or stale results.
+
+**Reason**
+
+Multiple clocks can disagree at an opening or event boundary. Reacquiring a finalist can change identity, cost another provider call or silently substitute a different recommendation. The selection promise is one evidence-addressable activity, not whichever candidate is convenient after validation.
+
+**Consequences**
+
+Final validation makes zero provider calls in the mobile pipeline, never substitutes another candidate and fails closed on identity mismatch or malformed guards. Curated signed-out candidates remain explicitly labelled demo records with partial/unknown verification and legal states; they do not cross the live finalist-validation boundary and never claim verified or approved evidence. Request generations and auth-keyed screen lifetimes discard stale results. Authenticated persistence is ordered session → shown → reject/accept, validates the expected user at execution time and does not block reveal. Around Me commits acceptance locally before optional remote persistence and retains map state across location/provider failures.

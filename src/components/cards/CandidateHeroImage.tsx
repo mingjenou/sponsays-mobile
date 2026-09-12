@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { resolveGooglePlacePhoto } from '@/src/features/discovery/placePhotoService';
 import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
@@ -9,46 +9,47 @@ import type { DiscoveryCandidate } from '@/src/types/place';
 
 type HeroState = 'loading' | 'ready' | 'fallback';
 
-export function CandidateHeroImage({
-  candidate,
-  showProviderAttribution = true,
-}: {
+interface CandidateHeroImageProps {
   candidate: DiscoveryCandidate;
   showProviderAttribution?: boolean;
-}) {
+}
+
+export function CandidateHeroImage(props: CandidateHeroImageProps) {
+  const { candidate } = props;
+  const imageIdentity = candidate.provider === 'ticketmaster'
+    ? candidate.imageUrl
+    : candidate.placePhoto?.resourceName;
+  return (
+    <CandidateHeroImageContent
+      key={`${candidate.provider}:${candidate.providerId}:${imageIdentity ?? ''}`}
+      {...props}
+    />
+  );
+}
+
+function CandidateHeroImageContent({
+  candidate,
+  showProviderAttribution = true,
+}: CandidateHeroImageProps) {
   const googleResource = candidate.provider === 'google_places'
     ? candidate.placePhoto?.resourceName
     : undefined;
   const directImage = candidate.provider === 'ticketmaster' && isSafeSourceUrl(candidate.imageUrl)
     ? candidate.imageUrl
     : undefined;
-  const candidateIdentity = `${candidate.provider}:${candidate.providerId}`;
   const [imageUrl, setImageUrl] = useState<string | undefined>(directImage);
   const [state, setState] = useState<HeroState>(directImage ? 'ready' : googleResource ? 'loading' : 'fallback');
-  const requestedResource = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
-    setImageUrl(directImage);
-    if (directImage) {
-      setState('ready');
-      return () => { active = false; };
-    }
-    if (!googleResource) {
-      setState('fallback');
-      return () => { active = false; };
-    }
-    const requestIdentity = `${candidateIdentity}:${googleResource}`;
-    if (requestedResource.current === requestIdentity) return () => { active = false; };
-    requestedResource.current = requestIdentity;
-    setState('loading');
+    if (directImage || !googleResource) return () => { active = false; };
     void resolveGooglePlacePhoto(googleResource).then((resolved) => {
       if (!active) return;
       setImageUrl(resolved);
       setState(resolved ? 'ready' : 'fallback');
     });
     return () => { active = false; };
-  }, [candidateIdentity, directImage, googleResource]);
+  }, [directImage, googleResource]);
 
   const attributions = state === 'ready' ? candidate.placePhoto?.authorAttributions ?? [] : [];
   return (
@@ -66,7 +67,7 @@ export function CandidateHeroImage({
           <View accessibilityLabel={`No provider photo available for ${candidate.name}`} style={styles.fallback}>
             {state === 'loading'
               ? <ActivityIndicator color={colors.blueDark} />
-              : <Ionicons name="sparkles" size={27} color={colors.coral} />}
+              : <Ionicons name="sparkles" size={27} color={colors.coralText} />}
             <Text style={styles.fallbackText}>{state === 'loading' ? 'Loading provider photo' : 'A SponSays pick'}</Text>
           </View>
         )}

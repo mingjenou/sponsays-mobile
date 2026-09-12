@@ -4,6 +4,7 @@
     "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "types": ["node"],
     "paths": {
       "@/*": ["./*"]
     }

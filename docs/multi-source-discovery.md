@@ -142,6 +142,10 @@ When a caller supplies a previously selected snapshot, the pipeline runtime-vali
 
 This task provides deterministic local hard-invalid checks and the selected-finalist refresh seam. It does not double-call every provider for every candidate. Task 4C decides when a live refresh is worth its latency and cost.
 
+The canonical SDK 57 MVP wires this boundary into Do without reacquisition. The request captures one immutable `discoveryNow`; provider context, eligibility, selection and `finalValidate` receive that same instant. Already-acquired live candidates retain their matching `ActivityCandidate` through the recommendation engine. After one candidate is selected, its canonical identity is captured and only that finalist is passed to `finalValidate`. The boundary performs no provider request, never chooses a replacement and is ignored if its request generation has gone stale. Invalid guards or any identity mismatch fail closed.
+
+The signed-out Adelaide fixture takes a separate, explicit demo path. Its source is `demo`, verification is at most `PARTIALLY_VERIFIED`, recommendation status remains `NEEDS_VERIFICATION` and legal status stays `UNKNOWN`; it is never reported as verified live evidence or an approved source.
+
 ## Social sources are trend sensors
 
 There is **no unrestricted Instagram, TikTok or Facebook scraping**. Social content is not factual activity inventory. A future approved integration may emit a `TrendSignal`—entity lead, mentions, velocity, engagement, observed time and confidence—which must then pass ordinary extraction, entity resolution, authoritative verification, eligibility, safety and legal checks.

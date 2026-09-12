@@ -4,7 +4,20 @@ name: Recommendation rejection and reroll
 - launchApp:
     clearState: true
 - tapOn: 'Try SponSays without an account'
-- tapOn: 'SPONSAY ME ✦'
+- tapOn: 'SponSays'
+- extendedWaitUntil:
+    visible: 'SponSays says…'
+    timeout: 10000
 - assertVisible: 'Not this one'
 - tapOn: 'Not this one'
+- extendedWaitUntil:
+    visible: 'SponSays says…'
+    timeout: 10000
 - assertVisible: "I’M IN"
+- tapOn: "I’M IN"
+- assertVisible: "YOU’RE GOING."
+- assertVisible: 'GET DIRECTIONS'
+- tapOn: 'MARK AS DONE'
+- assertVisible: 'Good call?'
+- tapOn: '👎 Not really'
+- assertVisible: 'Got it — thanks.'
