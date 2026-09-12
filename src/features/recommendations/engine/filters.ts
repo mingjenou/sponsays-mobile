@@ -10,6 +10,7 @@ export const createEligibilityContextFromRecommendation = (
   context: RecommendationContext,
   now = new Date(),
 ): EligibilityContext => {
+  const isolatedNow = new Date(now.getTime());
   const timeMode = context.timeMode ?? context.discoveryIntent.filters.timeMode;
   const timeZone = context.timeZone ?? context.discoveryIntent.filters.location.timeZone;
   return context.discoveryContext
@@ -23,7 +24,7 @@ export const createEligibilityContextFromRecommendation = (
         rejectedPlaceIds: context.rejectedPlaceIds,
         recentRecommendations: context.recentRecommendations,
         evidenceObservedAt: context.evidenceObservedAt,
-        now,
+        now: isolatedNow,
       })
     : {
       locationMode: 'CURRENT',
@@ -40,14 +41,18 @@ export const createEligibilityContextFromRecommendation = (
       rejectedPlaceIds: context.rejectedPlaceIds,
       recentRecommendations: context.recentRecommendations ?? [],
       evidenceObservedAt: context.evidenceObservedAt,
-      now,
+      now: isolatedNow,
     };
 };
 
 export const applyHardFilters = (
   candidates: DiscoveryCandidate[],
   context: RecommendationContext,
-): DiscoveryCandidate[] => buildResultControlledPool(
-  candidates,
-  createEligibilityContextFromRecommendation(context),
-).eligibleCandidates;
+  decisionInstant: Date = new Date(),
+): DiscoveryCandidate[] => {
+  const decisionTimestamp = decisionInstant.getTime();
+  return buildResultControlledPool(
+    candidates,
+    createEligibilityContextFromRecommendation(context, new Date(decisionTimestamp)),
+  ).eligibleCandidates;
+};

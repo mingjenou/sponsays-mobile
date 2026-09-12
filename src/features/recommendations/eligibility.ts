@@ -107,10 +107,12 @@ export const isEligibilityEvidenceStale = (
   evidenceObservedAt: string | null | undefined,
   now: Date = new Date(),
 ): boolean => {
+  const nowTimestamp = now.getTime();
+  if (!Number.isFinite(nowTimestamp)) return true;
   if (!evidenceObservedAt) return false;
   const observedAt = Date.parse(evidenceObservedAt);
   return !Number.isFinite(observedAt) ||
-    now.getTime() - observedAt >= ELIGIBILITY_EVIDENCE_MAX_AGE_MS;
+    nowTimestamp - observedAt >= ELIGIBILITY_EVIDENCE_MAX_AGE_MS;
 };
 
 const MINIMUM_USEFUL_MINUTES: Readonly<Partial<Record<ExperienceType, number>>> = {
@@ -171,6 +173,8 @@ export const evaluateCandidateEligibility = (
   context: EligibilityContext,
 ): EligibilityDecision => {
   const reasons: EligibilityReason[] = [];
+  const decisionTimestamp = context.now.getTime();
+  if (!Number.isFinite(decisionTimestamp)) addReason(reasons, 'PROVIDER_UNVERIFIED');
   const validCoordinates = Number.isFinite(candidate.latitude) && Number.isFinite(candidate.longitude) &&
     candidate.latitude >= -90 && candidate.latitude <= 90 &&
     candidate.longitude >= -180 && candidate.longitude <= 180;
@@ -314,7 +318,7 @@ export const createEligibilityContextFromDiscovery = (
   rejectedPlaceIds: options.rejectedPlaceIds ?? [],
   recentRecommendations: options.recentRecommendations ?? [],
   evidenceObservedAt: options.evidenceObservedAt,
-  now: options.now ?? new Date(),
+  now: new Date((options.now ?? new Date()).getTime()),
   enforceFreshness: options.enforceFreshness,
 });
 
@@ -378,9 +382,9 @@ export const buildEligibleCandidatePool = (
 export const validateFinalRecommendation = (
   candidate: DiscoveryCandidate,
   context: EligibilityContext,
-  now: Date = new Date(),
+  now: Date = context.now,
 ): EligibilityDecision => evaluateCandidateEligibility(candidate, {
   ...context,
-  now,
+  now: new Date(now.getTime()),
   enforceFreshness: true,
 });
