@@ -18,6 +18,8 @@ import {
 } from '../src/features/recommendations/decisionPolicy';
 import {
   buildEligibleCandidatePool,
+  validateFinalRecommendation,
+  type EligibilityContext,
 } from '../src/features/recommendations/eligibility';
 import { makeRecommendation, type RecommendationContext } from '../src/features/recommendations/engine';
 import { createEligibilityContextFromRecommendation } from '../src/features/recommendations/engine/filters';
@@ -161,7 +163,13 @@ const selectThroughDoPipeline = ({
     recommendationPool.candidates,
     context.discoveryContext!,
   );
-  const recommendation = makeRecommendation(invariant.candidates, context, sampleRandom);
+  const recommendation = makeRecommendation(
+    invariant.candidates,
+    context,
+    sampleRandom,
+    undefined,
+    now,
+  );
   assert.ok(recommendation);
   return {
     recommendation,
@@ -286,4 +294,101 @@ test('a planned lane with no eligible candidates is removed before the next avai
   assert.equal(pool.decisionLane, 'ENTERTAINMENT');
   assert.equal(pool.session.plannedLaneOrder.includes('ACTIVE_ACTIVITY'), false);
   assert.deepEqual(pool.candidates, [cinema]);
+});
+
+test('makeRecommendation preserves one injected decision instant through hard and final validation', () => {
+  const now = daytimeNow();
+  const candidate = event('event-at-decision-time', now);
+  const context = recommendationContext(now, []);
+  let validatorContext: EligibilityContext | undefined;
+  const recommendation = makeRecommendation(
+    [candidate],
+    context,
+    () => 0.5,
+    (finalist, eligibilityContext) => {
+      validatorContext = eligibilityContext;
+      return validateFinalRecommendation(finalist, eligibilityContext);
+    },
+    now,
+  );
+
+  assert.equal(recommendation?.place.providerId, candidate.providerId);
+  assert.notEqual(validatorContext?.now, now);
+  assert.equal(validatorContext?.now.getTime(), now.getTime());
+  assert.equal(validatorContext?.requestedDateTime, now.toISOString());
+
+  const afterExpiry = new Date(now.getTime() + 180 * 60_000);
+  assert.equal(
+    makeRecommendation([candidate], context, () => 0.5, undefined, afterExpiry),
+    undefined,
+  );
+});
+
+test('custom validator Date mutation is isolated from the caller and other candidates', () => {
+  const now = daytimeNow();
+  const candidates = [
+    event('mutation-isolation-one', now),
+    event('mutation-isolation-two', now),
+  ];
+  const validatorDates: Date[] = [];
+  const observedTimestamps: number[] = [];
+
+  const recommendation = makeRecommendation(
+    candidates,
+    recommendationContext(now, []),
+    () => 0.5,
+    (finalist, eligibilityContext) => {
+      validatorDates.push(eligibilityContext.now);
+      observedTimestamps.push(eligibilityContext.now.getTime());
+      if (validatorDates.length === 1) eligibilityContext.now.setTime(0);
+      return validateFinalRecommendation(finalist, eligibilityContext);
+    },
+    now,
+  );
+
+  assert.ok(recommendation);
+  assert.deepEqual(observedTimestamps, [now.getTime(), now.getTime()]);
+  assert.equal(now.getTime(), daytimeNow().getTime());
+  assert.notEqual(validatorDates[0], now);
+  assert.notEqual(validatorDates[1], now);
+  assert.notEqual(validatorDates[0], validatorDates[1]);
+});
+
+test('makeRecommendation fails closed for an invalid injected decision instant', () => {
+  const now = daytimeNow();
+  const candidate = event('invalid-clock-event', now);
+  const context = recommendationContext(now, []);
+
+  assert.equal(
+    makeRecommendation([candidate], context, () => 0.5)?.place.providerId,
+    undefined,
+  );
+  assert.equal(
+    makeRecommendation([candidate], context, () => 0.5, undefined, new Date(Number.NaN)),
+    undefined,
+  );
+  assert.equal(
+    makeRecommendation([candidate], context, () => 0.5, undefined, now)?.place.providerId,
+    candidate.providerId,
+  );
+});
+
+test('makeRecommendation remains functional with its production decision-clock default', () => {
+  const now = new Date();
+  const candidate = place('production-default-place', 'museum');
+  assert.equal(
+    makeRecommendation([candidate], recommendationContext(now, []), () => 0.5)?.place.providerId,
+    candidate.providerId,
+  );
+
+  const safelyExpiredRequest = new Date(Date.now() - 24 * 60 * 60_000);
+  const expiredEvent = event('production-default-expired-event', safelyExpiredRequest);
+  assert.equal(
+    makeRecommendation(
+      [expiredEvent],
+      recommendationContext(safelyExpiredRequest, []),
+      () => 0.5,
+    ),
+    undefined,
+  );
 });

@@ -9,13 +9,14 @@ import {
   buildEligibleCandidatePool,
   createEligibilityContextFromDiscovery,
   evaluateCandidateEligibility,
+  isEligibilityEvidenceStale,
   validateFinalRecommendation,
   type EligibilityContext,
 } from '../src/features/recommendations/eligibility';
 import { getEmptySurpriseSamplingDistribution } from '../src/features/recommendations/engine/sampling';
 import { createRecommendationHistoryEntry } from '../src/features/recommendations/recommendationHistory';
 import type { ScoredCandidate } from '../src/features/recommendations/engine/types';
-import type { PlaceCandidate } from '../src/types/place';
+import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const ADELAIDE = { latitude: -34.9285, longitude: 138.6007 };
 const TWENTY_FOUR_HOURS = [{ open: { day: 0, hour: 0, minute: 0 } }];
@@ -240,6 +241,57 @@ test('final recommendation gate rejects shown, changed, and stale candidates', (
     evidenceObservedAt: new Date(now.getTime() - 11 * 60_000).toISOString(),
   };
   assert.ok(validateFinalRecommendation(bakery, staleContext, now).reasons.includes('PROVIDER_UNVERIFIED'));
+});
+
+test('final recommendation validation preserves the eligibility decision instant', () => {
+  const now = new Date('2030-08-20T01:00:00.000Z');
+  const candidate: EventCandidate = {
+    id: 'decision-instant-event',
+    provider: 'ticketmaster',
+    providerId: 'decision-instant-event',
+    source: 'ticketmaster_discovery_api',
+    sourceType: 'ticketing',
+    kind: 'EVENT',
+    name: 'Decision instant event',
+    category: 'Event',
+    tags: ['event'],
+    latitude: ADELAIDE.latitude,
+    longitude: ADELAIDE.longitude,
+    startsAt: new Date(now.getTime() + 30 * 60_000).toISOString(),
+    endsAt: new Date(now.getTime() + 150 * 60_000).toISOString(),
+    timeZone: 'Australia/Adelaide',
+    attendanceMode: 'FIXED_START',
+    eventStatus: 'onsale',
+    opportunityScarcity: 0.8,
+    verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
+  };
+  const context = eligibilityContext({
+    requestedDateTime: now.toISOString(),
+    now,
+  });
+
+  assert.equal(evaluateCandidateEligibility(candidate, context).eligible, true);
+  assert.equal(validateFinalRecommendation(candidate, context).eligible, true);
+
+  const afterExpiry = new Date(now.getTime() + 180 * 60_000);
+  const expiredContext = { ...context, now: afterExpiry };
+  assert.ok(evaluateCandidateEligibility(candidate, expiredContext).reasons.includes('EXPIRED'));
+  assert.ok(validateFinalRecommendation(candidate, expiredContext).reasons.includes('EXPIRED'));
+});
+
+test('central eligibility fails closed when the decision clock is invalid', () => {
+  const context = eligibilityContext({ now: new Date(Number.NaN) });
+  const decision = evaluateCandidateEligibility(place('invalid-clock', 'museum', 1), context);
+
+  assert.equal(decision.eligible, false);
+  assert.ok(decision.reasons.includes('PROVIDER_UNVERIFIED'));
+});
+
+test('eligibility evidence cannot be fresh when the decision clock is invalid', () => {
+  assert.equal(
+    isEligibilityEvidenceStale('2030-08-20T01:00:00.000Z', new Date(Number.NaN)),
+    true,
+  );
 });
 
 test('central eligibility keeps the authoritative search-mode context contract', () => {

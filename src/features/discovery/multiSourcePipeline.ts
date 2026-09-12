@@ -4,7 +4,13 @@ import {
 } from './activityCandidate';
 import type { DiscoveryContext } from './context';
 import { entityResolution, type EntityResolution } from './entityResolution';
-import type { FinalRecommendationValidator } from './finalValidation';
+import {
+  captureFinalistIdentitySnapshot,
+  compareFinalistIdentity,
+  validateFinalistIdentitySnapshot,
+  type FinalRecommendationValidator,
+  type FinalValidationResult,
+} from './finalValidation';
 import {
   searchDiscoveryProviders,
   type DiscoveryProvider,
@@ -29,6 +35,7 @@ export interface MultiSourceDiscoveryPipeline {
     candidate: ActivityCandidate,
     context: DiscoveryContext,
     validator: FinalRecommendationValidator,
+    expectedFinalist?: unknown,
   ): ReturnType<FinalRecommendationValidator['validate']>;
 }
 
@@ -47,9 +54,26 @@ export const createMultiSourceDiscoveryPipeline = (
       providerHealth: discovered.health,
     };
   },
-  finalValidate(candidate, context, validator) {
+  async finalValidate(candidate, context, validator, expectedFinalist) {
     // Stage 2 is intentionally a selected-finalist hook, not a second call for every candidate.
-    return validator.validate(candidate, context);
+    // Capture happens before a validator may refresh volatile facts.
+    const expected = expectedFinalist === undefined
+      ? captureFinalistIdentitySnapshot(candidate)
+      : validateFinalistIdentitySnapshot(expectedFinalist);
+    if (!expected.valid) return expected satisfies FinalValidationResult;
+    if (expectedFinalist !== undefined) {
+      const selectedIdentity = compareFinalistIdentity(candidate, expected.snapshot);
+      if (!selectedIdentity.valid) return selectedIdentity satisfies FinalValidationResult;
+    }
+
+    const validation = await validator.validate(candidate, context);
+    if (!validation.valid) return validation;
+    const identity = compareFinalistIdentity(
+      validation.refreshedCandidate ?? candidate,
+      expected.snapshot,
+    );
+    if (!identity.valid) return identity satisfies FinalValidationResult;
+    return validation;
   },
 });
 

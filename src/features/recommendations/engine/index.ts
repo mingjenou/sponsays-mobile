@@ -42,10 +42,16 @@ export const makeRecommendation = (
   context: RecommendationContext,
   random: () => number = Math.random,
   finalValidator: RecommendationFinalValidator = validateFinalRecommendation,
+  decisionInstant: Date = new Date(),
 ): RecommendationResult | undefined => {
-  const eligible = applyHardFilters(candidates, context);
-  const finalContext = createEligibilityContextFromRecommendation(context);
-  const finalValid = eligible.filter((candidate) => finalValidator(candidate, finalContext).eligible);
+  const decisionTimestamp = decisionInstant.getTime();
+  if (!Number.isFinite(decisionTimestamp)) return undefined;
+
+  const eligible = applyHardFilters(candidates, context, new Date(decisionTimestamp));
+  const finalValid = eligible.filter((candidate) => finalValidator(
+    candidate,
+    createEligibilityContextFromRecommendation(context, new Date(decisionTimestamp)),
+  ).eligible);
   const discoveryPool = preferDiscoveryIntentMatches(finalValid, context.discoveryIntent);
   const scoredCandidates = discoveryPool.map((place) => scoreCandidate(place, context, random));
   const diversityHistory = [

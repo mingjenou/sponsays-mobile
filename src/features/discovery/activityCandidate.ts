@@ -85,6 +85,8 @@ export interface CandidateRankingSignals {
 export interface ActivityCandidate {
   readonly activityId?: string;
   readonly canonicalActivityId?: string;
+  /** Provider occurrence identity when the record represents one scheduled event. */
+  readonly eventOccurrenceId?: string;
   readonly kind: DiscoveryCandidateKind;
   readonly title: string;
   readonly description?: string;
@@ -125,6 +127,44 @@ export interface ActivityCandidate {
   readonly legalUsageStatus: LegalUsageStatus;
   /** Existing normalized record retained for today's UI and recommendation engine. */
   readonly recommendationCandidate?: DiscoveryCandidate;
+}
+
+export interface FinalistSourceIdentitySnapshot {
+  readonly sourceId: string;
+  readonly externalId?: string;
+  readonly url?: string;
+}
+
+export interface FinalistLocationSnapshot {
+  readonly latitude?: number;
+  readonly longitude?: number;
+}
+
+export interface FinalistEventTimingSnapshot {
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+  readonly timeZone?: string;
+}
+
+/**
+ * Provider-independent facts captured when a finalist is selected. Optional
+ * values stay absent when the source did not establish them.
+ */
+export interface FinalistIdentitySnapshot {
+  readonly version: 1;
+  readonly kind: DiscoveryCandidateKind;
+  readonly canonicalActivityId?: string;
+  readonly activityId?: string;
+  readonly eventOccurrenceId?: string;
+  readonly sourceRecords: readonly FinalistSourceIdentitySnapshot[];
+  readonly venueId?: string;
+  readonly venueName?: string;
+  readonly timing?: FinalistEventTimingSnapshot;
+  readonly title: string;
+  readonly category?: string;
+  readonly location?: FinalistLocationSnapshot;
+  readonly address?: string;
+  readonly tags: readonly string[];
 }
 
 export interface TrendSignal {
@@ -215,6 +255,7 @@ export const normalizeDiscoveryCandidate = (
 
   return {
     activityId: candidate.id,
+    ...(candidate.kind === 'EVENT' ? { eventOccurrenceId: candidate.id } : {}),
     kind: candidate.kind ?? 'PLACE',
     title: candidate.name,
     ...(candidate.description ? { description: candidate.description } : {}),
