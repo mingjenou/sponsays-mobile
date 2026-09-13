@@ -16,7 +16,7 @@
 Repository: `mingjenou/sponsays-mobile`
 Visibility: **PRIVATE**
 
-The governed SDK 57 candidate is `codex/sdk57-mvp-candidate`, created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Its implementation commit is `bbba45f8dbc269d4a276135cbb28791f110a94f3`; verify the current branch HEAD, upstream and remote before acting because the publication-record commit follows it. `codex/real-location-discovery` remains a historical legacy integration branch.
+The governed SDK 57 candidate is `codex/sdk57-mvp-candidate`, created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Its implementation commit is `bbba45f8dbc269d4a276135cbb28791f110a94f3`; Build Control 6 tested publication baseline `c2ca683bfe975ebf0d11faed54cad309ef82ec2a`. Verify current HEAD, upstream and remote before acting because the acceptance-evidence publication commit follows that tested SHA. `codex/real-location-discovery` remains a historical legacy integration branch.
 
 ## Product purpose
 
@@ -90,4 +90,6 @@ Extend existing contracts through explicit adapters and review gates.
 
 ## Next transition
 
-Verify the published SDK 57 candidate branch is clean and identical to its upstream, then run credential-free iPhone and physical Android acceptance against that exact branch head. Keep live provider/Supabase verification, deployment, migration, merge and release as separate gates; do not begin Build 4B.2 automatically.
+Build Control 6 automated evidence passed at exact SHA `c2ca683bfe975ebf0d11faed54cad309ef82ec2a`: clean install, typecheck, lint, 523/523 tests, Expo Doctor 21/21, credential-free public config and both credential-free exports. The dependency audit disclosed 14 moderate transitive advisories, with no fix applied. Physical iPhone and physical Android acceptance both remain **BLOCKED** because no physical device connected or was interacted with; no manual acceptance row and no overall physical pass may be inferred.
+
+Run one fresh, bounded Build Control 6 continuation with an available physical iPhone and physical Android phone against the then-current clean, remote-equal candidate SHA. Record model, OS, Expo Go version, time and every founder-journey/Around Me matrix outcome before any merge or release decision. Keep live provider/Supabase verification, deployment, migration, merge and release as separate gates; do not begin Build 4B.2 automatically.

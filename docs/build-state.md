@@ -9,7 +9,8 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Current governed candidate branch: `codex/sdk57-mvp-candidate`
 - Exact reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
 - Candidate implementation commit: `bbba45f8dbc269d4a276135cbb28791f110a94f3` (`feat: assemble SDK 57 MVP candidate`)
-- Candidate state: implementation committed and branch publication authorized; verify current HEAD, upstream and remote before relying on this snapshot
+- Candidate publication baseline: `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` (`docs: record SDK 57 candidate publication`)
+- Candidate state: automated acceptance passed at the publication baseline; physical iPhone and physical Android acceptance are blocked and remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -143,8 +144,65 @@ Exact current coordinates may support device-authoritative location/route paths.
 - Physical Android: not accepted; `adb` is unavailable, no physical device was exercised and an emulator would not satisfy this gate.
 - Live provider, Supabase account, deployment, migration, merge and release state: not exercised and not implied by this evidence.
 
+## Build Control 6 acceptance evidence — 2026-09-13 Adelaide
+
+Exact tested publication baseline: `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` on `codex/sdk57-mvp-candidate`, initially clean and equal to its upstream and fetched remote.
+
+### Automated confirmation
+
+- Toolchain: Node 22.23.2 and npm 10.9.3.
+- Clean install: passed; 831 packages installed and 832 audited.
+- TypeScript: passed with zero errors.
+- Lint: passed with zero errors.
+- Complete behavioral suite: **523/523 passed**; 0 failed, 0 cancelled, 0 skipped and 0 todo.
+- Expo Doctor: **21/21 passed**.
+- Credential-free public config: passed and reported SDK 57.0.0, with the foreground location explanation limited to use while Around Me is open.
+- Credential-free iOS production export: passed; 1,522 modules bundled. Credential-free Android production export: passed; 1,648 modules bundled.
+- The exact generated paths `.expo/mvp-smoke-ios` (62 files before cleanup) and `.expo/mvp-smoke-android` (66 files before cleanup) were confirmed and removed; no `ios/` or `android/` native directory was generated.
+- Production dependency audit disclosure: 14 moderate transitive advisories. The audit command exited non-zero because fixes require breaking Expo package changes; no audit fix was run.
+- Credential-free Expo Go development server: reached QR-ready state at `exp://192.168.0.100:8081`. No physical client connected during the bounded 14:12–14:14 ACST observation window.
+
+### Physical-device identity and verdicts
+
+| Platform | Device model | OS version | Expo Go version | Tested SHA | Acceptance time | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Physical iPhone | Not observed | Not observed | Not observed | `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` offered by QR only; not loaded | 2026-09-13 14:12–14:14 ACST | **BLOCKED — no physical iPhone interaction occurred** |
+| Physical Android phone | Not observed | Not observed | Not observed | `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` offered by QR only; not loaded | 2026-09-13 14:12–14:14 ACST | **BLOCKED — no physical Android interaction occurred; `adb` was unavailable** |
+
+### Required physical acceptance matrix
+
+Every row below is blocked on both platforms because no physical-device interaction occurred. Automated tests, exports, a QR-ready development server, simulators and historical phone records do not satisfy these checks.
+
+| Acceptance area | Physical iPhone | Physical Android |
+| --- | --- | --- |
+| Clean credential-free startup in Expo Go | **BLOCKED** | **BLOCKED** |
+| Splash and welcome/account-choice flow | **BLOCKED** | **BLOCKED** |
+| Signed-out/demo operation without Supabase | **BLOCKED** | **BLOCKED** |
+| Calm, minimal, decision-first Do screen | **BLOCKED** | **BLOCKED** |
+| Idea and low-friction filters set, changed and cleared | **BLOCKED** | **BLOCKED** |
+| Exactly one recommendation and no numeric match score | **BLOCKED** | **BLOCKED** |
+| Exact-place and negation behavior | **BLOCKED** | **BLOCKED** |
+| Eligible replacement with no rejected-place repeat | **BLOCKED** | **BLOCKED** |
+| Replacement limit and calm context-change guidance | **BLOCKED** | **BLOCKED** |
+| **I’M IN** as the primary acceptance action | **BLOCKED** | **BLOCKED** |
+| Correct action/planned experience after acceptance | **BLOCKED** | **BLOCKED** |
+| Planned persistence across navigation and app restart | **BLOCKED** | **BLOCKED** |
+| Completion and feedback flows | **BLOCKED** | **BLOCKED** |
+| Directions handoff to the intended destination | **BLOCKED** | **BLOCKED** |
+| Around Me permission request and accurate while-open explanation | **BLOCKED** | **BLOCKED** |
+| Device marker through selection, movement, refresh, provider messages and recoverable failures | **BLOCKED** | **BLOCKED** |
+| Map interaction remains subordinate to the one-recommendation model | **BLOCKED** | **BLOCKED** |
+| Loading, empty, permission-denied and recoverable-error usability | **BLOCKED** | **BLOCKED** |
+| Safe areas, keyboard, scrolling, touch targets and status bars | **BLOCKED** | **BLOCKED** |
+| Android back behavior | Not applicable to iPhone; other physical navigation checks **BLOCKED** | **BLOCKED** |
+| No crash, red screen, unusable navigation or credential request | **BLOCKED** | **BLOCKED** |
+
+Overall verdict: **PHYSICAL_ACCEPTANCE_BLOCKED**. `PHYSICAL_ACCEPTANCE_PASS` is not permitted because neither required physical platform was exercised at the exact baseline.
+
+No application code, providers, Supabase project, migration, credential, deployment, release or PR #15 state was changed. One superseded local lint/config attempt allowed Expo's default dotenv autoload and printed environment variable names only; all credited lint, Doctor, config and export evidence was rerun with dotenv disabled. No secret values were inspected, printed or changed, and no provider request was made.
+
 ## Engineering next step
 
-Verify that the published branch HEAD and upstream remain identical, then run fresh bounded credential-free iPhone and physical Android acceptance against that exact branch head before any merge or release decision. Do not begin Build 4B.2, deploy, migrate or infer live-service parity from repository tests.
+Run one fresh, bounded Build Control 6 continuation with an available physical iPhone and physical Android phone against the then-current clean, remote-equal candidate SHA, recording device metadata and every matrix result before any merge or release decision. Do not begin Build 4B.2, deploy, migrate or infer live-service parity from repository tests.
 
 Historical ChatGPT conversation rendering performance is outside the mobile repository. The repository mitigation is context reduction: compact canonical docs, `npm run context:report`, one active write task, scoped branches and fresh conversations reconstructed from current Git.

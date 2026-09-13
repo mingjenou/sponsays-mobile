@@ -8,6 +8,12 @@ Review state `branch-tested` means represented by the current branch and automat
 
 `codex/sdk57-mvp-candidate` was created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Commit `bbba45f8dbc269d4a276135cbb28791f110a94f3` consolidates Expo SDK 57, stale-request/auth cancellation, ordered non-blocking persistence, one-clock selection/final validation, retained `ActivityCandidate` finalist identity, exact-name/negation matching, Around Me retry/local-first acceptance, accessible foreground tokens and current founder-journey flows. Validation is 523/523 tests, typecheck, lint, Expo Doctor 21/21 and both credential-free platform exports. Branch publication is authorized; physical iPhone, physical Android, live service, deployment, merge and release remain independent evidence states.
 
+## Build Control 6 acceptance publication
+
+Build Control 6 tested exact publication baseline `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` on 2026-09-13 with Node 22.23.2 and npm 10.9.3. Clean install, typecheck, lint, **523/523 tests**, Expo Doctor **21/21**, credential-free public config and both credential-free platform exports passed. The exact smoke-export directories were removed. The dependency audit still reports 14 moderate transitive advisories; no fix was run.
+
+Physical iPhone and physical Android acceptance are separately **BLOCKED** because no physical device connected or was interacted with; device model, OS and Expo Go version therefore remain unobserved. Every manual founder-journey, persistence, directions, permission, Around Me, recovery and platform-UX row remains blocked, and the overall verdict is **PHYSICAL_ACCEPTANCE_BLOCKED**, not a pass. No product code, live service, Supabase state, migration, deployment, release or PR state was changed.
+
 | Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
@@ -68,6 +74,7 @@ Review state `branch-tested` means represented by the current branch and automat
 | Low-friction filters | `3b0f116` | feat: add low-friction custom filters | Feature | branch-tested | — | — | Latest reconciled product baseline |
 | Build Control 5 base | `c5e75bd` | PR #15 head: finalist identity / decision clock | Reviewed candidate base | open draft PR at preflight | — | — | Exact reviewed base of the SDK 57 candidate; not merge or release evidence |
 | Build Control 5 candidate | `bbba45f` | feat: assemble SDK 57 MVP candidate | Integrated candidate | branch-tested | — | — | 523/523 plus SDK 57 automated gates; physical and live-service acceptance remain open |
+| Build Control 6 acceptance baseline | `c2ca683` | docs: record SDK 57 candidate publication | Acceptance evidence baseline | automated-pass / physical-blocked | — | — | Exact tested SHA; neither physical platform was available |
 
 ## Ledger rules
 
