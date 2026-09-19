@@ -3,6 +3,7 @@ import type {
   DiscoverySourceClass,
   LegalUsageStatus,
   SourceAuthority,
+  WebSourceClassification,
 } from './sourceRegistry';
 
 export type CandidateVerificationStatus =
@@ -45,6 +46,7 @@ export interface ActivitySourceEvidence {
   readonly sourceType: DiscoverySourceClass;
   readonly sourceName: string;
   readonly authority: SourceAuthority;
+  readonly classification?: WebSourceClassification;
   readonly externalId?: string;
   readonly url?: string;
   readonly retrievedAt: string;
@@ -125,6 +127,8 @@ export interface ActivityCandidate {
   readonly verificationStatus: CandidateVerificationStatus;
   readonly eligibilityStatus: CandidateEligibilityStatus;
   readonly legalUsageStatus: LegalUsageStatus;
+  /** Highest permitted role of the originating web evidence, when applicable. */
+  readonly webClassification?: WebSourceClassification;
   /** Existing normalized record retained for today's UI and recommendation engine. */
   readonly recommendationCandidate?: DiscoveryCandidate;
 }
@@ -196,14 +200,14 @@ export interface MerchantSubmission {
   readonly candidateId?: string;
 }
 
-const sourceDetailsFor = (candidate: DiscoveryCandidate): Pick<ActivitySourceEvidence, 'sourceId' | 'sourceType' | 'sourceName' | 'authority'> => {
+const sourceDetailsFor = (candidate: DiscoveryCandidate): Pick<ActivitySourceEvidence, 'sourceId' | 'sourceType' | 'sourceName' | 'authority' | 'classification'> => {
   if (candidate.provider === 'google_places') {
-    return { sourceId: 'google-places', sourceType: 'PLACES', sourceName: 'Google Maps', authority: 'GOOGLE' };
+    return { sourceId: 'google-places', sourceType: 'PLACES', sourceName: 'Google Maps', authority: 'GOOGLE', classification: 'CORROBORATED' };
   }
   if (candidate.provider === 'ticketmaster') {
-    return { sourceId: 'ticketmaster', sourceType: 'EVENTS', sourceName: 'Ticketmaster', authority: 'TICKETING' };
+    return { sourceId: 'ticketmaster', sourceType: 'EVENTS', sourceName: 'Ticketmaster', authority: 'TICKETING', classification: 'AUTHORITATIVE' };
   }
-  return { sourceId: candidate.provider, sourceType: 'PLACES', sourceName: candidate.sourceName ?? 'SponSays demo', authority: 'UNKNOWN' };
+  return { sourceId: candidate.provider, sourceType: 'PLACES', sourceName: candidate.sourceName ?? 'SponSays demo', authority: 'UNKNOWN', classification: 'DISCOVERY_ONLY' };
 };
 
 const scarcityFor = (candidate: DiscoveryCandidate): OpportunityScarcity => {
@@ -287,6 +291,7 @@ export const normalizeDiscoveryCandidate = (
       ? 'NEEDS_VERIFICATION'
       : 'RECOMMENDATION_ELIGIBLE',
     legalUsageStatus: candidate.provider === 'mock' ? 'UNKNOWN' : 'APPROVED',
+    webClassification: source.classification,
     recommendationCandidate: {
       ...candidate,
       tags: [...candidate.tags],

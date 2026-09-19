@@ -122,19 +122,41 @@ test('one bounded inspection can produce a verified official event with provenan
   assert.equal(result.diagnostics.inspectedSourceCount, 1);
 });
 
-test('an unregistered market performs no web inspection and returns no candidates', async () => {
+test('an unregistered market performs one bounded discovery and keeps unknown pages discovery-only', async () => {
   let calls = 0;
   const gateway: WebEvidenceInspectionGateway = {
-    id: 'must-not-run',
+    id: 'bounded-global-discovery',
     async search() { calls += 1; throw new Error('unexpected'); },
-    async inspectStructuredEvents() { calls += 1; throw new Error('unexpected'); },
+    async inspectStructuredEvents() {
+      calls += 1;
+      return {
+        status: 'SUCCESS',
+        latencyMs: 5,
+        leads: [{
+          kind: 'DISCOVERY_LEAD',
+          title: 'A possible London activity',
+          url: 'https://unknown.example/london-activity',
+          snippet: 'Search discovery only.',
+          sourceDomain: 'unknown.example',
+          retrievedAt: context.requestedDateTime,
+        }],
+        inspections: [],
+        inspectionDiagnostics: {
+          attemptedCount: 0, successCount: 0, structuredEventCount: 0, parseFailureCount: 0, latencyMs: 0,
+        },
+      };
+    },
   };
   const result = await acquireApprovedWebEvidence({
     ...context,
     locationLabel: 'London, United Kingdom',
     coarseLocality: { localityLabel: 'London', regionLabel: 'England', countryCode: 'GB' },
   }, new Date(context.requestedDateTime), gateway);
-  assert.equal(calls, 0);
-  assert.equal(result.diagnostics.status, 'NO_APPROVED_QUERY');
+  assert.equal(calls, 1);
+  assert.equal(result.diagnostics.status, 'SUCCESS');
+  assert.equal(result.discoveredPageCandidates.length, 1);
+  assert.equal(result.discoveredPageCandidates[0]?.webClassification, 'DISCOVERY_ONLY');
+  assert.equal(result.discoveredPageCandidates[0]?.eligibilityStatus, 'DISCOVERY_ONLY');
+  assert.equal(result.diagnostics.pageClassificationCounts.DISCOVERY_ONLY, 1);
   assert.deepEqual(result.recommendationCandidates, []);
 });

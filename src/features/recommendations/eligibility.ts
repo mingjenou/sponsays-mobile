@@ -24,6 +24,8 @@ import {
   getTemporalSuitability,
   type TemporalSuitability,
 } from './temporalSuitability';
+import type { CompletedExperienceHistoryEntry } from './completedExperiencePolicy';
+import { getCompletedExperienceIdentities } from './completedExperiencePolicy';
 
 export type EligibilityReason =
   | 'CLOSED'
@@ -37,6 +39,7 @@ export type EligibilityReason =
   | 'OUTSIDE_USER_WINDOW'
   | 'TOO_FAR_FOR_AVAILABLE_TIME'
   | 'ALREADY_SHOWN'
+  | 'ALREADY_COMPLETED'
   | 'FILTER_MISMATCH'
   | 'AGE_INAPPROPRIATE'
   | 'OUTSIDE_LOCATION_CONTEXT'
@@ -72,6 +75,8 @@ export interface EligibilityContext {
   query: string;
   rejectedPlaceIds: readonly string[];
   recentRecommendations: readonly RecommendationHistoryEntry[];
+  completedExperiences?: readonly CompletedExperienceHistoryEntry[];
+  revisitCompletedProviderIdentity?: string;
   evidenceObservedAt?: string;
   now: Date;
   enforceFreshness?: boolean;
@@ -268,6 +273,12 @@ export const evaluateCandidateEligibility = (
   const alreadyShown = shownProviderIdentities(context.recentRecommendations)
     .has(getCandidateProviderIdentity(candidate));
   if (rejectedIdentity || alreadyShown) addReason(reasons, 'ALREADY_SHOWN');
+  const providerIdentity = getCandidateProviderIdentity(candidate);
+  const alreadyCompleted = getCompletedExperienceIdentities(context.completedExperiences ?? [])
+    .has(providerIdentity);
+  if (alreadyCompleted && providerIdentity !== context.revisitCompletedProviderIdentity) {
+    addReason(reasons, 'ALREADY_COMPLETED');
+  }
 
   if (context.enforceFreshness && context.evidenceObservedAt) {
     if (isEligibilityEvidenceStale(context.evidenceObservedAt, context.now)) {
@@ -300,6 +311,8 @@ export const createEligibilityContextFromDiscovery = (
     maximumPriceLevel?: number;
     rejectedPlaceIds?: readonly string[];
     recentRecommendations?: readonly RecommendationHistoryEntry[];
+    completedExperiences?: readonly CompletedExperienceHistoryEntry[];
+    revisitCompletedProviderIdentity?: string;
     evidenceObservedAt?: string;
     now?: Date;
     enforceFreshness?: boolean;
@@ -320,6 +333,8 @@ export const createEligibilityContextFromDiscovery = (
   query: discoveryContext.query,
   rejectedPlaceIds: options.rejectedPlaceIds ?? [],
   recentRecommendations: options.recentRecommendations ?? [],
+  completedExperiences: options.completedExperiences ?? [],
+  revisitCompletedProviderIdentity: options.revisitCompletedProviderIdentity,
   evidenceObservedAt: options.evidenceObservedAt,
   now: new Date((options.now ?? new Date()).getTime()),
   enforceFreshness: options.enforceFreshness,

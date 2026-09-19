@@ -4,7 +4,7 @@ import {
   type FieldConfidence,
 } from './activityCandidate';
 import type { EventCandidate } from '@/src/types/place';
-import type { SourceDefinition } from './sourceRegistry';
+import { classifyWebSource, type SourceDefinition } from './sourceRegistry';
 import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
 export interface StructuredEventParseContext {
@@ -91,6 +91,7 @@ const parseEvent = (
   const safelySourced = context.source.legalUsageStatus === 'APPROVED' && isSafeSourceUrl(context.sourceUrl);
   const essentialFieldsPresent = Boolean(startsAt && venueName && latitude !== undefined && longitude !== undefined);
   const sourceConfidence = official ? 0.95 : context.source.authority === 'TOURISM' ? 0.8 : 0.6;
+  const webClassification = classifyWebSource(context.source);
   const fieldsSupported = [
     ...(venueName ? ['venue' as const] : []),
     ...(latitude !== undefined && longitude !== undefined ? ['location' as const] : []),
@@ -103,6 +104,7 @@ const parseEvent = (
     sourceType: context.source.sourceType,
     sourceName: context.source.name,
     authority: context.source.authority,
+    classification: webClassification,
     ...(text(node['@id'], 500) ? { externalId: text(node['@id'], 500) } : {}),
     url: context.sourceUrl,
     retrievedAt: context.retrievedAt,
@@ -159,6 +161,7 @@ const parseEvent = (
     verificationStatus: cancelled ? 'REJECTED' : official && essentialFieldsPresent ? 'VERIFIED' : safelySourced ? 'PARTIALLY_VERIFIED' : 'DISCOVERY_ONLY',
     eligibilityStatus: cancelled ? 'HARD_INVALID' : official && safelySourced && essentialFieldsPresent ? 'RECOMMENDATION_ELIGIBLE' : 'NEEDS_VERIFICATION',
     legalUsageStatus: context.source.legalUsageStatus,
+    webClassification,
   };
 };
 
@@ -211,7 +214,7 @@ export const projectVerifiedStructuredEvent = (
     description: candidate.description,
     sourceUrl: source.url,
     sourceName: source.sourceName,
-    sourceType: 'official_site',
+    sourceType: candidate.webClassification === 'AUTHORITATIVE' ? 'official_site' : 'event_feed',
     address: candidate.address,
     latitude: candidate.latitude,
     longitude: candidate.longitude,

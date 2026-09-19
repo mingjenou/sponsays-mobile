@@ -8,6 +8,7 @@ import type { RecommendationHistoryEntry } from '@/src/features/recommendations/
 import type { ExperienceFamily } from '@/src/features/recommendations/experienceFamily';
 import type { DiscoveryContext } from '@/src/features/discovery/context';
 import type { CandidatePresentationContext } from '@/src/features/recommendations/candidatePresentation';
+import type { CompletedExperienceHistoryEntry } from '@/src/features/recommendations/completedExperiencePolicy';
 
 export interface RecommendationContext {
   discoveryContext?: DiscoveryContext;
@@ -29,6 +30,9 @@ export interface RecommendationContext {
   recentRecommendations?: RecommendationHistoryEntry[];
   /** Bounded, expiring same-context memory used only for soft diversity. */
   recentContextRecommendations?: RecommendationHistoryEntry[];
+  /** Authenticated long-term history: excluded except for one bounded revisit identity. */
+  completedExperiences?: readonly CompletedExperienceHistoryEntry[];
+  revisitCompletedProviderIdentity?: string;
   evidenceObservedAt?: string;
 }
 

@@ -22,6 +22,16 @@ export type SourceAuthority =
 
 export type LegalUsageStatus = 'APPROVED' | 'REVIEW_REQUIRED' | 'PROHIBITED' | 'UNKNOWN';
 
+/**
+ * Governs what a discovered web page may contribute. Classification is about
+ * evidence authority, not popularity or search rank.
+ */
+export type WebSourceClassification =
+  | 'AUTHORITATIVE'
+  | 'CORROBORATED'
+  | 'DISCOVERY_ONLY'
+  | 'SIGNAL_ONLY';
+
 export type DiscoverySourceClass =
   | 'PLACES'
   | 'EVENTS'
@@ -50,6 +60,7 @@ export interface SourceDefinition {
   readonly parser?: string;
   readonly reliability?: number;
   readonly legalUsageStatus: LegalUsageStatus;
+  readonly webClassification?: WebSourceClassification;
   /** Human-review evidence for why this source may participate in bounded discovery. */
   readonly policyUrl?: string;
   readonly policyReviewedAt?: string;
@@ -57,6 +68,18 @@ export interface SourceDefinition {
   readonly lastSuccessfulFetch?: string;
   readonly lastFailure?: string;
 }
+
+export const classifyWebSource = (
+  source: Pick<SourceDefinition, 'authority' | 'sourceType' | 'webClassification'>,
+): WebSourceClassification => {
+  if (source.webClassification) return source.webClassification;
+  if (source.sourceType === 'SOCIAL_SIGNAL' || source.authority === 'SOCIAL') return 'SIGNAL_ONLY';
+  if (['OFFICIAL_ORGANIZER', 'OFFICIAL_VENUE', 'TOURISM', 'TICKETING'].includes(source.authority)) {
+    return 'AUTHORITATIVE';
+  }
+  if (source.authority === 'TRUSTED_WEB' || source.authority === 'GOOGLE') return 'CORROBORATED';
+  return 'DISCOVERY_ONLY';
+};
 
 export interface SourceRegistry {
   readonly sources: readonly SourceDefinition[];
@@ -121,6 +144,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     enabled: true,
     priority: 100,
     legalUsageStatus: 'APPROVED',
+    webClassification: 'CORROBORATED',
   },
   {
     id: 'ticketmaster',
@@ -133,6 +157,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     enabled: true,
     priority: 100,
     legalUsageStatus: 'APPROVED',
+    webClassification: 'AUTHORITATIVE',
   },
   {
     id: 'city-of-adelaide-events',
@@ -149,6 +174,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     parser: 'schema.org/Event',
     reliability: 0.95,
     legalUsageStatus: 'APPROVED',
+    webClassification: 'AUTHORITATIVE',
     policyReviewedAt: '2026-09-20',
     allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
   },
@@ -167,6 +193,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     parser: 'schema.org/Event',
     reliability: 0.92,
     legalUsageStatus: 'APPROVED',
+    webClassification: 'AUTHORITATIVE',
     policyReviewedAt: '2026-09-20',
     allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
   },
@@ -185,6 +212,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     parser: 'schema.org/Event',
     reliability: 0.95,
     legalUsageStatus: 'APPROVED',
+    webClassification: 'AUTHORITATIVE',
     policyReviewedAt: '2026-09-20',
     allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
   },
@@ -199,6 +227,7 @@ export const MVP_SOURCE_DEFINITIONS = [
     priority: 0,
     parser: 'schema.org/Event',
     legalUsageStatus: 'REVIEW_REQUIRED',
+    webClassification: 'DISCOVERY_ONLY',
   },
 ] as const satisfies readonly SourceDefinition[];
 

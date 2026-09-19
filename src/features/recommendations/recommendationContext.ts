@@ -6,6 +6,7 @@ import {
 } from '@/src/features/discovery/whatsOnNow';
 import type { RecommendationHistoryEntry } from './recommendationHistory';
 import type { RecommendationContext } from './engine/types';
+import type { CompletedExperienceHistoryEntry } from './completedExperiencePolicy';
 
 export const createRecommendationContext = ({
   discoveryContext,
@@ -14,6 +15,8 @@ export const createRecommendationContext = ({
   recentRecommendations,
   recentContextRecommendations,
   evidenceObservedAt,
+  completedExperiences,
+  revisitCompletedProviderIdentity,
 }: {
   discoveryContext: DiscoveryContext;
   maximumDistanceKm: number;
@@ -21,6 +24,8 @@ export const createRecommendationContext = ({
   recentRecommendations: RecommendationHistoryEntry[];
   recentContextRecommendations?: RecommendationHistoryEntry[];
   evidenceObservedAt?: string;
+  completedExperiences?: readonly CompletedExperienceHistoryEntry[];
+  revisitCompletedProviderIdentity?: string;
 }): RecommendationContext | undefined => {
   const filters = discoveryContext.filters;
   if (!filters) return undefined;
@@ -47,6 +52,8 @@ export const createRecommendationContext = ({
     rejectedPlaceIds,
     recentRecommendations,
     recentContextRecommendations,
+    completedExperiences,
+    revisitCompletedProviderIdentity,
     ...(evidenceObservedAt ? { evidenceObservedAt } : {}),
   };
 };

@@ -102,8 +102,10 @@ const secondarySource: SourceDefinition = {
   id: 'secondary-events',
   name: 'Secondary Events',
   domain: 'secondary.example',
-  authority: 'BLOG',
-  legalUsageStatus: 'REVIEW_REQUIRED',
+  authority: 'TRUSTED_WEB',
+  webClassification: 'CORROBORATED',
+  legalUsageStatus: 'APPROVED',
+  allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
 };
 const sourceRegistry = createWebEvidenceSourceRegistry([officialSource, secondarySource]);
 const gatewayContext: DiscoveryContext = {
@@ -371,18 +373,22 @@ test('a registered API provider domain is not automatically approved for web-pag
 
 test('unknown web domains remain unapproved and never become recommendation eligible', async () => {
   const inspection = await inspectionFromHtml('valid-event.html', 'unknown.example');
+  const lead = braveLead(1, 'https://unknown.example/event');
   const result = verifyExtractedWebEvidence({
-    inspections: [inspection], timeWindows: [window], freshnessPolicy,
+    inspections: [inspection], leads: [lead], timeWindows: [window], freshnessPolicy,
     discoveryIntents: ['live_music'], originalQuery: 'live music tonight', now: new Date(retrievedAt),
   });
   assert.equal(sourceDefinitionForWebEvidence('unknown.example').authority, 'UNKNOWN');
-  assert.equal(result.evidence[0]?.verificationStatus, 'SOURCE_NOT_APPROVED');
-  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(result.evidence.length, 0);
+  assert.equal(result.canonicalCandidates.length, 0);
+  assert.equal(result.discoveredPageCandidates[0]?.webClassification, 'DISCOVERY_ONLY');
+  assert.equal(result.discoveredPageCandidates[0]?.eligibilityStatus, 'DISCOVERY_ONLY');
+  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'INSUFFICIENT_EVIDENCE');
   assert.equal(result.pageOutcomes[0]?.sourceAuthority, 'UNKNOWN');
+  assert.equal(result.pageOutcomes[0]?.sourceClassification, 'DISCOVERY_ONLY');
   assert.equal(result.pageOutcomes[0]?.legalUsageStatus, 'UNKNOWN');
   assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
-  assert.equal(result.canonicalCandidates[0]?.legalUsageStatus, 'UNKNOWN');
-  assert.equal(isRecommendationEligible(result.canonicalCandidates[0]!), false);
+  assert.equal(isRecommendationEligible(result.discoveredPageCandidates[0]!), false);
 });
 
 test('mixed approved and unknown pages keep source policy separate from canonical verification', async () => {
@@ -401,22 +407,152 @@ test('mixed approved and unknown pages keep source policy separate from canonica
   assert.equal(officialPage?.sourceVerificationStatus, 'VERIFIED');
   assert.equal(officialPage?.sourceAuthority, 'OFFICIAL_ORGANIZER');
   assert.equal(officialPage?.legalUsageStatus, 'APPROVED');
-  assert.equal(unknownPage?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(unknownPage?.sourceVerificationStatus, 'INSUFFICIENT_EVIDENCE');
   assert.equal(unknownPage?.sourceAuthority, 'UNKNOWN');
+  assert.equal(unknownPage?.sourceClassification, 'DISCOVERY_ONLY');
   assert.equal(unknownPage?.legalUsageStatus, 'UNKNOWN');
   assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
 });
 
-test('multiple Event nodes on one unknown page count as one unapproved source page', async () => {
+test('multiple Event nodes on one unknown page remain one discovery-only page and create no event facts', async () => {
   const result = verifyExtractedWebEvidence({
     inspections: [await inspectionFromHtml('array-events.html', 'unknown.example')],
+    leads: [braveLead(1, 'https://unknown.example/event')],
     timeWindows: [window], freshnessPolicy, discoveryIntents: ['live_music'],
     originalQuery: 'live music tonight', now: new Date(retrievedAt),
   });
-  assert.equal(result.canonicalCandidates.length, 2);
+  assert.equal(result.canonicalCandidates.length, 0);
+  assert.equal(result.discoveredPageCandidates.length, 1);
   assert.equal(result.pageOutcomes[0]?.structuredEventCount, 2);
-  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'SOURCE_NOT_APPROVED');
+  assert.equal(result.pageOutcomes[0]?.sourceVerificationStatus, 'INSUFFICIENT_EVIDENCE');
   assert.equal(result.diagnostics.sourceNotApprovedCount, 1);
+});
+
+test('every discovered page receives one of the four evidence classifications', () => {
+  const corroborated: SourceDefinition = {
+    ...officialSource,
+    id: 'trusted-calendar',
+    name: 'Trusted Calendar',
+    domain: 'calendar.example',
+    authority: 'TRUSTED_WEB',
+    webClassification: 'CORROBORATED',
+  };
+  const discoveryOnly: SourceDefinition = {
+    ...officialSource,
+    id: 'community-blog',
+    name: 'Community Blog',
+    domain: 'blog.example',
+    authority: 'BLOG',
+    webClassification: 'DISCOVERY_ONLY',
+  };
+  const signalOnly: SourceDefinition = {
+    ...officialSource,
+    id: 'social-signal',
+    name: 'Social Signal',
+    domain: 'social.example',
+    sourceType: 'SOCIAL_SIGNAL',
+    accessMethod: 'SOCIAL_SIGNAL',
+    authority: 'SOCIAL',
+    webClassification: 'SIGNAL_ONLY',
+  };
+  const registry = createWebEvidenceSourceRegistry([
+    { ...officialSource, webClassification: 'AUTHORITATIVE' },
+    corroborated,
+    discoveryOnly,
+    signalOnly,
+  ]);
+  const leads = [
+    braveLead(1, 'https://official.example/event'),
+    braveLead(2, 'https://calendar.example/event'),
+    braveLead(3, 'https://blog.example/event'),
+    braveLead(4, 'https://social.example/event'),
+  ];
+  const result = verifyExtractedWebEvidence({
+    inspections: [], leads, timeWindows: [window], freshnessPolicy,
+    discoveryIntents: ['live_music'], originalQuery: 'live music tonight',
+    sourceRegistry: registry, now: new Date(retrievedAt),
+  });
+  assert.deepEqual(result.discoveredPageCandidates.map(({ webClassification }) => webClassification), [
+    'AUTHORITATIVE', 'CORROBORATED', 'DISCOVERY_ONLY', 'SIGNAL_ONLY',
+  ]);
+  assert.deepEqual(result.diagnostics.pageClassificationCounts, {
+    AUTHORITATIVE: 1, CORROBORATED: 1, DISCOVERY_ONLY: 1, SIGNAL_ONLY: 1,
+  });
+  assert.ok(result.discoveredPageCandidates.every((candidate) => !isRecommendationEligible(candidate)));
+});
+
+test('two independent approved corroborated sources may verify one matching event', async () => {
+  const corroboratedSource = (id: string, domain: string): SourceDefinition => ({
+    ...officialSource,
+    id,
+    name: id,
+    domain,
+    authority: 'TRUSTED_WEB',
+    webClassification: 'CORROBORATED',
+    reliability: 0.85,
+    allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
+  });
+  const registry = createWebEvidenceSourceRegistry([
+    corroboratedSource('calendar-one', 'calendar-one.example'),
+    corroboratedSource('calendar-two', 'calendar-two.example'),
+  ]);
+  const result = verifyExtractedWebEvidence({
+    inspections: [
+      await inspectionFromHtml('valid-event.html', 'calendar-one.example'),
+      await inspectionFromHtml('valid-event.html', 'calendar-two.example'),
+    ],
+    timeWindows: [window], freshnessPolicy, discoveryIntents: ['live_music'],
+    originalQuery: 'live music tonight', sourceRegistry: registry, now: new Date(retrievedAt),
+  });
+  assert.equal(result.canonicalCandidates.length, 1);
+  assert.equal(result.canonicalCandidates[0]?.provenance.length, 2);
+  assert.equal(result.canonicalCandidates[0]?.webClassification, 'CORROBORATED');
+  assert.equal(result.evidence[0]?.verificationStatus, 'VERIFIED');
+  assert.equal(isRecommendationEligible({
+    ...result.canonicalCandidates[0]!,
+    recommendationCandidate: {
+      id: 'test', providerId: 'test', kind: 'EVENT', provider: 'test', source: 'test',
+      name: 'Harbour Lights', latitude: -34.92, longitude: 138.6, tags: [],
+      startsAt: result.canonicalCandidates[0]!.startsAt!, attendanceMode: 'FIXED_START',
+      opportunityScarcity: 1, verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
+    },
+  }), true);
+});
+
+test('one corroborated source and every signal-only source remain unable to create an event', async () => {
+  const single: SourceDefinition = {
+    ...officialSource,
+    id: 'single-calendar',
+    domain: 'single.example',
+    authority: 'TRUSTED_WEB',
+    webClassification: 'CORROBORATED',
+    allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS'],
+  };
+  const signal: SourceDefinition = {
+    ...officialSource,
+    id: 'social-signal',
+    domain: 'social.example',
+    sourceType: 'SOCIAL_SIGNAL',
+    accessMethod: 'SOCIAL_SIGNAL',
+    authority: 'SOCIAL',
+    webClassification: 'SIGNAL_ONLY',
+  };
+  const result = verifyExtractedWebEvidence({
+    inspections: [
+      await inspectionFromHtml('valid-event.html', 'single.example'),
+      await inspectionFromHtml('valid-event.html', 'social.example'),
+    ],
+    leads: [braveLead(1, 'https://social.example/event')],
+    timeWindows: [window], freshnessPolicy, discoveryIntents: ['live_music'],
+    originalQuery: 'live music tonight',
+    sourceRegistry: createWebEvidenceSourceRegistry([single, signal]),
+    now: new Date(retrievedAt),
+  });
+  assert.equal(result.canonicalCandidates.length, 1);
+  assert.equal(result.canonicalCandidates[0]?.eligibilityStatus, 'NEEDS_VERIFICATION');
+  assert.equal(result.discoveredPageCandidates[0]?.webClassification, 'SIGNAL_ONLY');
+  assert.equal(result.extractedCandidates.some(({ provenance }) =>
+    provenance.some(({ classification }) => classification === 'SIGNAL_ONLY')), false);
 });
 
 test('approved official structured evidence can verify through existing authorities', async () => {
@@ -499,8 +635,9 @@ test('client contract cannot choose upstream URLs and never receives raw HTML', 
     readFile(resolve('supabase/functions/discover-web/index.ts'), 'utf8'),
     readFile(resolve('src/features/discovery/searchIntelligence/supabaseWebSearchGateway.ts'), 'utf8'),
   ]);
-  assert.match(edge, /filterApprovedWebLeads\(result\.leads, approvedSources\)/);
+  assert.match(edge, /const eligibleLeads = result\.leads/);
   assert.match(edge, /inspectBraveWebLeads\(eligibleLeads\)/);
+  assert.doesNotMatch(edge, /appendApprovedSourceScope|filterApprovedWebLeads/);
   assert.match(gateway, /inspectionMode: 'STRUCTURED_EVENT_EVIDENCE'/);
   assert.doesNotMatch(gateway, /inspectionUrls|upstreamUrl|rawHtml|responseBody/);
   assert.doesNotMatch(edge, /body\.url|body\.urls|request\.headers\.get\(['"]Cookie/);

@@ -1,11 +1,7 @@
 import { entityResolution } from '../entityResolution';
 import type { ActivityCandidate } from '../activityCandidate';
 import type { DiscoveryContext } from '../context';
-import {
-  approvedStructuredWebSourcesFor,
-  createSourceRegistry,
-  mvpSourceRegistry,
-} from '../sourceRegistry';
+import { mvpSourceRegistry, type WebSourceClassification } from '../sourceRegistry';
 import { projectVerifiedStructuredEvent } from '../structuredEvent';
 import type { DiscoveryCandidate } from '@/src/types/place';
 import { createResolvedSearchRequest } from './searchOrchestrator';
@@ -14,7 +10,8 @@ import { SupabaseWebSearchGateway } from './supabaseWebSearchGateway';
 import { verifyExtractedWebEvidence } from './webEvidenceVerification';
 import type { WebEvidenceInspectionGateway } from './webSearchGateway';
 
-export interface ApprovedWebEvidenceResult {
+export interface ClassifiedWebEvidenceResult {
+  readonly discoveredPageCandidates: readonly ActivityCandidate[];
   readonly canonicalCandidates: readonly ActivityCandidate[];
   readonly recommendationCandidates: readonly DiscoveryCandidate[];
   readonly diagnostics: {
@@ -23,14 +20,19 @@ export interface ApprovedWebEvidenceResult {
     readonly inspectedSourceCount: number;
     readonly verifiedEventCount: number;
     readonly sourceNotApprovedCount: number;
-    readonly status: 'SUCCESS' | 'DISABLED' | 'FAILED' | 'NO_APPROVED_QUERY';
+    readonly pageClassificationCounts: Readonly<Record<WebSourceClassification, number>>;
+    readonly status: 'SUCCESS' | 'DISABLED' | 'FAILED' | 'NO_SEARCH_QUERY';
   };
 }
 
+/** Compatibility name retained for callers compiled against MVP-1.3.0. */
+export type ApprovedWebEvidenceResult = ClassifiedWebEvidenceResult;
+
 const emptyResult = (
-  status: ApprovedWebEvidenceResult['diagnostics']['status'],
+  status: ClassifiedWebEvidenceResult['diagnostics']['status'],
   attempted = false,
-): ApprovedWebEvidenceResult => ({
+): ClassifiedWebEvidenceResult => ({
+  discoveredPageCandidates: [],
   canonicalCandidates: [],
   recommendationCandidates: [],
   diagnostics: {
@@ -39,25 +41,22 @@ const emptyResult = (
     inspectedSourceCount: 0,
     verifiedEventCount: 0,
     sourceNotApprovedCount: 0,
+    pageClassificationCounts: { AUTHORITATIVE: 0, CORROBORATED: 0, DISCOVERY_ONLY: 0, SIGNAL_ONLY: 0 },
     status,
   },
 });
 
 /**
- * Executes exactly one bounded approved-source inspection request. Raw search
- * leads never cross this boundary into ActivityCandidate or recommendation types.
+ * Executes exactly one bounded, location-grounded web search. Every returned
+ * page becomes a classified discovery-only ActivityCandidate; only inspected
+ * facts that pass authority, corroboration, temporal and freshness policy are
+ * projected into recommendation candidates.
  */
-export const acquireApprovedWebEvidence = async (
+export const acquireClassifiedWebEvidence = async (
   context: DiscoveryContext,
   now: Date,
   gateway: WebEvidenceInspectionGateway = new SupabaseWebSearchGateway({ context }),
-): Promise<ApprovedWebEvidenceResult> => {
-  const approvedSources = approvedStructuredWebSourcesFor(mvpSourceRegistry, {
-    countryCode: context.coarseLocality?.countryCode,
-    region: context.coarseLocality?.regionLabel,
-    city: context.coarseLocality?.localityLabel,
-  });
-  if (approvedSources.length === 0) return emptyResult('NO_APPROVED_QUERY');
+): Promise<ClassifiedWebEvidenceResult> => {
   const request = createResolvedSearchRequest(
     context.query.trim() || 'official events and local experiences',
     context,
@@ -68,16 +67,17 @@ export const acquireApprovedWebEvidence = async (
   const planned = plan.plannedQueries.find(({ sourceClasses }) =>
     sourceClasses.some((sourceClass) =>
       sourceClass === 'STRUCTURED_EVENTS' || sourceClass === 'TOURISM' || sourceClass === 'WEB_DISCOVERY'));
-  if (!planned) return emptyResult('NO_APPROVED_QUERY');
+  if (!planned) return emptyResult('NO_SEARCH_QUERY');
   const gatewayResult = await gateway.inspectStructuredEvents(planned);
   if (gatewayResult.status !== 'SUCCESS') return emptyResult(gatewayResult.status, true);
   const verified = verifyExtractedWebEvidence({
     inspections: gatewayResult.inspections,
+    leads: gatewayResult.leads,
     timeWindows: request.resolvedTimeWindows,
     freshnessPolicy: request.freshnessPolicy,
     discoveryIntents: request.discoveryIntents,
     originalQuery: request.originalQuery,
-    sourceRegistry: createSourceRegistry(approvedSources),
+    sourceRegistry: mvpSourceRegistry,
     now,
   });
   const recommendationReady = verified.evidence.flatMap((evidence) => {
@@ -90,6 +90,7 @@ export const acquireApprovedWebEvidence = async (
   });
   const canonicalCandidates = entityResolution.resolve(recommendationReady);
   return {
+    discoveredPageCandidates: verified.discoveredPageCandidates,
     canonicalCandidates,
     recommendationCandidates: canonicalCandidates.flatMap((candidate) =>
       candidate.recommendationCandidate ? [candidate.recommendationCandidate] : []),
@@ -99,7 +100,10 @@ export const acquireApprovedWebEvidence = async (
       inspectedSourceCount: gatewayResult.inspections.length,
       verifiedEventCount: canonicalCandidates.length,
       sourceNotApprovedCount: verified.diagnostics.sourceNotApprovedCount,
+      pageClassificationCounts: verified.diagnostics.pageClassificationCounts,
       status: 'SUCCESS',
     },
   };
 };
+
+export const acquireApprovedWebEvidence = acquireClassifiedWebEvidence;

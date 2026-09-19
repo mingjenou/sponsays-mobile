@@ -78,7 +78,7 @@ import {
   type SurpriseDiscoveryOptions,
   type SurpriseDiscoveryResult,
 } from '@/src/features/discovery/surpriseDiscovery';
-import { acquireApprovedWebEvidence } from '@/src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
+import { acquireClassifiedWebEvidence } from '@/src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
 import { supabaseEnvironmentalContextProvider } from '@/src/features/discovery/supabaseEnvironmentalContextProvider';
 import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
@@ -120,6 +120,10 @@ import {
   type RecommendationHistoryEntry,
 } from '@/src/features/recommendations/recommendationHistory';
 import {
+  selectOccasionalRevisitIdentity,
+  type CompletedExperienceHistoryEntry,
+} from '@/src/features/recommendations/completedExperiencePolicy';
+import {
   buildRecentDiversityContextKey,
   excludeRecentSurpriseVenues,
   getRecentContextDiversityHistory,
@@ -148,6 +152,7 @@ import { cacheRecommendation } from '@/src/features/recommendations/recommendati
 import { buildPlannedExperience } from '@/src/features/planned/plannedLifecycle';
 import { cachePlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
+import { getMyCompletedExperienceHistory } from '@/src/features/memories/completedExperienceService';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
@@ -212,6 +217,11 @@ function DoContent({
   const persistenceSession = useRef<{ id: string; writable: boolean } | null>(null);
   const currentRecommendationId = useRef<string | null>(null);
   const recommendationHistory = useRef<RecommendationHistoryEntry[]>([]);
+  const completedExperienceSnapshot = useRef<{
+    userId: string;
+    entries: readonly CompletedExperienceHistoryEntry[];
+    loadedAt: number;
+  } | null>(null);
   const recentContextSnapshot = useRef<{
     key: string;
     entries: RecommendationHistoryEntry[];
@@ -237,6 +247,7 @@ function DoContent({
     persistenceSession.current = reset.persistenceSession;
     currentRecommendationId.current = reset.currentRecommendationId;
     recommendationHistory.current = [];
+    completedExperienceSnapshot.current = null;
     recentContextSnapshot.current = null;
   }, [authIdentity]);
 
@@ -295,6 +306,12 @@ function DoContent({
       !decisionLifecycle.current.isCurrent(requestId);
     const discoveryNow = new Date();
     const discoveryObservedAt = discoveryNow.toISOString();
+    const existingCompletedSnapshot = completedExperienceSnapshot.current;
+    const completedHistoryPromise = !existingCompletedSnapshot ||
+      existingCompletedSnapshot.userId !== decisionAuthIdentity ||
+      discoveryNow.getTime() - existingCompletedSnapshot.loadedAt >= 60_000
+      ? getMyCompletedExperienceHistory()
+      : Promise.resolve(undefined);
     const retainCanonicalPool = (
       nextCandidates: readonly DiscoveryCandidate[],
       supplied: readonly ActivityCandidate[] = [],
@@ -512,7 +529,7 @@ function DoContent({
               maps: googleMapsIntelligenceProvider,
               events: ticketmasterEventIntelligenceProvider,
             }),
-            acquireApprovedWebEvidence(activeDiscoveryContext, discoveryNow),
+            acquireClassifiedWebEvidence(activeDiscoveryContext, discoveryNow),
             supabaseEnvironmentalContextProvider.getContext(
               activeDiscoveryContext.searchCenter,
               activeDiscoveryContext.requestedDateTime,
@@ -552,7 +569,7 @@ function DoContent({
           const [places, events, webEvidence, environment] = await Promise.all([
             placePromise,
             eventPromise,
-            acquireApprovedWebEvidence(activeDiscoveryContext, discoveryNow),
+            acquireClassifiedWebEvidence(activeDiscoveryContext, discoveryNow),
             supabaseEnvironmentalContextProvider.getContext(
               activeDiscoveryContext.searchCenter,
               activeDiscoveryContext.requestedDateTime,
@@ -645,6 +662,26 @@ function DoContent({
       setStatus('provider-error');
       return;
     }
+    const completedHistoryResult = await completedHistoryPromise;
+    if (authChanged()) return;
+    if (completedHistoryResult?.data) {
+      completedExperienceSnapshot.current = {
+        userId: decisionAuthIdentity,
+        entries: completedHistoryResult.data,
+        loadedAt: discoveryNow.getTime(),
+      };
+    }
+    const completedExperiences = completedExperienceSnapshot.current?.userId === decisionAuthIdentity
+      ? completedExperienceSnapshot.current.entries
+      : [];
+    const revisitCompletedProviderIdentity = selectOccasionalRevisitIdentity(
+      completedExperiences,
+      [
+        decisionAuthIdentity,
+        activeDiscoveryContext.locationLabel.toLocaleLowerCase(),
+        activeDiscoveryContext.requestedDateTime.slice(0, 10),
+      ].join('\u0000'),
+    );
     const recentContextKey = buildRecentDiversityContextKey(decisionAuthIdentity, activeDiscoveryContext);
     if (recentContextSnapshot.current?.key !== recentContextKey) {
       recentContextSnapshot.current = {
@@ -659,6 +696,8 @@ function DoContent({
       rejectedPlaceIds: effectiveRejections,
       recentRecommendations: [...recommendationHistory.current],
       recentContextRecommendations: [...recentContextSnapshot.current.entries],
+      completedExperiences,
+      revisitCompletedProviderIdentity,
       evidenceObservedAt: candidatePoolObservedAt.current ?? undefined,
     });
     const sessionFields = mapDiscoveryContextToSessionFields(activeDiscoveryContext, searchRadiusKm);

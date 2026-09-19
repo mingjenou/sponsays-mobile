@@ -23,6 +23,8 @@ export const createEligibilityContextFromRecommendation = (
         maximumPriceLevel: context.maximumPriceLevel,
         rejectedPlaceIds: context.rejectedPlaceIds,
         recentRecommendations: context.recentRecommendations,
+        completedExperiences: context.completedExperiences,
+        revisitCompletedProviderIdentity: context.revisitCompletedProviderIdentity,
         evidenceObservedAt: context.evidenceObservedAt,
         now: isolatedNow,
       })
@@ -41,6 +43,8 @@ export const createEligibilityContextFromRecommendation = (
       query: context.discoveryIntent.normalizedQuery,
       rejectedPlaceIds: context.rejectedPlaceIds,
       recentRecommendations: context.recentRecommendations ?? [],
+      completedExperiences: context.completedExperiences ?? [],
+      revisitCompletedProviderIdentity: context.revisitCompletedProviderIdentity,
       evidenceObservedAt: context.evidenceObservedAt,
       now: isolatedNow,
     };

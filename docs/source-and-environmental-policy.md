@@ -4,9 +4,18 @@ Status: implemented candidate policy; not deployment, legal advice or release ap
 
 ## Source participation boundary
 
-SponSays does not crawl the open web. The authenticated `discover-web` function may issue one bounded search request for a recommendation acquisition, retain at most eight safe leads, inspect at most three public HTTPS pages concurrently and read at most 512 KiB of HTML per page. It follows at most three redirects, executes no page JavaScript, extracts at most twelve schema.org Event records per source and never accepts caller-selected URLs.
+SponSays does not crawl the open web. The authenticated `discover-web` function may issue one location-grounded, bounded search request for a recommendation acquisition, retain at most eight safe leads, inspect at most three public HTTPS pages concurrently and read at most 512 KiB of HTML per page. It follows at most three redirects, executes no page JavaScript, extracts at most twelve schema.org Event records per source and never accepts caller-selected URLs, pagination, headers or crawl depth.
 
-Only a domain that is both enabled and `APPROVED` in the repository source registry may be inspected for recommendation evidence. The server owns an equivalent allowlist and filters both the search query and returned leads. A missing locality, missing country, unknown domain, mismatched region, disabled source, prohibited source or review-required source produces no recommendation candidate.
+Search breadth is global wherever a verified coarse locality can be resolved. Search rank grants no authority. Every returned page is represented by one non-recommendable `ActivityCandidate` and receives exactly one source classification:
+
+| Classification | Sources | Permitted role |
+| --- | --- | --- |
+| `AUTHORITATIVE` | official organizer, official venue, council/government, tourism authority or licensed provider | May verify only the facts it owns when legal use is approved and required structured facts are present. |
+| `CORROBORATED` | reviewed reputable event calendars, local media and aggregators | One source remains unverified. Two independent approved matching sources may verify the same resolved entity; an authoritative match also remains sufficient on its own. |
+| `DISCOVERY_ONLY` | blogs, search snippets, community listings and unknown domains | May identify a possible activity page. It cannot establish event time, availability, location, opening status or safety. |
+| `SIGNAL_ONLY` | social and trend sources | May supply a later popularity/urgency signal. It never creates an event or factual candidate. |
+
+Unknown domains remain `UNKNOWN` for legal usage and `DISCOVERY_ONLY` for authority. Their snippets are not copied into factual descriptions. Only registered sources with explicit `APPROVED` legal status and `STRUCTURED_EVENT_FACTS` permission may contribute structured facts. Two corroborated sources must independently match through entity resolution; duplicated pages or repeated records from one source do not satisfy corroboration.
 
 The initial reviewed Adelaide scope is deliberately small:
 
@@ -20,11 +29,11 @@ The initial reviewed Adelaide scope is deliberately small:
 
 ## Evidence-to-recommendation boundary
 
-Raw web leads are discovery evidence only. They cannot enter `ActivityCandidate`, Result Controls, Decision Policy, persistence or UI. A structured event can participate only after all of these gates pass:
+Every raw web lead becomes a classified discovery-only `ActivityCandidate`, but it cannot enter Result Controls, Decision Policy, persistence or UI as a recommendation. A structured event can participate only after all of these gates pass:
 
-1. server-owned domain and locality allowlist;
+1. authenticated, coarse-locality-grounded bounded search with server-selected URLs;
 2. safe bounded page inspection and schema.org Event extraction;
-3. source authority and legal-use approval;
+3. authoritative source approval or two-source corroboration plus legal-use approval;
 4. required event identity, venue, coordinates and occurrence time;
 5. entity resolution and field-authority reconciliation;
 6. temporal consistency with the resolved user window;
@@ -35,6 +44,12 @@ Raw web leads are discovery evidence only. They cannot enter `ActivityCandidate`
 11. selected-finalist identity and status validation with no substitution.
 
 Unknown or conflicting facts fail closed. Web response bodies and raw payloads are transient and are not persisted.
+
+## Completed-experience novelty policy
+
+Authenticated `planned_experiences` rows already marked `completed` are read through the existing user-scoped RLS policy. An exact `provider:external_place_id` match is a central hard exclusion, so normal recommendations prefer activities the user has not recorded as completed. No new table or migration is required.
+
+Revisits are deliberately rare and bounded. A deterministic user/locality/date policy opens at most one exact completed identity on approximately one in ten context-days. That exception removes only the completed-history exclusion: current opening/event status, distance, filters, weather, daylight, Result Controls, Decision Policy and selected-finalist validation still apply. A failed history read disables this personalization and never blocks live discovery.
 
 ## Weather and daylight policy
 
@@ -57,5 +72,5 @@ Lighting or shelter exceptions must be structured `ActivityCandidate.attributes.
 - no social scraping, booking integration or user-generated factual promotion;
 - no client-side provider credentials;
 - no migration or Edge Function deployment in this milestone;
-- no claim of global source coverage from the initial Adelaide registry;
+- no claim that broad global discovery equals globally approved factual coverage;
 - no production-readiness claim from automated tests.

@@ -4,12 +4,14 @@ import {
   type EntityResolution,
 } from '../entityResolution';
 import {
+  classifyWebSource,
   createSourceRegistry,
   mvpSourceRegistry,
   type LegalUsageStatus,
   type SourceAuthority,
   type SourceDefinition,
   type SourceRegistry,
+  type WebSourceClassification,
 } from '../sourceRegistry';
 import { schemaOrgEventParser } from '../structuredEvent';
 import { fieldAuthorityVerificationEngine } from '../verification';
@@ -26,7 +28,7 @@ import type {
   ResolvedTimeWindow,
   SearchFreshnessPolicy,
 } from './types';
-import type { WebStructuredSourceInspection } from './webSearchGateway';
+import type { WebSearchLead, WebStructuredSourceInspection } from './webSearchGateway';
 
 export type WebEvidenceVerificationStatus =
   | 'VERIFIED'
@@ -46,6 +48,8 @@ export interface VerifiedWebEvidence {
 }
 
 export interface WebEvidenceVerificationResult {
+  /** One non-recommendable ActivityCandidate for every returned search page. */
+  readonly discoveredPageCandidates: readonly ActivityCandidate[];
   readonly extractedCandidates: readonly ActivityCandidate[];
   readonly canonicalCandidates: readonly ActivityCandidate[];
   readonly evidence: readonly VerifiedWebEvidence[];
@@ -53,6 +57,7 @@ export interface WebEvidenceVerificationResult {
     readonly sourceDomain: string;
     readonly sourceUrl: string;
     readonly sourceAuthority: SourceAuthority;
+    readonly sourceClassification: WebSourceClassification;
     readonly legalUsageStatus: LegalUsageStatus;
     readonly inspectionStatus: WebStructuredSourceInspection['status'];
     readonly structuredEventCount: number;
@@ -69,11 +74,13 @@ export interface WebEvidenceVerificationResult {
     readonly cancelledCount: number;
     readonly verifiedCount: number;
     readonly partiallyVerifiedCount: number;
+    readonly pageClassificationCounts: Readonly<Record<WebSourceClassification, number>>;
   };
 }
 
 export interface VerifyWebEvidenceInput {
   readonly inspections: readonly WebStructuredSourceInspection[];
+  readonly leads?: readonly WebSearchLead[];
   readonly timeWindows: readonly ResolvedTimeWindow[];
   readonly freshnessPolicy: SearchFreshnessPolicy;
   readonly discoveryIntents: readonly DiscoverySearchIntent[];
@@ -99,7 +106,8 @@ export const sourceDefinitionForWebEvidence = (
 ): SourceDefinition => {
   const registered = registry.sources.find((source) =>
     source.enabled &&
-    (source.accessMethod === 'STRUCTURED_WEB' || source.accessMethod === 'OFFICIAL_WEBSITE') &&
+    (source.accessMethod === 'STRUCTURED_WEB' || source.accessMethod === 'OFFICIAL_WEBSITE' ||
+      source.accessMethod === 'SOCIAL_SIGNAL') &&
     domainMatches(source.domain, sourceDomain));
   if (registered) return registered;
   const domain = normalizedDomain(sourceDomain).slice(0, 253);
@@ -116,6 +124,90 @@ export const sourceDefinitionForWebEvidence = (
     parser: 'schema.org/Event',
     reliability: 0.4,
     legalUsageStatus: 'UNKNOWN',
+    webClassification: 'DISCOVERY_ONLY',
+  };
+};
+
+const stablePageIdentity = (value: string): string => {
+  let hash = 2_166_136_261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16_777_619);
+  }
+  return `web-page:${(hash >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+/**
+ * Search results are useful leads, but search snippets do not establish event
+ * facts. Each page becomes a canonical-domain ActivityCandidate that remains
+ * discovery-only until inspected evidence passes the stronger policy below.
+ */
+export const createDiscoveredPageCandidate = (
+  lead: WebSearchLead,
+  registry: SourceRegistry = mvpSourceRegistry,
+): ActivityCandidate => {
+  const source = sourceDefinitionForWebEvidence(lead.sourceDomain, registry);
+  const classification = classifyWebSource(source);
+  const evidence = {
+    sourceId: source.id,
+    sourceType: source.sourceType,
+    sourceName: source.name,
+    authority: source.authority,
+    classification,
+    url: lead.url,
+    retrievedAt: lead.retrievedAt,
+    ...(lead.publishedAt ? { publishedAt: lead.publishedAt } : {}),
+    confidence: classification === 'SIGNAL_ONLY' ? 0.2 : classification === 'DISCOVERY_ONLY' ? 0.35 : 0.55,
+    fieldsSupported: [],
+  } as const;
+  return {
+    activityId: stablePageIdentity(lead.url),
+    kind: 'ACTIVITY',
+    title: lead.title,
+    category: 'Web discovery lead',
+    subcategories: [],
+    tags: classification === 'SIGNAL_ONLY' ? ['signal-only'] : ['web-discovery-lead'],
+    provenance: [evidence],
+    fieldConfidence: {},
+    sourceConfidence: evidence.confidence,
+    freshness: { retrievedAt: lead.retrievedAt },
+    scarcity: 'UNKNOWN',
+    verificationStatus: 'DISCOVERY_ONLY',
+    eligibilityStatus: 'DISCOVERY_ONLY',
+    legalUsageStatus: source.legalUsageStatus,
+    webClassification: classification,
+  };
+};
+
+const hasEssentialEventFacts = (candidate: ActivityCandidate): boolean =>
+  candidate.kind === 'EVENT' && Boolean(candidate.startsAt && candidate.venueName) &&
+  candidate.latitude !== undefined && candidate.longitude !== undefined;
+
+const promoteCorroboratedCandidate = (
+  candidate: ActivityCandidate,
+  registry: SourceRegistry,
+): ActivityCandidate => {
+  if (candidate.verificationStatus === 'REJECTED' || candidate.eligibilityStatus === 'HARD_INVALID' ||
+    candidate.verificationStatus === 'VERIFIED' || !hasEssentialEventFacts(candidate)) return candidate;
+  const independentSources = new Set(candidate.provenance.flatMap((evidence) => {
+    const source = registry.get(evidence.sourceId);
+    const classification = evidence.classification ?? (source ? classifyWebSource(source) : 'DISCOVERY_ONLY');
+    const supportsEssentialFacts = ['venue', 'location', 'startTime'].every((field) =>
+      evidence.fieldsSupported.includes(field as 'venue' | 'location' | 'startTime'));
+    return source?.enabled && source.legalUsageStatus === 'APPROVED' &&
+      source.allowedUses?.includes('STRUCTURED_EVENT_FACTS') &&
+      classification === 'CORROBORATED' && supportsEssentialFacts
+      ? [source.id]
+      : [];
+  }));
+  if (independentSources.size < 2) return candidate;
+  return {
+    ...candidate,
+    verificationStatus: 'VERIFIED',
+    eligibilityStatus: 'RECOMMENDATION_ELIGIBLE',
+    legalUsageStatus: 'APPROVED',
+    webClassification: 'CORROBORATED',
+    sourceConfidence: Math.max(candidate.sourceConfidence ?? 0, 0.85),
   };
 };
 
@@ -142,6 +234,7 @@ const verificationOutcome = (
 
 export const verifyExtractedWebEvidence = ({
   inspections,
+  leads = [],
   timeWindows,
   freshnessPolicy,
   discoveryIntents,
@@ -150,16 +243,20 @@ export const verifyExtractedWebEvidence = ({
   entityResolver = entityResolution,
   now = new Date(),
 }: VerifyWebEvidenceInput): WebEvidenceVerificationResult => {
+  const discoveredPageCandidates = leads.map((lead) => createDiscoveredPageCandidate(lead, sourceRegistry));
   const extractedCandidates = inspections.flatMap((inspection) => {
     if (inspection.status !== 'INSPECTED') return [];
     const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry);
+    const classification = classifyWebSource(source);
+    if (classification === 'DISCOVERY_ONLY' || classification === 'SIGNAL_ONLY') return [];
     return inspection.structuredEvents.flatMap((payload) => schemaOrgEventParser.parse(payload, {
       source,
       sourceUrl: inspection.sourceUrl,
       retrievedAt: inspection.retrievedAt,
     }));
   });
-  const canonicalCandidates = entityResolver.resolve(extractedCandidates);
+  const canonicalCandidates = entityResolver.resolve(extractedCandidates)
+    .map((candidate) => promoteCorroboratedCandidate(candidate, sourceRegistry));
   const liveVerificationRequired = requiresLiveVerification(
     discoveryIntents,
     freshnessPolicy,
@@ -194,6 +291,8 @@ export const verifyExtractedWebEvidence = ({
       ? 'INSUFFICIENT_EVIDENCE'
       : inspection.status !== 'INSPECTED'
         ? 'INSPECTION_FAILED'
+        : classifyWebSource(source) === 'DISCOVERY_ONLY' || classifyWebSource(source) === 'SIGNAL_ONLY'
+          ? 'INSUFFICIENT_EVIDENCE'
         : source.legalUsageStatus !== 'APPROVED'
           ? 'SOURCE_NOT_APPROVED'
           : matching[0]?.verificationStatus ?? 'INSUFFICIENT_EVIDENCE';
@@ -201,6 +300,7 @@ export const verifyExtractedWebEvidence = ({
       sourceDomain: inspection.sourceDomain,
       sourceUrl: inspection.sourceUrl,
       sourceAuthority: source.authority,
+      sourceClassification: classifyWebSource(source),
       legalUsageStatus: source.legalUsageStatus,
       inspectionStatus: inspection.status,
       structuredEventCount: inspection.structuredEvents.length,
@@ -212,6 +312,7 @@ export const verifyExtractedWebEvidence = ({
       inspectionStatus === 'INSPECTED' && structuredEventCount > 0 && legalUsageStatus !== 'APPROVED')
     .map(({ sourceUrl }) => sourceUrl));
   return {
+    discoveredPageCandidates,
     extractedCandidates,
     canonicalCandidates,
     evidence,
@@ -234,6 +335,14 @@ export const verifyExtractedWebEvidence = ({
         verificationStatus === 'VERIFIED').length,
       partiallyVerifiedCount: evidence.filter(({ verificationStatus }) =>
         verificationStatus === 'PARTIALLY_VERIFIED').length,
+      pageClassificationCounts: discoveredPageCandidates.reduce<Record<WebSourceClassification, number>>(
+        (counts, candidate) => {
+          const classification = candidate.webClassification ?? 'DISCOVERY_ONLY';
+          counts[classification] += 1;
+          return counts;
+        },
+        { AUTHORITATIVE: 0, CORROBORATED: 0, DISCOVERY_ONLY: 0, SIGNAL_ONLY: 0 },
+      ),
     },
   };
 };
