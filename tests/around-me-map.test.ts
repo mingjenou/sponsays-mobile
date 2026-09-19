@@ -183,6 +183,8 @@ test('Around Me loads once automatically, then exposes explicit refresh for mate
   assert.match(screen, /onPress=\{refreshCurrentViewport\}/);
   assert.match(screen, /loadViewport\(mapState\.viewport, mapState\.location, 'refresh', token\)/);
   assert.match(screen, /type: 'load-failed'/);
+  assert.match(screen, /No open places or current events were found in this map area/);
+  assert.match(screen, /acquisition\.providerMessages\[0\]/);
   assert.doesNotMatch(screen, /Some nearby discoveries could not be refreshed/);
 });
 

@@ -11,6 +11,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Candidate implementation commit: `bbba45f8dbc269d4a276135cbb28791f110a94f3` (`feat: assemble SDK 57 MVP candidate`)
 - Candidate publication baseline: `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` (`docs: record SDK 57 candidate publication`)
 - Candidate state: automated acceptance passed at the publication baseline; physical iPhone and physical Android acceptance are blocked and remain open
+- Active successor work: `codex/live-build-soft-coral` at implementation commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70`, based exactly on candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -39,7 +40,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 ## Implemented systems
 
-- Expo SDK 57, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared Option 1 visual system; dependency and lockfile generation use npm 10.9.3.
+- Expo SDK 57.0.24, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared decision-first soft-coral visual system; dependency and lockfile generation use npm 10.9.3.
 - Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data; demo activity remains local.
 - Google Places Text and Nearby discovery through authenticated server boundaries; credentials never enter the mobile client.
 - Ticketmaster scheduled-event discovery normalized into the shared candidate pipeline.
@@ -59,6 +60,20 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
+- A configured build now leads with authenticated live discovery from Welcome, retains an explicit Adelaide demo path, and exposes the same live sign-in path from Me. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## Live build and soft-coral iteration — 2026-09-19 Adelaide
+
+- Branch: `codex/live-build-soft-coral`; implementation commit: `57f8069f5d517aaabca04b6b82b3bd5db6c94b70`; base: clean, remote-equal `47f83afa013c2b74375dbcb350e76f01283d3ba1` on `codex/sdk57-mvp-candidate`.
+- Product direction: configured development builds lead to sign-in for live places/events; signed-out Adelaide demo remains explicit and local. Me provides a return path from demo into live sign-in.
+- Around Me: healthy zero-result discovery explains that no open places/current events were found; provider failure displays the safe provider message and keeps retry behavior.
+- Visual direction: restored the archived founder Option 1B soft palette through shared tokens without restoring its map-first screen model.
+- Current SDK 57 patches: Expo 57.0.24, Asset 57.0.18, Calendar 57.0.4, Constants 57.0.19, Location 57.0.19, Notifications 57.0.20 and Router 57.0.22.
+- Validation toolchain: Node 22.23.2 and npm 10.9.3. Clean install passed; typecheck passed; lint passed; **525/525 tests passed**; Expo Doctor **21/21 passed**.
+- Configured-client iOS export passed at 1,522 modules and Android export passed at 1,648 modules. The exact temporary directories contained 62 and 66 files and were removed; no `ios/` or `android/` directory was generated.
+- Public configuration reachability was read-only: Auth health returned HTTP 200; unauthenticated `discover-nearby` and `discover-places` returned HTTP 401 as required by their authenticated boundary. No authenticated provider result was exercised.
+- Physical live-provider acceptance, live deployment/source parity, database migration parity and release remain **NOT TESTED**. No Supabase data, secrets, functions, migrations or deployments were changed.
+- Production dependency audit remains 14 moderate transitive advisories; no audit fix was run.
 
 ## Edge Function inventory
 

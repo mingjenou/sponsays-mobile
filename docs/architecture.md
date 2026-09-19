@@ -75,7 +75,7 @@ Introduce the smallest suitable store only when a concrete cross-screen persiste
 ## ADR-005 — Reference-led visual refresh without changing the decision engine
 
 **Decision**  
-Adopt the founder-supplied blue/cream/coral map, reveal and experience-detail visual direction while preserving one-result recommendation behaviour.
+Adopt the founder-supplied visual reference while preserving one-result recommendation behaviour. The current palette authority is the soft-coral Option 1B reference: teal, sage, peach, warm cream and slate.
 
 **Reason**  
 The new reference is a clear visual approval. Its location context, rounded surfaces and concise detail hierarchy make the prototype feel more tangible and production-minded.
@@ -198,7 +198,7 @@ Google venue metadata confirms a place exists but does not prove an event is sch
 
 `EventSourceAdapter` is the seam for official APIs, partner feeds, public RSS/Atom or ICS, and approved structured feeds. It is not a generic scraper. Eventbrite, Meta and other social sources require official authorization and are not implemented.
 
-## ADR-013 — Shared Option 1 visual system
+## ADR-013 — Shared decision-first visual system
 
 **Decision**
 
@@ -206,7 +206,7 @@ Use Expo-bundled Inter weights and central typography, control-height, radius, s
 
 **Reason**
 
-The founder-approved Option 1 direction depends on consistent proportions more than decorative screen-specific styling. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded Option 1 functionality.
+The founder-approved direction combines the existing decision-first proportions with the earlier soft-coral Option 1B palette. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded map-first functionality. Central semantic tokens map the current teal `#2BA79B`, sage `#A9C7B0`, soft coral `#FFB38A`, warm cream `#FFF4E9` and slate `#1F2937` across the application.
 
 **Future implication**
 

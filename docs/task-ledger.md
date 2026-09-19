@@ -14,6 +14,10 @@ Build Control 6 tested exact publication baseline `c2ca683bfe975ebf0d11faed54cad
 
 Physical iPhone and physical Android acceptance are separately **BLOCKED** because no physical device connected or was interacted with; device model, OS and Expo Go version therefore remain unobserved. Every manual founder-journey, persistence, directions, permission, Around Me, recovery and platform-UX row remains blocked, and the overall verdict is **PHYSICAL_ACCEPTANCE_BLOCKED**, not a pass. No product code, live service, Supabase state, migration, deployment, release or PR state was changed.
 
+## Live build and soft-coral successor
+
+`codex/live-build-soft-coral` starts from clean, remote-equal candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`. Commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70` makes configured live sign-in the primary entry, restores a live sign-in path from Me, gives Around Me honest healthy-empty/provider-failure copy, restores the archived Option 1B soft-coral palette through shared tokens and advances compatible SDK 57 patches. Node 22.23.2/npm 10.9.3 validation passed 525/525 tests, typecheck, lint, Expo Doctor 21/21 and configured iOS/Android exports. This is repository/build evidence only; authenticated physical provider behavior, deployment parity, migrations, merge and release remain open.
+
 | Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
@@ -75,6 +79,7 @@ Physical iPhone and physical Android acceptance are separately **BLOCKED** becau
 | Build Control 5 base | `c5e75bd` | PR #15 head: finalist identity / decision clock | Reviewed candidate base | open draft PR at preflight | — | — | Exact reviewed base of the SDK 57 candidate; not merge or release evidence |
 | Build Control 5 candidate | `bbba45f` | feat: assemble SDK 57 MVP candidate | Integrated candidate | branch-tested | — | — | 523/523 plus SDK 57 automated gates; physical and live-service acceptance remain open |
 | Build Control 6 acceptance baseline | `c2ca683` | docs: record SDK 57 candidate publication | Acceptance evidence baseline | automated-pass / physical-blocked | — | — | Exact tested SHA; neither physical platform was available |
+| Live build + soft coral | `57f8069` | feat: prioritize live build and restore soft coral palette | Successor implementation | local-validated / physical-live-not-tested | — | — | 525/525; configured live entry, honest Around Me states, current SDK 57 patches and founder Option 1B palette |
 
 ## Ledger rules
 

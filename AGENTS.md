@@ -71,14 +71,14 @@ splash → welcome/account choice → Do → idea/filters → SponSays
 
 ## Design rules
 
-- **Option 1A is the selected interface direction.** Keep the Do screen minimal, calm and decision-first.
+- The current interface keeps the minimal, calm, decision-first screen structure and uses the founder-selected soft-coral Option 1B palette. Do not restore the superseded map-first product model.
 - Use the shared typography and control-size tokens in `src/theme/`; preserve the compact 30/27/20 px heading hierarchy and 54 px primary controls unless a documented accessibility need requires more.
-- Location Blue `#5BA7FF` is the primary brand and navigation colour.
-- Warm Cream `#FFF6E6` is the soft supporting surface.
-- Ink `#1F1F23` is primary text.
-- Action Coral `#FF6B57` is reserved for primary action moments such as **SponSays** and **I’M IN**.
-- Mist `#E6E9EE` is the neutral border and control colour.
-- Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
+- Calm Teal `#2BA79B` is the primary brand and navigation colour.
+- Sage `#A9C7B0` is the quiet supporting accent.
+- Warm Cream `#FFF4E9` is the soft supporting surface.
+- Slate `#1F2937` is primary text.
+- Soft Coral `#FFB38A` is reserved for primary action moments such as **SponSays** and **I’M IN**.
+- Use the teal location-star plus soft-coral accent treatment in `BrandMark` until an approved production vector is supplied.
 - The Do screen must not become map-first. Maps belong primarily in Around Me and should support decisions rather than replace them.
 - Show one recommendation at a time. Never expose a numeric match score.
 - **I’M IN** is the primary acceptance action; **Not this one** is secondary.

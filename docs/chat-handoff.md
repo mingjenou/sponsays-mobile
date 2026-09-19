@@ -18,6 +18,8 @@ Visibility: **PRIVATE**
 
 The governed SDK 57 candidate is `codex/sdk57-mvp-candidate`, created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Its implementation commit is `bbba45f8dbc269d4a276135cbb28791f110a94f3`; Build Control 6 tested publication baseline `c2ca683bfe975ebf0d11faed54cad309ef82ec2a`. Verify current HEAD, upstream and remote before acting because the acceptance-evidence publication commit follows that tested SHA. `codex/real-location-discovery` remains a historical legacy integration branch.
 
+The active successor is `codex/live-build-soft-coral`, based on clean candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`. Implementation commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70` makes configured live sign-in primary, adds a demo-to-live sign-in path, gives Around Me explicit empty/provider-failure states, restores the founder Option 1B soft-coral palette and updates compatible SDK 57 patches. It does not prove authenticated live-provider behavior or deployment parity.
+
 ## Product purpose
 
 SponSays reduces decision fatigue. A user gives a little context and receives one realistic real-world recommendation. It is not a directory, marketplace, social feed, map clone or infinite swipe product.
@@ -92,4 +94,4 @@ Extend existing contracts through explicit adapters and review gates.
 
 Build Control 6 automated evidence passed at exact SHA `c2ca683bfe975ebf0d11faed54cad309ef82ec2a`: clean install, typecheck, lint, 523/523 tests, Expo Doctor 21/21, credential-free public config and both credential-free exports. The dependency audit disclosed 14 moderate transitive advisories, with no fix applied. Physical iPhone and physical Android acceptance both remain **BLOCKED** because no physical device connected or was interacted with; no manual acceptance row and no overall physical pass may be inferred.
 
-Run one fresh, bounded Build Control 6 continuation with an available physical iPhone and physical Android phone against the then-current clean, remote-equal candidate SHA. Record model, OS, Expo Go version, time and every founder-journey/Around Me matrix outcome before any merge or release decision. Keep live provider/Supabase verification, deployment, migration, merge and release as separate gates; do not begin Build 4B.2 automatically.
+Run one fresh, bounded authenticated live-build acceptance on a physical iPhone first, then a physical Android phone, against the then-current clean, remote-equal `codex/live-build-soft-coral` SHA. Create or use a founder-controlled test account, verify real Do and Around Me results, capture safe provider diagnostics for any empty state, and record the complete founder journey plus the restored palette. Keep deployment/source parity, migrations, merge and release as separate gates; do not deploy or change secrets during device diagnosis.
