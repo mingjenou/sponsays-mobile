@@ -53,11 +53,17 @@ test('map decision handoff clones filters and remains idempotent during developm
   assert.deepEqual(readMapHomeDecision(id), consumed);
 });
 
-test('the hidden decision route consumes a staged map decision and starts the existing one-result engine', async () => {
+test('the Explore SponSays action enters deciding immediately and starts the existing one-result engine', async () => {
+  const mapHome = await source('app/(tabs)/around-me.tsx');
   const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(mapHome, /label="SponSays"[\s\S]*onPress=\{\(\) => launchDecision\(\)\}/);
   assert.match(doScreen, /readMapHomeDecision\(mapDecisionId\)/);
-  assert.match(doScreen, /if \(!initialDecision \|\| initialDecisionStarted\.current\) return;/);
-  assert.match(doScreen, /void decide\(\)/);
+  assert.match(doScreen, /useState<DecisionStatus>\(\(\) => initialDecision \? 'deciding' : 'idle'\)/);
+  assert.match(doScreen, /const initialDecisionTimer = setTimeout\(\(\) => void decide\(\), 0\)/);
+  assert.match(doScreen, /return \(\) => clearTimeout\(initialDecisionTimer\)/);
+  assert.doesNotMatch(doScreen, /initialDecisionStarted/);
   assert.match(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
+  assert.match(doScreen, /label="I’M IN"/);
+  assert.match(doScreen, /accessibilityLabel="Not this one"/);
 });

@@ -183,7 +183,7 @@ function DoContent({
   const [query, setQuery] = useState(() => initialDecision?.query ?? '');
   const [filters, setFilters] = useState<DiscoveryFilters>(() => initialDecision?.filters ?? createDefaultDiscoveryFilters());
   const [filtersVisible, setFiltersVisible] = useState(false);
-  const [status, setStatus] = useState<DecisionStatus>('idle');
+  const [status, setStatus] = useState<DecisionStatus>(() => initialDecision ? 'deciding' : 'idle');
   const [recommendation, setRecommendation] = useState<RecommendationResult>();
   const [rejectedIds, setRejectedIds] = useState<string[]>([]);
   const [replacementCount, setReplacementCount] = useState(0);
@@ -211,7 +211,6 @@ function DoContent({
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
   const persistenceCoordinator = useRef<ReturnType<typeof createRecommendationPersistenceCoordinator> | null>(null);
-  const initialDecisionStarted = useRef(false);
 
   useEffect(() => {
     const reset = createAuthDiscoveryReset(authIdentity);
@@ -845,10 +844,12 @@ function DoContent({
   };
 
   useEffect(() => {
-    if (!initialDecision || initialDecisionStarted.current) return;
-    initialDecisionStarted.current = true;
-    void decide();
-    // The staged map draft is consumed once; later decision calls are explicit replacements.
+    if (!initialDecision) return undefined;
+    // The staged map draft starts one decision; later decision calls are explicit replacements.
+    const initialDecisionTimer = setTimeout(() => void decide(), 0);
+    // Deferring until the mounted route is stable keeps React development remounts
+    // from cancelling the only Explore-triggered decision request.
+    return () => clearTimeout(initialDecisionTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDecision]);
 
