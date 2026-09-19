@@ -228,7 +228,7 @@ Use Expo-bundled Inter weights and central typography, control-height, radius, s
 
 **Reason**
 
-The founder-approved direction combines the established compact proportions and Option 1 palette with a map-first Explore home. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the interface legible over the map. Central semantic tokens map Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57` and Mist `#E6E9EE` across the application. Accessible darker derivatives remain implementation tokens for text, state communication and coral action fills; coral primary actions use white foreground content while retaining WCAG AA contrast. The supplied reference governs the Explore hierarchy without authorizing numeric scores or multi-result recommendation browsing.
+The founder-approved direction combines the established compact proportions and Option 1 palette with a map-first Explore home. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the interface legible over the map. Central semantic tokens map Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57` and Mist `#E6E9EE` across the application. The exact Action Coral fill with white labels, indicators and inline icons is founder-reference authority; implementation must not substitute a darker derived fill without explicit founder instruction. Other accessible darker derivatives remain available for text and state communication. The supplied reference governs the Explore hierarchy without authorizing numeric scores or multi-result recommendation browsing.
 
 **Future implication**
 

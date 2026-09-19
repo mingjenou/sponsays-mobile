@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.2` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.3 — exact reference coral restored
+
+Starting from clean, fetched, remote-equal `MVP-1.1.2` publication `f496f61f337adef6d404f6e8f8d17e9ca45f9c83`, implementation `3680ea13fd3ec435d58c5cf4fd42fc24116479fa` restores the exact approved Action Coral `#FF6B57` to SponSays and all shared coral primary actions while retaining white labels, indicators and icons. It removes the darker substitute token and records that the founder-reference pairing cannot change without explicit founder instruction. No product behavior or data contract changed.
+
+Validation passed typecheck, lint, **541/541 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, database changes, provider changes, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.2 — Explore SponSays launches the result
 
@@ -148,6 +154,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.0 Picks + refresh | `43fda6e` | feat: make Picks a chosen activity list | Founder-directed product iteration | branch-tested / physical-not-tested | Existing authenticated planned contract only | — | 541/541; Picks list, hidden decision route, centered moved-map refresh; no PR or deployment |
 | MVP-1.1.1 white coral labels | `c39312a` | style: use white text on coral actions | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; accessible action-coral fill with white text, indicators and icons; no PR or deployment |
 | MVP-1.1.2 Explore result launch | `fb7fe20` | fix: launch recommendation from Explore | Founder-directed flow correction | branch-tested / physical-not-tested | — | — | 541/541; immediate deciding state then one result with I’M IN / Not this one; no PR or deployment |
+| MVP-1.1.3 exact coral restoration | `3680ea1` | fix: restore exact coral action color | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; exact #FF6B57 action fill with white content; darker substitute removed; no PR or deployment |
 
 ## Ledger rules
 
