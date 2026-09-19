@@ -22,6 +22,14 @@ test('active coral and blue controls use an Ink foreground meeting WCAG AA', () 
   assert.ok(contrastRatio(colors.brandForeground, colors.blue) >= 4.5);
 });
 
+test('the founder-selected soft coral palette remains exact', () => {
+  assert.equal(colors.blue, '#2BA79B');
+  assert.equal(colors.yellow, '#A9C7B0');
+  assert.equal(colors.coral, '#FFB38A');
+  assert.equal(colors.creamDeep, '#FFF4E9');
+  assert.equal(colors.charcoal, '#1F2937');
+});
+
 test('supporting foregrounds meet WCAG AA on active light surfaces', () => {
   for (const surface of [colors.surface, colors.cream, colors.creamDeep]) {
     assert.ok(contrastRatio(colors.charcoalMuted, surface) >= 4.5);

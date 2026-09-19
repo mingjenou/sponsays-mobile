@@ -180,6 +180,18 @@ test('explicit refresh replaces the viewport universe and failure keeps existing
   assert.equal(state.loadStatus, 'retry');
 });
 
+test('a healthy empty live result explains the empty map', () => {
+  const state = aroundMeReducer(createAroundMeState(initialViewport), {
+    type: 'load-committed',
+    viewport: initialViewport,
+    candidates: [],
+    message: 'No open places or current events were found in this map area. Move the map and refresh.',
+  });
+
+  assert.equal(state.loadStatus, 'ready');
+  assert.match(state.message ?? '', /No open places or current events/);
+});
+
 test('Around Me screen uses one reducer state and native pinColor markers only', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /useReducer\([\s\S]*aroundMeReducer/);

@@ -7,7 +7,7 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, spacing, typography } from '@/src/theme';
 
 export default function SplashRoute() {
-  const { loading, user } = useAuth();
+  const { isConfigured, loading, user } = useAuth();
 
   useEffect(() => {
     if (loading) return;
@@ -22,7 +22,7 @@ export default function SplashRoute() {
         <BrandMark centered showTagline />
         <Text style={styles.tagline}>Stop deciding.{`\n`}Start experiencing.</Text>
       </View>
-      <Text style={styles.city}>MADE FOR ADELAIDE · DEMO</Text>
+      <Text style={styles.city}>{isConfigured ? 'LIVE BUILD · ADELAIDE' : 'ADELAIDE · DEMO'}</Text>
     </View>
   );
 }

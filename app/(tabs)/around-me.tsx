@@ -152,9 +152,13 @@ function AroundMeContent({ user }: { user: User | null }) {
         viewport,
         candidates: [],
         timeZone: acquisition.timeZone,
+        message: 'No open places or current events were found in this map area. Move the map and refresh.',
       });
     } else {
-      dispatchMap({ type: 'load-failed' });
+      dispatchMap({
+        type: 'load-failed',
+        message: acquisition.providerMessages[0] ?? "Live discovery couldn't load this area. Try again.",
+      });
     }
   };
 

@@ -220,11 +220,11 @@ function MeContent() {
           <Ionicons name="person-outline" size={20} color={colors.blueDark} />
         </View>
         <View style={styles.accountCopyWrap}>
-          <Text style={styles.accountTitle}>{user ? 'Signed in securely' : 'Try it without an account'}</Text>
+          <Text style={styles.accountTitle}>{user ? 'Signed in securely' : 'Ready for live discovery?'}</Text>
           <Text style={styles.accountCopy}>
             {user
               ? 'Your profile and accepted SponSays stay private to this account.'
-              : 'Your choices stay on this device while you explore SponSays.'}
+              : 'Sign in to load live places and events. Demo choices stay on this device.'}
           </Text>
           {user ? (
             <TextButton
@@ -232,7 +232,12 @@ function MeContent() {
               label={signingOut ? 'Signing out…' : 'Sign Out'}
               onPress={() => void handleSignOut()}
             />
-          ) : null}
+          ) : (
+            <TextButton
+              label="Sign in for live places"
+              onPress={() => router.push('/(auth)/sign-in')}
+            />
+          )}
         </View>
       </View>
       {accountMessage ? (

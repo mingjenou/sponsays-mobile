@@ -88,7 +88,7 @@ export default function SignInScreen() {
           <View style={styles.heading}>
             <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
             <Text style={styles.title}>Pick up where you left off.</Text>
-            <Text style={styles.copy}>Sign in, create an account, or keep exploring in demo mode.</Text>
+            <Text style={styles.copy}>Sign in or create an account for live places and events around you.</Text>
           </View>
 
           {!isConfigured ? (
@@ -159,7 +159,7 @@ export default function SignInScreen() {
 
           <View style={styles.demoAction}>
             <Text style={styles.demoActionTitle}>Not ready for an account?</Text>
-            <Text style={styles.demoActionCopy}>The full Adelaide demo still works without signing in.</Text>
+            <Text style={styles.demoActionCopy}>The Adelaide demo remains available without live provider calls.</Text>
             <TextButton label="Continue in demo mode" onPress={() => router.replace('/(tabs)/do')} />
           </View>
         </ScrollView>

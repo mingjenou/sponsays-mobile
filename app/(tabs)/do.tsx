@@ -1122,7 +1122,7 @@ function DoContent({ user }: { user: User | null }) {
             <Ionicons name="navigate" size={18} color={colors.blueDark} />
           </View>
           <View style={styles.locationCopy}>
-            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : user ? 'Real places when live discovery is configured' : 'Adelaide demo ideas'}</Text>
+            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : user ? 'Live places and events' : 'Adelaide demo ideas'}</Text>
             <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : user ? 'Location is requested only when you SponSay' : 'No account or location permission required'}</Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />

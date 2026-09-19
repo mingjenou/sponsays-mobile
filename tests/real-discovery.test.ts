@@ -223,12 +223,15 @@ test('normal entry routes skip legacy onboarding and Settings remains linked fro
     readFile(resolve(testDirectory, '../app/index.tsx'), 'utf8'),
     readFile(resolve(testDirectory, '../app/(tabs)/me.tsx'), 'utf8'),
   ]);
-  assert.match(welcome, /Try SponSays without an account[\s\S]*?\/\(tabs\)\/do/);
+  assert.match(welcome, /START WITH LIVE PLACES/);
+  assert.match(welcome, /isConfigured[\s\S]*?\/\(auth\)\/sign-in/);
+  assert.match(welcome, /Try the Adelaide demo[\s\S]*?\/\(tabs\)\/do/);
   assert.doesNotMatch(welcome, /\/\(auth\)\/onboarding/);
   assert.match(signIn, /router\.replace\('\/\(tabs\)\/do'\)/);
   assert.doesNotMatch(signIn, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.doesNotMatch(splash, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.match(me, /\/settings/);
+  assert.match(me, /Sign in for live places[\s\S]*?\/\(auth\)\/sign-in/);
 });
 
 test('auth identity change resets every discovery-session value', () => {

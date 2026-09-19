@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { BrandMark } from '@/src/components/typography/BrandMark';
+import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
 const PROMISES = [
@@ -14,6 +15,16 @@ const PROMISES = [
 ];
 
 export default function WelcomeScreen() {
+  const { isConfigured } = useAuth();
+
+  const startSponsaying = () => {
+    if (isConfigured) {
+      router.push('/(auth)/sign-in');
+      return;
+    }
+    router.replace('/(tabs)/do');
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -23,7 +34,11 @@ export default function WelcomeScreen() {
             <Text style={styles.spark}>✦</Text>
           </View>
           <Text style={styles.title}>Stop deciding.{`\n`}Start experiencing.</Text>
-          <Text style={styles.copy}>Tell SponSays a little about the moment. We&apos;ll make the call.</Text>
+          <Text style={styles.copy}>
+            {isConfigured
+              ? 'Sign in for live places and events around your current location.'
+              : 'Tell SponSays a little about the moment. We\'ll make the call.'}
+          </Text>
         </View>
 
         <View style={styles.promises}>
@@ -38,15 +53,11 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton label="START SPONSAYING" onPress={() => router.replace('/(tabs)/do')} />
-<TextButton
-  label="Sign in or create an account"
-  onPress={() => router.push('/(auth)/sign-in')}
-/>
-<TextButton
-  label="Try SponSays without an account"
-  onPress={() => router.replace('/(tabs)/do')}
-/>
+          <PrimaryButton label={isConfigured ? 'START WITH LIVE PLACES' : 'START SPONSAYING'} onPress={startSponsaying} />
+          <TextButton
+            label="Try the Adelaide demo"
+            onPress={() => router.replace('/(tabs)/do')}
+          />
         </View>
       </View>
     </SafeAreaView>
