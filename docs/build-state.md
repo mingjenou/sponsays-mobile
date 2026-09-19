@@ -6,12 +6,13 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current governed candidate branch: `codex/sdk57-mvp-candidate`
-- Exact reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Candidate implementation commit: `bbba45f8dbc269d4a276135cbb28791f110a94f3` (`feat: assemble SDK 57 MVP candidate`)
-- Candidate publication baseline: `c2ca683bfe975ebf0d11faed54cad309ef82ec2a` (`docs: record SDK 57 candidate publication`)
-- Candidate state: automated acceptance passed at the publication baseline; physical iPhone and physical Android acceptance are blocked and remain open
-- Active successor work: `codex/live-build-soft-coral` at implementation commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70`, based exactly on candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`
+- Sole active MVP branch: `codex/live-build-soft-coral`
+- Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
+- Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
+- Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
+- Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
+- Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
+- Current state: automated checks pass for the committed live-only implementation; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -34,19 +35,19 @@ Historical chats may preserve product intent, research and founder decisions. Th
 
 ## Product and UX principles
 
-SponSays is a **global platform physically validated first in Adelaide**. Adelaide is the physical validation market and an intentional signed-out/demo fixture where explicitly labelled. Adelaide is not a production fallback, architectural home market or global default.
+SponSays is a **global platform physically validated first in Adelaide**. Adelaide is the first physical validation market, not a runtime fallback, architectural home market or default result pool. Adelaide mock data is retained only as deterministic test input.
 
 **MORE INTELLIGENCE UNDERNEATH. FEWER DECISIONS ABOVE.** The normal user supplies minimal context and receives one recommendation. Filters are optional precision. Around Me remains a supporting discovery map, not the primary product.
 
 ## Implemented systems
 
 - Expo SDK 57.0.24, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared decision-first soft-coral visual system; dependency and lockfile generation use npm 10.9.3.
-- Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data; demo activity remains local.
+- Required Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data.
 - Google Places Text and Nearby discovery through authenticated server boundaries; credentials never enter the mobile client.
 - Ticketmaster scheduled-event discovery normalized into the shared candidate pipeline.
 - Resolved destination identity, coordinates, structured country/region/locality and IANA timezone; destination-local NOW/FUTURE semantics.
 - One immutable `DiscoveryContext` across providers, cache identity, eligibility, selection, persistence and result actions.
-- Around Me current-device lifecycle with explicit material-viewport refresh, capped stable native pins and a separate labelled demo fixture.
+- Around Me current-device lifecycle with explicit material-viewport refresh and capped stable native pins from authenticated live providers.
 - Blank Surprise multi-source acquisition, session reuse, exact-venue exclusions, balanced decision lanes and controlled stochastic selection.
 - Central hard eligibility, future opening-hours validation, event timing, temporal suitability, overnight/outdoor invariants and final recommendation validation.
 - Multi-source `ActivityCandidate`, provider registry, source evidence, entity resolution, field authority and temporal consistency foundations.
@@ -60,19 +61,32 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
-- A configured build now leads with authenticated live discovery from Welcome, retains an explicit Adelaide demo path, and exposes the same live sign-in path from Me. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+- Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## Live-only MVP consolidation — 2026-09-19 Adelaide
+
+- `codex/live-build-soft-coral` is the only active product branch. Older candidate, Gate 2 and integration branches are frozen history; no wholesale merge or cherry-pick was used.
+- Published implementation under review in this record: `38109d7659ed2de5734f3e3fd92bd5e68cacac87`.
+- Audit conclusion: the valuable SDK 54 behaviors from `49448920c609464ff082d129b475315f468f7c49`—location denial/recovery, local-first acceptance and one decision clock—already exist in the SDK 57 line with later safety work. Restoring that branch would regress the runtime and results engine.
+- Runtime demo access was removed from Welcome, sign-in, tabs, Do, Around Me, Planned, Memories and Settings. Signed-out navigation returns to Welcome, and missing Supabase configuration cannot enter the product.
+- Do and Around Me now acquire only authenticated live provider candidates. Acceptance remains local-first in memory, then persists under the expected authenticated user. Deterministic mock fixtures remain for engine tests only.
+- Read-only service reachability on 2026-09-19: Auth health returned HTTP 200; unauthenticated `discover-nearby`, `discover-places` and `discover-events` each returned HTTP 401 as expected. The local Supabase CLI has no access token, so deployed function versions, migration parity and secrets were not inspected.
+- Node 22.23.2/npm 10.9.3 validation: typecheck passed, lint passed, **525/525 tests passed**, and Expo Doctor passed **21/21** checks. Two live-only regressions replace two removed demo-mode cases, preserving the suite total.
+- Configured-client export smoke passed: iOS bundled 1,520 modules and produced 62 files; Android bundled 1,646 modules and produced 66 files. Exact paths `.expo/live-only-smoke-ios` and `.expo/live-only-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
+- No Supabase row, schema, migration, secret, function or deployment was changed. No branch was deleted, merged or rebased.
+- Authenticated physical-device acceptance remains **NOT TESTED**. Automated success is not live-provider or physical acceptance.
 
 ## Live build and soft-coral iteration — 2026-09-19 Adelaide
 
 - Branch: `codex/live-build-soft-coral`; implementation commit: `57f8069f5d517aaabca04b6b82b3bd5db6c94b70`; base: clean, remote-equal `47f83afa013c2b74375dbcb350e76f01283d3ba1` on `codex/sdk57-mvp-candidate`.
-- Product direction: configured development builds lead to sign-in for live places/events; signed-out Adelaide demo remains explicit and local. Me provides a return path from demo into live sign-in.
+- Historical product direction at this commit still retained the signed-out demo; it is superseded by the live-only consolidation above.
 - Around Me: healthy zero-result discovery explains that no open places/current events were found; provider failure displays the safe provider message and keeps retry behavior.
 - Visual direction: restored the archived founder Option 1B soft palette through shared tokens without restoring its map-first screen model.
 - Current SDK 57 patches: Expo 57.0.24, Asset 57.0.18, Calendar 57.0.4, Constants 57.0.19, Location 57.0.19, Notifications 57.0.20 and Router 57.0.22.
 - Validation toolchain: Node 22.23.2 and npm 10.9.3. Clean install passed; typecheck passed; lint passed; **525/525 tests passed**; Expo Doctor **21/21 passed**.
 - Configured-client iOS export passed at 1,522 modules and Android export passed at 1,648 modules. The exact temporary directories contained 62 and 66 files and were removed; no `ios/` or `android/` directory was generated.
 - Public configuration reachability was read-only: Auth health returned HTTP 200; unauthenticated `discover-nearby` and `discover-places` returned HTTP 401 as required by their authenticated boundary. No authenticated provider result was exercised.
-- Physical live-provider acceptance, live deployment/source parity, database migration parity and release remain **NOT TESTED**. No Supabase data, secrets, functions, migrations or deployments were changed.
+- Physical live-provider acceptance, live deployment/source parity, database migration parity and release were **NOT TESTED** for this historical iteration. No Supabase data, secrets, functions, migrations or deployments were changed.
 - Production dependency audit remains 14 moderate transitive advisories; no audit fix was run.
 
 ## Edge Function inventory
@@ -138,10 +152,10 @@ Exact current coordinates may support device-authoritative location/route paths.
 - Route policy needs explicit product authority before assumed travel modes can create hard exclusions.
 - Global provider capability remains evidence-based and defaults unknown; English is the replaceable MVP provider-search policy, not a universal assumption.
 
-## Physical-test state and gates
+## Historical physical-test state and current gates
 
 - Historical SDK 54/PR #13 phone evidence does not transfer to this SDK 57 candidate.
-- The final committed candidate SHA must pass a fresh credential-free founder journey on an iPhone and on a physical Android phone. An emulator does not satisfy Android physical acceptance.
+- The final committed live-only SHA must pass a fresh authenticated founder journey on an iPhone and on a physical Android phone. An emulator does not satisfy Android physical acceptance.
 - Simulated global validation does not replace a physical current-location check in other countries.
 - Around Me acceptance remains: automatic initial pins, 30 sequential selections, stable selected coral pin, material pan, explicit refresh, replacement pins and failure retry without losing old pins.
 - The low-friction filter modal and its cancellation/loading fix require the normal physical/simulator founder-flow check when a compatible development harness is available.
@@ -218,6 +232,6 @@ No application code, providers, Supabase project, migration, credential, deploym
 
 ## Engineering next step
 
-Run one fresh, bounded Build Control 6 continuation with an available physical iPhone and physical Android phone against the then-current clean, remote-equal candidate SHA, recording device metadata and every matrix result before any merge or release decision. Do not begin Build 4B.2, deploy, migrate or infer live-service parity from repository tests.
+Run one fresh authenticated live journey on a physical iPhone against the then-current clean, remote-equal `codex/live-build-soft-coral` SHA. Verify sign-in, Do, Around Me, acceptance, restart persistence, completion, feedback and directions while recording device metadata and honest failures. Diagnose any empty live result from safe client/function status before changing provider logic. Android remains the next independent physical gate; deployment parity, migrations, merge and release remain separate decisions.
 
 Historical ChatGPT conversation rendering performance is outside the mobile repository. The repository mitigation is context reduction: compact canonical docs, `npm run context:report`, one active write task, scoped branches and fresh conversations reconstructed from current Git.

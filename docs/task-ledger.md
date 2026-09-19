@@ -18,6 +18,14 @@ Physical iPhone and physical Android acceptance are separately **BLOCKED** becau
 
 `codex/live-build-soft-coral` starts from clean, remote-equal candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`. Commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70` makes configured live sign-in the primary entry, restores a live sign-in path from Me, gives Around Me honest healthy-empty/provider-failure copy, restores the archived Option 1B soft-coral palette through shared tokens and advances compatible SDK 57 patches. Node 22.23.2/npm 10.9.3 validation passed 525/525 tests, typecheck, lint, Expo Doctor 21/21 and configured iOS/Android exports. This is repository/build evidence only; authenticated physical provider behavior, deployment parity, migrations, merge and release remain open.
 
+## Live-only MVP consolidation
+
+The consolidation started from clean, fetched, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158` on `codex/live-build-soft-coral` and produced implementation commit `38109d7659ed2de5734f3e3fd92bd5e68cacac87`. A history comparison found no safe reason to merge or cherry-pick the older SDK 54 Gate 2 branch: its valuable location recovery, local-first acceptance and one-clock behavior already exist in the current SDK 57/results-engine line.
+
+Runtime demo entry and fallback behavior was removed while retaining deterministic mocks as test fixtures. Supabase configuration and an authenticated session are now required to enter product routes; Do and Around Me use only live server-side discovery. Planned, Memories, Me and Settings are authenticated-only. Read-only checks returned Auth HTTP 200 and expected unauthenticated HTTP 401 from `discover-nearby`, `discover-places` and `discover-events`; deployed version/migration parity remains unknown because the local CLI has no access token. No Supabase state, deployment, migration, secret, PR, merge, rebase or branch deletion occurred.
+
+Node 22.23.2/npm 10.9.3 validation passed typecheck, lint, **525/525 tests**, Expo Doctor **21/21**, an iOS export at 1,520 modules/62 files and Android export at 1,646 modules/66 files. Two live-only regressions replace two obsolete demo-mode cases. The two exact smoke directories were removed and no native project directory was generated. Authenticated physical-device behavior remains not tested.
+
 | Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
