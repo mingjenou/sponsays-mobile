@@ -53,6 +53,7 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 6. While signed in, test Save for Later, feedback and Memories.
 7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
 8. Restore permission and retry. Confirm real base-map tiles render (MapKit on iPhone, Google Maps on Android), the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
+   - Select multiple live pins. Confirm each selected pin changes only from blue to coral, recentres at the current zoom and remains visibly above the compact description card with a clear gap; the previously selected pin must return to blue.
    - Pan or zoom away, move the phone if practical, then tap the current-location control. Confirm Explore reacquires the device position, reloads the live pins and frames approximately a 2 km radius; it must not return to the wider prior view.
    - With blank Explore input and the same current location/time, confirm at least one visible opportunity can participate in repeated one-at-a-time recommendations when it passes the shared hard filters. The decision route must never expose a multi-result list or numeric match score.
    - Move the map materially and confirm a centered **Refresh this area** button appears below search. Confirm no new area request starts until it is tapped.

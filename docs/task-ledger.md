@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.2` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.3 — compact selected-pin preview
+
+Starting from clean, fetched, remote-equal `MVP-1.2.2` publication `b5e61b835ba2f62faeac2c33529ac3286d08f625`, implementation `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a` removes the selected preview's forced 232–264 px height, limits its descriptive copy to one line and tightens only preview typography and spacing. The card now sizes to its content so the exact-coordinate centered pin remains visibly above it. Native pin artwork, identity, coordinates, colour-only selection and current-zoom centering are unchanged, as are source, directions, close and **I’M IN** actions.
+
+Validation passed focused map/pin regressions **49/49**, a clean npm 10.9.3 install, typecheck, warning-free lint, the complete **552/552 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, database/provider state, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.2.2 — static modern native pin selection
 

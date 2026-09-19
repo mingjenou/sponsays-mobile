@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.2` (`sponsays-mvp-v1.2.2`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.3` (`sponsays-mvp-v1.2.3`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -32,6 +32,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Age-filter implementation: `1579a92019b820c5e7f814368fc9a80970ab442c` (`feat: add age discovery filter`)
 - Neutral filter-default correction: `929541877275c24eb331bd2bdcb4c2927cbfbd8f` (`fix: lead filters with neutral defaults`)
 - Static modern-pin correction: `7dae7cfaf126dcc4b205a51ae079567f838bd1f2` (`fix: keep native map pins visually static`)
+- Compact selected-preview correction: `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a` (`fix: compact selected pin preview`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -89,6 +90,16 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.3 — compact selected-pin preview — 2026-09-19 Adelaide
+
+- Exact implementation: `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a`, based on clean, fetched, remote-equal `MVP-1.2.2` publication `b5e61b835ba2f62faeac2c33529ac3286d08f625`.
+- Explore removes the selected preview's forced 232–264 px height, limits its description to one line and tightens only its title and vertical spacing. The content-sized card leaves deliberate map space between the centered pin and the preview while retaining source, directions, close and **I’M IN** actions.
+- The native marker block, stable identity, exact coordinate, blue-to-coral colour-only selection, current viewport deltas and exact-coordinate centering remain unchanged. Provider supply, filters, map refresh, recommendation, persistence and basemap behavior are untouched.
+- Node 22.23.2/npm 10.9.3 validation: focused map/pin regressions passed **49/49**; a clean install added 832 packages and audited 833 with the existing 14 moderate transitive advisories unchanged; typecheck passed; lint passed without warnings; the complete suite passed **552/552** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, pin artwork/geometry, map camera, provider, candidate, engine, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android selected-preview spacing acceptance are **NOT TESTED** for `MVP-1.2.3`.
 
 ## MVP-1.2.2 — static modern native pin selection — 2026-09-19 Adelaide
 
