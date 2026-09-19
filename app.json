@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "sponsays",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFFCF7",
+    "backgroundColor": "#FFF6E6",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sponsays.preview"
@@ -24,7 +24,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFCF7"
+          "backgroundColor": "#FFF6E6"
         }
       ],
       [

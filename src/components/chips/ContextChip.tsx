@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   selectedBlue: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
-  selectedWarm: { borderColor: colors.yellow, backgroundColor: colors.yellowSoft },
+  selectedWarm: { borderColor: colors.mist, backgroundColor: colors.mistSoft },
   pressed: { transform: [{ scale: 0.97 }] },
   label: { ...typography.caption, color: colors.charcoalSoft },
   selectedLabel: { color: colors.charcoal },

@@ -18,7 +18,7 @@ SponSays makes a decision instead of asking users to browse. The default flow is
 
 ## Brand
 
-Use the founder-selected soft-coral Option 1B palette implemented in `src/theme/`: calm teal `#2BA79B`, sage `#A9C7B0`, soft coral `#FFB38A`, warm cream `#FFF4E9`, and slate `#1F2937`. The temporary brand mark is a teal location shape with a white spark and soft-coral accent. Colour carries meaning, so do not make every element colourful. The palette decision does not restore the superseded map-first product model.
+Use the founder-selected Option 1 palette implemented in `src/theme/`: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. The temporary brand mark is a blue location shape with an Ink spark and coral accent so its foreground meets accessible contrast. Colour carries meaning, so do not make every element colourful. The supplied reference image is colour authority only: it does not restore the superseded map-first product model, numeric match score, multi-result browsing or navigation model.
 
 The map is contextual, not a browsing surface: users still press **SponSays** and receive one recommendation.
 

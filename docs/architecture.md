@@ -212,7 +212,7 @@ Use Expo-bundled Inter weights and central typography, control-height, radius, s
 
 **Reason**
 
-The founder-approved direction combines the existing decision-first proportions with the earlier soft-coral Option 1B palette. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded map-first functionality. Central semantic tokens map the current teal `#2BA79B`, sage `#A9C7B0`, soft coral `#FFB38A`, warm cream `#FFF4E9` and slate `#1F2937` across the application.
+The founder-approved direction combines the existing decision-first proportions with the Option 1 palette. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded map-first functionality. Central semantic tokens map Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57` and Mist `#E6E9EE` across the application. Accessible darker derivatives remain implementation tokens for text and state communication; the supplied image is palette authority, not product-layout authority.
 
 **Future implication**
 
