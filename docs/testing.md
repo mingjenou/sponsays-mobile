@@ -43,7 +43,7 @@ The checked-in Maestro flows are authenticated live-flow descriptions, not crede
 
 Complete [Google Places setup](google-places-setup.md), sign in, and then:
 
-1. Confirm successful sign-in opens Explore directly, with no onboarding selection screen.
+1. Confirm successful sign-in opens Explore directly, with no onboarding selection screen. During the initial location fix, confirm the calm loading surface remains visible and no zoomed-out Earth or `(0,0)` map appears; the first rendered map view must already be centered on the phone's current location.
 2. Search **Hike** from Explore and verify one real hiking/trail/nature recommendation on the decision screen. Reject it and verify a different relevant provider ID where the pool allows.
 3. Search **Vegetarian Food**, then repeat with a future local date/time / $$ / 2 people. Confirm the exact datetime reaches the request pipeline without unsupported future-opening guarantee copy.
    - In Filters, confirm the paired date/time wheel is always visible with exactly three rows, the selected date/time stays on the centre row, and the full-width selected-location card can switch between Current location and a resolved city.
