@@ -4,7 +4,7 @@ import test from 'node:test';
 import type { DiscoveryContext } from '../src/features/discovery/context';
 import type { EventIntelligenceProvider } from '../src/features/discovery/eventIntelligence';
 import type { MapIntelligenceProvider } from '../src/features/discovery/mapIntelligence';
-import { SURPRISE_NEARBY_GROUPS } from '../src/features/discovery/nearbyPlaces';
+import { BROAD_NEARBY_GROUPS, CURRENT_LOCATION_DISCOVERY_PROFILE } from '../src/features/discovery/nearbyPlaces';
 import {
   applyFinalEmptySurpriseOutdoorInvariant,
   createSurpriseCandidateSession,
@@ -238,13 +238,14 @@ test('15:30 Empty Surprise does not globally suppress nature', () => {
   assert.deepEqual(applyFinalEmptySurpriseOutdoorInvariant([garden], daytime).candidates, [garden]);
 });
 
-test('Surprise Nearby profile stays at two calls while expanding verified experiential types', () => {
-  assert.equal(SURPRISE_NEARBY_GROUPS.length, 2);
-  const types = new Set<string>(SURPRISE_NEARBY_GROUPS.flat());
+test('Empty Surprise uses the shared broad current-location profile', () => {
+  assert.equal(CURRENT_LOCATION_DISCOVERY_PROFILE, 'broad');
+  assert.equal(BROAD_NEARBY_GROUPS.length, 3);
+  const types = new Set<string>(BROAD_NEARBY_GROUPS.flat());
   [
-    'adventure_sports_center', 'bowling_alley', 'comedy_club', 'go_karting_venue',
-    'karaoke', 'live_music_venue', 'miniature_golf_course', 'video_arcade',
-    'historical_landmark', 'observation_deck', 'planetarium', 'vineyard', 'zoo',
+    'restaurant', 'cafe', 'bakery', 'bar', 'movie_theater',
+    'performing_arts_theater', 'amusement_center', 'museum', 'art_gallery',
+    'tourist_attraction', 'park', 'hiking_area', 'national_park', 'botanical_garden',
   ].forEach((type) => assert.equal(types.has(type), true, `${type} should be requested`));
 });
 

@@ -27,7 +27,11 @@ Events must be future, not cancelled, and overlap the requested availability. A 
 
 Around Me is a map-first exploration surface, not a second intent search. It has no keyword field, category controls or manual “Search this area” action. It requires an authenticated session, resolves one foreground location fix, then combines Google Places and Ticketmaster candidates for the visible map area. Signed-out navigation returns to Welcome.
 
+The map renderer stays platform-native in Expo Go: MapKit on iOS and Google Maps on Android. The app must not force the Google renderer on iOS because that requires separate native Google Maps configuration and can otherwise leave the map surface blank. Android alone receives the optional Google map style; both platforms keep provider result markers and the device-location marker above the base map.
+
 Map movement settles for 800 ms before discovery is considered. Tiny center or zoom changes do not refetch. Meaningful viewport changes use at most three bounded Google Nearby Search groups covering food, culture/entertainment and outdoor/activity types, plus one bounded near-future Ticketmaster query. Results are normalized into the shared `PLACE` / `ACTIVITY` / `EVENT` candidate model, deduplicated and capped before rendering. A ten-minute in-memory viewport cache reuses recently loaded areas; precise browsing history is not persisted.
+
+Blank, current-location Do discovery uses that same bounded broad Nearby profile and event source before adding semantic candidates. This makes the live opportunities eligible for Around Me available to the one-recommendation pipeline without turning Do into a result list. Typed Do queries remain intent-specific, and hard eligibility, result controls, decision policy and finalist validation still determine the single recommendation.
 
 Existing pins remain visible during refreshes and after provider failures. Google venues and actual Ticketmaster events remain semantically distinct even when they share coordinates. Place/activity pins require confirmed-open truth. Event pins must be in progress or begin within the configured NOW horizon; expired, cancelled, tomorrow and outside-window events are excluded.
 

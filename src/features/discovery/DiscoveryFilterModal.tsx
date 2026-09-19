@@ -57,7 +57,7 @@ import {
   isZonedSelectionBeforeNextSlot,
 } from './zonedWhen';
 
-type ExpandedCustomEditor = 'when' | 'where' | 'availability' | 'budget' | 'party';
+type ExpandedCustomEditor = 'where' | 'availability' | 'budget' | 'party';
 
 interface DiscoveryFilterModalProps {
   filters: DiscoveryFilters;
@@ -144,7 +144,6 @@ export function DiscoveryFilterModal({
   const selectedDateKey = draft.requestedLocalDate;
   const selectedTimeKey = draft.requestedLocalTime;
   const customPills = getCustomFilterPills(draft);
-  const selectedDateLabel = dateOptions.find(({ dateKey }) => dateKey === selectedDateKey)?.accessibilityLabel;
   const earliestDateKey = getNearestFutureSelection(draft.location.timeZone, optionAnchor).dateKey;
   const disabledDateKeys = useMemo(
     () => new Set(
@@ -176,7 +175,6 @@ export function DiscoveryFilterModal({
     try {
       const next = ensureZonedSelectionIsFuture(draft.requestedLocalDate, timeKey, draft.location.timeZone);
       setDraft((current) => ({ ...current, timeMode: 'FUTURE', requestedLocalDate: next.dateKey, requestedLocalTime: next.timeKey, requestedDateTime: next.requestedDateTime }));
-      setExpandedEditor(undefined);
       setFilterMessage(undefined);
     } catch (error) { setFilterMessage(error instanceof Error ? error.message : 'Choose another time.'); }
   };
@@ -322,65 +320,57 @@ export function DiscoveryFilterModal({
                 selected={draft.timeMode === 'NOW'}
                 onPress={() => {
                   setDraft((current) => removeCustomTime(current));
-                  if (expandedEditor === 'when') setExpandedEditor(undefined);
                 }}
-              />
-              <ContextChip
-                accessibilityLabel="Choose a custom date and time"
-                label="Choose date/time"
-                selected={draft.timeMode === 'FUTURE'}
-                onPress={() => toggleCustomEditor('when')}
               />
             </View>
-            {draft.timeMode === 'FUTURE' && selectedDateLabel ? (
-              <Text style={styles.customDateText}>{selectedDateLabel}</Text>
-            ) : null}
-            {customPills.time ? (
-              <CustomFilterPill
-                label={customPills.time}
-                onRemove={() => {
-                  setDraft((current) => removeCustomTime(current));
-                  if (expandedEditor === 'when') setExpandedEditor(undefined);
-                }}
-                removeAccessibilityLabel={`Remove custom time ${customPills.time}`}
-              />
-            ) : null}
-            {expandedEditor === 'when' ? (
-              <DateTimeWheelPicker
-                dateOptions={dateOptions}
-                disabledDateKeys={disabledDateKeys}
-                disabledTimeKeys={disabledTimeKeys}
-                onDateChange={selectDate}
-                onTimeChange={selectTime}
-                selectedDateKey={selectedDateKey}
-                selectedTimeKey={selectedTimeKey}
-                timeOptions={timeOptions}
-              />
-            ) : null}
+            <DateTimeWheelPicker
+              dateOptions={dateOptions}
+              disabledDateKeys={disabledDateKeys}
+              disabledTimeKeys={disabledTimeKeys}
+              onDateChange={selectDate}
+              onTimeChange={selectTime}
+              selectedDateKey={selectedDateKey}
+              selectedTimeKey={selectedTimeKey}
+              timeOptions={timeOptions}
+            />
           </FilterGroup>
 
           <FilterGroup label="WHERE">
-            <View style={styles.presetRow}>
-              <ContextChip
-                accessibilityLabel="Use current location"
-                label="Current location"
-                selected={draft.location.mode === 'current'}
-                onPress={chooseCurrentLocation}
+            <View
+              accessible
+              accessibilityLabel={`Selected location: ${draft.location.label}`}
+              style={[styles.whereOption, styles.whereOptionSelected]}
+            >
+              <Ionicons
+                name={draft.location.mode === 'current' ? 'navigate-outline' : 'location-outline'}
+                size={21}
+                color={colors.blueDark}
               />
-              <ContextChip
-                accessibilityLabel="Choose a custom destination"
-                label="Custom"
-                selected={draft.location.mode === 'destination'}
-                onPress={() => toggleCustomEditor('where')}
-              />
+              <View style={styles.whereCopy}>
+                <Text numberOfLines={1} style={styles.whereText}>{draft.location.label}</Text>
+                {draft.location.mode === 'destination' ? (
+                  <Text numberOfLines={1} style={styles.whereMeta}>Selected city</Text>
+                ) : null}
+              </View>
+              <Ionicons name="checkmark-circle" size={22} color={colors.blueDark} />
             </View>
-            {customPills.destination ? (
-              <CustomFilterPill
-                label={customPills.destination}
-                onRemove={chooseCurrentLocation}
-                removeAccessibilityLabel={`Remove destination ${customPills.destination}`}
-              />
-            ) : null}
+            <View style={styles.destinationActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={draft.location.mode === 'destination' ? 'Change selected city' : 'Choose another city'}
+                onPress={() => toggleCustomEditor('where')}
+                style={styles.destinationToggle}
+              >
+                <Text style={styles.destinationToggleText}>
+                  {draft.location.mode === 'destination' ? 'Change city' : 'Choose another city'}
+                </Text>
+              </Pressable>
+              {draft.location.mode === 'destination' ? (
+                <Pressable accessibilityRole="button" onPress={chooseCurrentLocation} style={styles.destinationToggle}>
+                  <Text style={styles.currentLocationText}>Use current location</Text>
+                </Pressable>
+              ) : null}
+            </View>
             {destinationEditorOpen ? (
               <View style={styles.destinationSearch}>
                 <TextInput accessibilityLabel="Where are you going?" autoCapitalize="words" onChangeText={changeDestinationQuery} placeholder="Where are you going?" placeholderTextColor={colors.charcoalMuted} style={styles.destinationInput} value={destinationState.inputText} />
@@ -587,7 +577,6 @@ const styles = StyleSheet.create({
   groupLabel: { ...typography.eyebrow, color: colors.charcoalMuted },
   options: { gap: spacing.xs },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  customDateText: { ...typography.bodySmall, color: colors.charcoalSoft },
   customEditor: { width: '100%', gap: spacing.xxs },
   whereOption: { width: '100%', minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface },
   whereOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
@@ -595,8 +584,10 @@ const styles = StyleSheet.create({
   whereText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
   selectedLabel: { ...typography.bodyStrong, color: colors.charcoal },
   whereMeta: { ...typography.caption, color: colors.charcoalMuted },
+  destinationActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   destinationToggle: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.xs },
   destinationToggleText: { ...typography.bodyStrong, color: colors.blueDark },
+  currentLocationText: { ...typography.caption, color: colors.charcoalSoft },
   destinationSearch: { width: '100%', gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
   destinationInput: { ...typography.body, minHeight: controlHeights.input, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.charcoal },
   suggestion: { minHeight: controlHeights.secondary, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.border },

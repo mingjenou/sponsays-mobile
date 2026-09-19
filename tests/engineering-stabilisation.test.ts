@@ -32,7 +32,7 @@ test('modal render and unrelated local controls cannot invoke destination lookup
   assert.match(searchEffect, /setTimeout/);
   assert.match(searchEffect, /clearTimeout\(timer\)/);
   assert.doesNotMatch(searchEffect, /customAvailabilityMinutes|customMaximumPriceLevel|customPartyCount/);
-  assert.match(source, /type ExpandedCustomEditor = 'when' \| 'where' \| 'availability' \| 'budget' \| 'party'/);
+  assert.match(source, /type ExpandedCustomEditor = 'where' \| 'availability' \| 'budget' \| 'party'/);
 });
 
 test('development provider diagnostics remain manual authenticated actions', async () => {

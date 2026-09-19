@@ -181,13 +181,17 @@ test('custom values participate in candidate-session identity and concise summar
 });
 
 test('filter UI uses progressive single editors, category-owned pills and accessible controls', async () => {
-  const [modal, pill, wheel] = await Promise.all([
+  const [modal, pill, valueWheel, dateTimeWheel] = await Promise.all([
     readFile(resolve(directory, '../src/features/discovery/DiscoveryFilterModal.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/components/chips/CustomFilterPill.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/components/pickers/ValueWheelPicker.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/components/pickers/DateTimeWheelPicker.tsx'), 'utf8'),
   ]);
-  assert.match(modal, /type ExpandedCustomEditor = 'when' \| 'where' \| 'availability' \| 'budget' \| 'party'/);
-  assert.match(modal, /expandedEditor === 'when' \? \([\s\S]*<DateTimeWheelPicker/);
+  assert.match(modal, /type ExpandedCustomEditor = 'where' \| 'availability' \| 'budget' \| 'party'/);
+  assert.match(modal, /label="Now"[\s\S]*<DateTimeWheelPicker/);
+  assert.doesNotMatch(modal, /Choose date\/time/);
+  assert.match(modal, /Selected location:[\s\S]*Choose another city/);
+  assert.match(dateTimeWheel, /DATE_TIME_WHEEL_VISIBLE_ROWS = 3/);
   assert.doesNotMatch(modal, /customDatePill|Remove custom date/);
   assert.match(modal, /label="Custom"[\s\S]*CustomFilterPill/);
   assert.match(modal, /createDiscoveryFilterDraft\(filters\)/);
@@ -196,7 +200,7 @@ test('filter UI uses progressive single editors, category-owned pills and access
   assert.match(pill, /width: controlHeights\.icon[\s\S]*height: controlHeights\.icon/);
   assert.match(pill, /accessibilityRole="button"/);
   assert.match(pill, /numberOfLines=\{1\}[\s\S]*ellipsizeMode="tail"|ellipsizeMode="tail"[\s\S]*numberOfLines=\{1\}/);
-  assert.match(wheel, /snapToInterval=\{VALUE_WHEEL_ROW_HEIGHT\}/);
-  assert.match(wheel, /accessibilityRole="adjustable"/);
-  assert.match(wheel, /VALUE_WHEEL_ROW_HEIGHT = 44/);
+  assert.match(valueWheel, /snapToInterval=\{VALUE_WHEEL_ROW_HEIGHT\}/);
+  assert.match(valueWheel, /accessibilityRole="adjustable"/);
+  assert.match(valueWheel, /VALUE_WHEEL_ROW_HEIGHT = 44/);
 });

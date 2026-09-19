@@ -14,12 +14,16 @@ import type { MapIntelligenceProvider } from './mapIntelligence';
 import type { EventIntelligenceProvider } from './eventIntelligence';
 import type { DiscoveryContext } from './context';
 import type { ProviderHealth } from './providerTypes';
+import {
+  CURRENT_LOCATION_DISCOVERY_PROFILE,
+  MAX_NEARBY_RESULTS,
+} from './nearbyPlaces';
 import { isEventCandidate, type DiscoveryCandidate, type PlaceCandidate } from '@/src/types/place';
 
 export const SURPRISE_SEMANTIC_CANDIDATES = 20;
-export const SURPRISE_NEARBY_CANDIDATES = 30;
+export const SURPRISE_NEARBY_CANDIDATES = MAX_NEARBY_RESULTS;
 export const SURPRISE_EVENT_CANDIDATES = 20;
-export const SURPRISE_RAW_UNIVERSE_LIMIT = 45;
+export const SURPRISE_RAW_UNIVERSE_LIMIT = 60;
 export const SURPRISE_ELIGIBLE_UNIVERSE_LIMIT = 25;
 export const SURPRISE_DIVERSITY_EXPANSION_CANDIDATES = 20;
 export const SURPRISE_DIVERSITY_MINIMUM_ELIGIBLE = 18;
@@ -167,7 +171,21 @@ export const mergeSurpriseCandidateSources = (
   return { candidates: [...candidates.values()], provenance };
 };
 
-/** Source interleaving prevents the raw cap from dropping a whole provider. */
+const interleaveSourceBuckets = (
+  buckets: readonly (readonly DiscoveryCandidate[])[],
+): DiscoveryCandidate[] => {
+  const result: DiscoveryCandidate[] = [];
+  const maximumBucket = Math.max(0, ...buckets.map((bucket) => bucket.length));
+  for (let index = 0; index < maximumBucket; index += 1) {
+    buckets.forEach((bucket) => {
+      const candidate = bucket[index];
+      if (candidate) result.push(candidate);
+    });
+  }
+  return result;
+};
+
+/** Reserve the current-location map supply before adding semantic extras. */
 export const limitSurpriseRawUniverse = (
   candidates: readonly DiscoveryCandidate[],
   provenance: ReadonlyMap<string, readonly SurpriseCandidateProvenance[]>,
@@ -180,20 +198,14 @@ export const limitSurpriseRawUniverse = (
   candidates.forEach((candidate) => {
     const sources = provenance.get(getCandidateProviderIdentity(candidate)) ?? [];
     if (sources.includes('ticketmaster')) events.push(candidate);
+    else if (sources.includes('nearby_support')) nearby.push(candidate);
     else if (sources.includes('diversity_expansion')) expansion.push(candidate);
-    else if (sources.includes('semantic_search')) semantic.push(candidate);
-    else nearby.push(candidate);
+    else semantic.push(candidate);
   });
-  const result: DiscoveryCandidate[] = [];
-  const buckets = [semantic, nearby, events, expansion];
-  const maximumBucket = Math.max(0, ...buckets.map((bucket) => bucket.length));
-  for (let index = 0; index < maximumBucket && result.length < limit; index += 1) {
-    buckets.forEach((bucket) => {
-      const candidate = bucket[index];
-      if (candidate && result.length < limit) result.push(candidate);
-    });
-  }
-  return result;
+  return [
+    ...interleaveSourceBuckets([nearby, events]),
+    ...interleaveSourceBuckets([semantic, expansion]),
+  ].slice(0, limit);
 };
 
 /** Applied only after hard eligibility, before controlled stochastic selection. */
@@ -271,7 +283,7 @@ export const discoverSurpriseCandidates = async (
     providers.maps.discoverStructured(context, {
       ...common,
       strategy: 'broad_nearby',
-      nearbyProfile: 'surprise_support',
+      nearbyProfile: CURRENT_LOCATION_DISCOVERY_PROFILE,
       maxCandidates: SURPRISE_NEARBY_CANDIDATES,
     }),
     providers.events.discover(context, {

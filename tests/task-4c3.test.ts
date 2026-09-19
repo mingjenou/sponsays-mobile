@@ -5,18 +5,19 @@ import type { MapIntelligenceProvider } from '../src/features/discovery/mapIntel
 import {
   BROAD_NEARBY_GROUPS,
   buildBroadNearbySearches,
+  CURRENT_LOCATION_DISCOVERY_PROFILE,
   MAX_NEARBY_PROVIDER_CALLS,
-  MAX_SURPRISE_NEARBY_PROVIDER_CALLS,
-  SURPRISE_NEARBY_GROUPS,
 } from '../src/features/discovery/nearbyPlaces';
 import {
   balanceSurpriseCandidateUniverse,
   buildSurpriseProviderIntent,
   createSurpriseCandidateSession,
   discoverSurpriseCandidates,
+  limitSurpriseRawUniverse,
   markSurpriseCandidateShown,
   mergeSurpriseCandidateSources,
   SURPRISE_ELIGIBLE_UNIVERSE_LIMIT,
+  SURPRISE_RAW_UNIVERSE_LIMIT,
 } from '../src/features/discovery/surpriseDiscovery';
 import { DEFAULT_DISCOVERY_FILTERS } from '../src/features/discovery/options';
 import type { EventIntelligenceProvider } from '../src/features/discovery/eventIntelligence';
@@ -133,7 +134,7 @@ const providerFixture = (
 
 const options = { radiusMeters: 20_000, availabilityMinutes: 360, nowWindowMinutes: 180 };
 
-test('Empty Surprise combines semantic search, two-group Nearby support, and events', async () => {
+test('Empty Surprise combines semantic search, broad Around Me supply, and events', async () => {
   const fixture = providerFixture(
     [place('museum', 'museum')],
     [place('cafe', 'cafe', { source: 'google_places_nearby_search' })],
@@ -141,7 +142,7 @@ test('Empty Surprise combines semantic search, two-group Nearby support, and eve
   );
   const result = await discoverSurpriseCandidates(discoveryContext(), options, fixture.providers);
   assert.deepEqual(fixture.mapCalls.map(({ strategy }) => strategy), ['text_search', 'broad_nearby']);
-  assert.equal(fixture.mapCalls[1]?.profile, 'surprise_support');
+  assert.equal(fixture.mapCalls[1]?.profile, CURRENT_LOCATION_DISCOVERY_PROFILE);
   assert.notEqual(fixture.mapCalls[0]?.query, '');
   assert.equal(fixture.getEventCalls(), 1);
   assert.equal(result.candidates.length, 3);
@@ -166,18 +167,35 @@ test('typed discovery remains distinct from the internal Empty Surprise intent',
   assert.equal(typed.query, 'Japanese food');
 });
 
-test('Surprise-specific Nearby uses two valid complementary groups without changing broad Around Me groups', () => {
+test('Do and Around Me use the same broad current-location Nearby groups', () => {
   const surprise = buildBroadNearbySearches({
     latitude: center.latitude,
     longitude: center.longitude,
     maxCandidates: 30,
-    profile: 'surprise_support',
+    profile: CURRENT_LOCATION_DISCOVERY_PROFILE,
   });
   const broad = buildBroadNearbySearches({ latitude: center.latitude, longitude: center.longitude, maxCandidates: 30 });
-  assert.equal(surprise.length, MAX_SURPRISE_NEARBY_PROVIDER_CALLS);
+  assert.equal(surprise.length, MAX_NEARBY_PROVIDER_CALLS);
   assert.equal(broad.length, MAX_NEARBY_PROVIDER_CALLS);
-  assert.deepEqual(surprise.map(({ includedTypes }) => includedTypes), SURPRISE_NEARBY_GROUPS.map((types) => [...types]));
+  assert.deepEqual(surprise.map(({ includedTypes }) => includedTypes), BROAD_NEARBY_GROUPS.map((types) => [...types]));
   assert.deepEqual(broad.map(({ includedTypes }) => includedTypes), BROAD_NEARBY_GROUPS.map((types) => [...types]));
+});
+
+test('Do reserves every bounded Around Me source candidate before semantic extras', () => {
+  const nearby = Array.from({ length: 30 }, (_unused, index) =>
+    place(`nearby-${index}`, 'museum', { source: 'google_places_nearby_search' }));
+  const events = Array.from({ length: 20 }, (_unused, index) => event(`event-${index}`));
+  const semantic = Array.from({ length: 20 }, (_unused, index) => place(`semantic-${index}`, 'tourist_attraction'));
+  const merged = mergeSurpriseCandidateSources([
+    { provenance: 'semantic_search', candidates: semantic },
+    { provenance: 'nearby_support', candidates: nearby },
+    { provenance: 'ticketmaster', candidates: events },
+  ]);
+  const limited = limitSurpriseRawUniverse(merged.candidates, merged.provenance);
+  const identities = new Set(limited.map((candidate) => `${candidate.provider}:${candidate.providerId}`));
+  assert.equal(limited.length, SURPRISE_RAW_UNIVERSE_LIMIT);
+  assert.ok(nearby.every((candidate) => identities.has(`${candidate.provider}:${candidate.providerId}`)));
+  assert.ok(events.every((candidate) => identities.has(`${candidate.provider}:${candidate.providerId}`)));
 });
 
 test('blank Surprise family breadth is not narrower than generic fun semantic supply', async () => {

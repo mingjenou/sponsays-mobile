@@ -44,11 +44,13 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 1. Confirm successful sign-in opens Do directly, with no onboarding selection screen.
 2. Search **Hike** and verify one real hiking/trail/nature place. Reject it and verify a different relevant provider ID where the pool allows.
 3. Search **Vegetarian Food**, then repeat with a future local date/time / $$ / 2 people. Confirm the exact datetime reaches the request pipeline without unsupported future-opening guarantee copy.
+   - In Filters, confirm the paired date/time wheel is always visible with exactly three rows, the selected date/time stays on the centre row, and the full-width selected-location card can switch between Current location and a resolved city.
 4. Search **Live Music** and verify a relevant venue. The app must not claim a live performance is happening at that moment.
 5. On a real recommendation, tap **I’M IN**, confirm **YOU’RE GOING.**, and open directions to the real coordinates.
 6. While signed in, test Save for Later, feedback and Memories.
 7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
-8. Restore permission and retry. Confirm the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
+8. Restore permission and retry. Confirm real base-map tiles render (MapKit on iPhone, Google Maps on Android), the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
+   - With blank Do input and the same current location/time, confirm at least one Around Me opportunity can participate in repeated one-at-a-time Do recommendations when it passes the shared hard filters. Do must never expose a multi-result list or numeric match score.
 9. Move the map materially and refresh. Confirm map interaction does not replace the one-recommendation Do model and a recoverable provider failure retains existing pins.
 10. Sign out and confirm protected tabs and stack routes return to Welcome rather than exposing cached account data or a demo.
 

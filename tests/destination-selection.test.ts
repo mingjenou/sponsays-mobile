@@ -113,13 +113,13 @@ test('cancel edit retains Melbourne and only explicit Current location clears it
   assert.deepEqual(getLocationForDestinationApply(state, current), current);
 });
 
-test('UI renders the selected destination pill and applies the resolved location without another lookup', async () => {
+test('UI renders the selected destination card and applies the resolved location without another lookup', async () => {
   const [modal, doScreen] = await Promise.all([
     readFile(resolve(directory, '../src/features/discovery/DiscoveryFilterModal.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
   ]);
-  assert.match(modal, /\{customPills\.destination \? \(/);
-  assert.match(modal, /label=\{customPills\.destination\}/);
+  assert.match(modal, /accessibilityLabel=\{`Selected location: \$\{draft\.location\.label\}`\}/);
+  assert.match(modal, /draft\.location\.mode === 'destination' \? 'Change city' : 'Choose another city'/);
   assert.match(modal, /getLocationForDestinationApply\(destinationState, draft\.location\)/);
   assert.match(modal, /onApply\(commitDiscoveryFilterDraft\(\{/);
   assert.match(modal, /location: appliedLocation/);

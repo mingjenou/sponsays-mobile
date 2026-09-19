@@ -14,6 +14,7 @@ import { distanceInKm } from './googlePlaces';
 import type { DiscoveryLocation } from './locationService';
 import type { MapIntelligenceProvider, SemanticGroundingStatus } from './mapIntelligence';
 import type { ProviderHealth } from './providerTypes';
+import { CURRENT_LOCATION_DISCOVERY_PROFILE } from './nearbyPlaces';
 import {
   AROUND_ME_EVENT_HORIZON_MINUTES,
   createAroundMeOpportunityDiagnostics,
@@ -128,6 +129,7 @@ export const acquireAroundMeViewport = async (
           ...intelligenceOptions,
           maxCandidates: nearbyRequest.maxCandidates!,
           strategy: 'broad_nearby',
+          nearbyProfile: CURRENT_LOCATION_DISCOVERY_PROFILE,
         }),
         activeDependencies.eventProvider.discover(discoveryContext, {
           ...intelligenceOptions,

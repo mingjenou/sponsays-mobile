@@ -39,6 +39,15 @@ test('Around Me is map-first with no search, category controls, or Search this a
   assert.doesNotMatch(screen, /TextInput|Search nearby|Search this area|const categories|applyCategory/);
 });
 
+test('Around Me uses the platform-native map provider and fills the map stage', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.doesNotMatch(screen, /provider=\{PROVIDER_GOOGLE\}/);
+  assert.doesNotMatch(screen, /import MapView, \{[^}]*PROVIDER_GOOGLE/);
+  assert.match(screen, /customMapStyle=\{Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined\}/);
+  assert.match(screen, /showsPointsOfInterests=\{false\}/);
+  assert.match(screen, /map: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/);
+});
+
 test('Around Me loads authenticated places and events with no runtime demo branch', async () => {
   const [screen, acquisition] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
@@ -196,7 +205,7 @@ test('Around Me map style hides Google POI clutter while preserving navigation c
   assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'water'));
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /customMapStyle=\{SPONSAYS_AROUND_ME_MAP_STYLE\}/);
+  assert.match(screen, /customMapStyle=\{Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined\}/);
   assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
 });
 

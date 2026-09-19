@@ -2,8 +2,8 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import { router } from 'expo-router';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker, type Region } from 'react-native-maps';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
@@ -332,10 +332,10 @@ function AroundMeContent({ user }: { user: User }) {
       <View style={styles.mapStage}>
         <MapView
           ref={map}
-          provider={PROVIDER_GOOGLE}
           style={styles.map}
-          customMapStyle={SPONSAYS_AROUND_ME_MAP_STYLE}
+          customMapStyle={Platform.OS === 'android' ? SPONSAYS_AROUND_ME_MAP_STYLE : undefined}
           initialRegion={initialRegion}
+          showsPointsOfInterests={false}
           showsUserLocation={mapState.location?.source === 'device'}
           showsMyLocationButton={mapState.location?.source === 'device'}
           onPress={(event) => {
@@ -485,7 +485,7 @@ function AroundMeContent({ user }: { user: User }) {
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   mapStage: { flex: 1, overflow: 'hidden', backgroundColor: colors.creamDeep },
-  map: { flex: 1 },
+  map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   headerOverlay: { position: 'absolute', top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
   locationLabel: { ...typography.eyebrow, color: colors.coralText, fontSize: 10, lineHeight: 14 },

@@ -20,6 +20,7 @@ export const MAX_NEARBY_PROVIDER_CALLS = 3;
 export const MAX_SURPRISE_NEARBY_PROVIDER_CALLS = 2;
 
 export type NearbyDiscoveryProfile = 'broad' | 'surprise_support';
+export const CURRENT_LOCATION_DISCOVERY_PROFILE: NearbyDiscoveryProfile = 'broad';
 
 export interface NearbyRequest {
   latitude: number;
