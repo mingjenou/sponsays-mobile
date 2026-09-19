@@ -104,7 +104,7 @@ export default function PlannedDetailScreen() {
         <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : plan.provider === 'ticketmaster' ? 'Ticketmaster' : 'Source unavailable'} />
       </View>
       <View style={styles.actionStack}>
-        {plan.latitude !== undefined && plan.longitude !== undefined ? <PrimaryButton label="GET DIRECTIONS" onPress={() => void openDirections({ latitude: plan.latitude!, longitude: plan.longitude! })} icon={<Ionicons name="navigate" size={18} color={colors.brandForeground} />} /> : null}
+        {plan.latitude !== undefined && plan.longitude !== undefined ? <PrimaryButton label="GET DIRECTIONS" onPress={() => void openDirections({ latitude: plan.latitude!, longitude: plan.longitude! })} icon={<Ionicons name="navigate" size={18} color={colors.surface} />} /> : null}
         {plan.status === 'planned' ? (
           <>
           <PrimaryButton tone="charcoal" loading={busy} label={plan.calendarEventId ? 'ADDED TO CALENDAR ✓' : 'ADD TO CALENDAR'} onPress={() => void handleCalendar()} />

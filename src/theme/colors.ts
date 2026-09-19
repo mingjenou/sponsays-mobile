@@ -13,6 +13,7 @@ export const colors = {
   mist: '#E6E9EE',
   mistSoft: '#F4F6F8',
   coral: '#FF6B57',
+  actionCoral: '#CC4435',
   coralDark: '#E24F3D',
   coralText: '#B42C20',
   coralSoft: '#FFF0ED',

@@ -136,7 +136,7 @@ export default function RecommendationActionScreen() {
         <PrimaryButton
           label="GET DIRECTIONS"
           onPress={() => void openDirections()}
-          icon={<Ionicons name="navigate" size={18} color={colors.brandForeground} />}
+          icon={<Ionicons name="navigate" size={18} color={colors.surface} />}
           accessibilityHint="Open directions in your maps app"
         />
         {planId ? (

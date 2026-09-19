@@ -542,7 +542,7 @@ function AroundMeContent({ user }: { user: User }) {
                 <Text style={styles.secondaryActionText}>Get Directions</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={savingPlan} onPress={planSelected} style={styles.planAction}>
-                {savingPlan ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.planActionText}>I’M IN</Text>}
+                {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.planActionText}>I’M IN</Text>}
               </Pressable>
             </View>
           </View>
@@ -579,7 +579,7 @@ function AroundMeContent({ user }: { user: User }) {
             {planningMessage ? <Text accessibilityLiveRegion="polite" style={styles.planningMessage}>{planningMessage}</Text> : null}
             <Text style={styles.persistenceNote}>This will save to your private Planned list.</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Plan this experience" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate)} style={[styles.confirmPlanButton, savingPlan && styles.disabled]}>
-              {savingPlan ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
+              {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
             </Pressable>
             <Pressable accessibilityRole="button" disabled={savingPlan} onPress={closePlanning} style={styles.cancelButton}>
               <Text style={styles.cancelText}>Cancel</Text>
@@ -645,8 +645,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.sm },
   secondaryAction: { flex: 1, minHeight: controlHeights.secondary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   secondaryActionText: { ...typography.caption, color: colors.blueDark },
-  planAction: { minWidth: 94, minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
-  planActionText: { ...typography.button, color: colors.brandForeground, fontSize: 14 },
+  planAction: { minWidth: 94, minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.actionCoral },
+  planActionText: { ...typography.button, color: colors.surface, fontSize: 14 },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', padding: spacing.lg, backgroundColor: colors.modalBackdrop },
   modalCard: { padding: spacing.xl, borderRadius: radius.xl, backgroundColor: colors.surface, ...shadows.card },
   modalEyebrow: { ...typography.caption, color: colors.coralText, letterSpacing: 1 },
@@ -656,8 +656,8 @@ const styles = StyleSheet.create({
   eventScheduleText: { ...typography.bodyStrong, flex: 1, color: colors.charcoal },
   planningMessage: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
   persistenceNote: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.sm, textAlign: 'center' },
-  confirmPlanButton: { minHeight: controlHeights.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
-  confirmPlanText: { ...typography.button, color: colors.brandForeground },
+  confirmPlanButton: { minHeight: controlHeights.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, borderRadius: radius.pill, backgroundColor: colors.actionCoral },
+  confirmPlanText: { ...typography.button, color: colors.surface },
   disabled: { opacity: 0.6 },
   cancelButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
   cancelText: { ...typography.bodyStrong, color: colors.charcoalSoft },

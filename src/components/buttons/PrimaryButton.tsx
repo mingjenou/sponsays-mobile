@@ -37,7 +37,7 @@ export function PrimaryButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={tone === 'charcoal' ? colors.surface : colors.brandForeground} />
+        <ActivityIndicator color={colors.surface} />
       ) : (
         <View style={styles.content}>
           <Text maxFontSizeMultiplier={1.5} style={[styles.label, tone === 'charcoal' && styles.charcoalLabel]}>{label}</Text>
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: controlHeights.primary,
     borderRadius: radius.pill,
-    backgroundColor: colors.coral,
+    backgroundColor: colors.actionCoral,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.92 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  label: { ...typography.button, color: colors.brandForeground },
+  label: { ...typography.button, color: colors.surface },
   charcoalLabel: { color: colors.surface },
 });

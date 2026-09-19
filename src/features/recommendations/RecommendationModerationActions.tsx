@@ -193,7 +193,7 @@ export function RecommendationModerationActions({
                 onPress={() => void submitReport()}
                 style={({ pressed }) => [styles.reportButton, pressed && styles.pressed]}
               >
-                {submitting ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.reportButtonText}>Report</Text>}
+                {submitting ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.reportButtonText}>Report</Text>}
               </Pressable>
             </ScrollView>
           </View>
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
-    backgroundColor: colors.coral,
+    backgroundColor: colors.actionCoral,
   },
-  reportButtonText: { ...typography.button, color: colors.brandForeground },
+  reportButtonText: { ...typography.button, color: colors.surface },
 });

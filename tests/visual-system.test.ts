@@ -35,6 +35,8 @@ test('shared button variants use the common height tokens and preserve accessibi
   assert.match(primary, /minHeight: controlHeights\.primary/);
   assert.match(primary, /borderRadius: radius\.pill/);
   assert.match(primary, /accessibilityLabel=\{label\}/);
+  assert.match(primary, /backgroundColor: colors\.actionCoral/);
+  assert.match(primary, /label: \{ \.\.\.typography\.button, color: colors\.surface \}/);
   assert.match(secondary, /minHeight: controlHeights\.secondary/);
   assert.match(secondary, /accessibilityRole="button"/);
 });
