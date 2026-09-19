@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.1 — neutral filter defaults first
+
+Starting from clean, fetched, remote-equal `MVP-1.2.0` publication `5373402d972c8862b802d1234f0b51b4ad292d35`, implementation `929541877275c24eb331bd2bdcb4c2927cbfbd8f` moves Flexible to the first/default position for Available For and Budget, adds Any as the first/default Who choice, and retains Any first/default for Age. Removing a custom party count returns to Any. An unconstrained Who selection is omitted from the existing Places request rather than being translated into a two-person constraint; explicit party choices are unchanged.
+
+Validation passed focused filter/discovery regressions **66/66**, typecheck, warning-free lint, the complete **551/551 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, persistence schemas, Supabase/Edge state, credentials, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.2.0 — age-aware discovery filter
 

@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.0` (`sponsays-mvp-v1.2.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.1` (`sponsays-mvp-v1.2.1`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -30,6 +30,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Current-location 2 km reload implementation: `5f4c4021031627326c3bef9e843c1d2dcd0b42b4` (`fix: reload current location at two kilometres`)
 - Modern static-pin restoration: `1c279fdf37e043e038cdac0b9c49f3b818952881` (`fix: restore modern map pins`)
 - Age-filter implementation: `1579a92019b820c5e7f814368fc9a80970ab442c` (`feat: add age discovery filter`)
+- Neutral filter-default correction: `929541877275c24eb331bd2bdcb4c2927cbfbd8f` (`fix: lead filters with neutral defaults`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -81,12 +82,24 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
-- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party, a $10-step custom budget wheel and Age choices after Who with `Any` as the default.
+- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party, a $10-step custom budget wheel and Age choices after Who. Optional rows lead with and initially select their neutral choice: `Flexible` for Available For/Budget and `Any` for Who/Age.
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.1 — neutral filter defaults first — 2026-09-19 Adelaide
+
+- Exact implementation: `929541877275c24eb331bd2bdcb4c2927cbfbd8f`, based on clean, fetched, remote-equal `MVP-1.2.0` publication `5373402d972c8862b802d1234f0b51b4ad292d35`.
+- Available For and Budget now place **Flexible** first and select it by default. Who adds **Any** as its first and default choice; Age remains **Any** first and selected by default.
+- Removing a custom party count returns Who to **Any**, matching custom duration/budget removal returning their neutral defaults.
+- Who = Any omits party size from the Google Places request instead of silently constraining discovery to two people. Explicit Who and custom-count choices retain their existing provider intent and cache identity.
+- When remains **Now** and Where remains **Current location** because those rows require authoritative time/location context rather than an unconstrained option.
+- Node 22.23.2/npm 10.9.3 validation: focused filter/discovery regressions passed **66/66**; typecheck passed; lint passed without warnings; the complete suite passed **551/551** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, map, pin, candidate eligibility, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android filter ordering/default acceptance are **NOT TESTED** for `MVP-1.2.1`.
 
 ## MVP-1.2.0 — age-aware discovery filter — 2026-09-19 Adelaide
 
