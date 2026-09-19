@@ -26,6 +26,12 @@ Runtime demo entry and fallback behavior was removed while retaining determinist
 
 Node 22.23.2/npm 10.9.3 validation passed typecheck, lint, **525/525 tests**, Expo Doctor **21/21**, an iOS export at 1,520 modules/62 files and Android export at 1,646 modules/66 files. Two live-only regressions replace two obsolete demo-mode cases. The two exact smoke directories were removed and no native project directory was generated. Authenticated physical-device behavior remains not tested.
 
+## Option 1 palette restoration
+
+Commit `2b2400602c3846370d0f93ce9ff45bdf5178f725` replaces the interim teal/sage Option 1B tokens with the founder-supplied Option 1 palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. The reference image is palette authority only; the existing decision-first Do screen, one recommendation, no numeric match score and supporting Around Me role remain unchanged. Accessible darker text derivatives retain WCAG AA contrast on the light brand controls.
+
+Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525/525 tests**, Expo Doctor **21/21**, iOS export at 1,520 modules/62 files and Android export at 1,646 modules/66 files. The exact smoke directories were removed and no native project directory was generated. No Supabase, provider, credential, migration, deployment, release or Pull Request state changed. Physical palette acceptance remains not tested.
+
 | Area / milestone | Commit | Commit message | Category | Review state | Database implication | Edge implication | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Audited main baseline | `25d8276` | Merge PR #5: do-search-filter foundation | Merge | main | Existing initial/auth migrations | Existing Supabase boundary | Last verified main baseline |
@@ -88,6 +94,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, lint, **525/525 tests**, Ex
 | Build Control 5 candidate | `bbba45f` | feat: assemble SDK 57 MVP candidate | Integrated candidate | branch-tested | — | — | 523/523 plus SDK 57 automated gates; physical and live-service acceptance remain open |
 | Build Control 6 acceptance baseline | `c2ca683` | docs: record SDK 57 candidate publication | Acceptance evidence baseline | automated-pass / physical-blocked | — | — | Exact tested SHA; neither physical platform was available |
 | Live build + soft coral | `57f8069` | feat: prioritize live build and restore soft coral palette | Successor implementation | local-validated / physical-live-not-tested | — | — | 525/525; configured live entry, honest Around Me states, current SDK 57 patches and founder Option 1B palette |
+| Option 1 palette restoration | `2b24006` | style: restore Option 1 brand palette | Visual authority correction | local-validated / physical-not-tested | — | — | Exact five-colour palette; 525/525, Expo Doctor 21/21 and both platform exports |
 
 ## Ledger rules
 

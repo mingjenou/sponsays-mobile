@@ -9,6 +9,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Sole active MVP branch: `codex/live-build-soft-coral`
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
+- Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
@@ -41,7 +42,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 ## Implemented systems
 
-- Expo SDK 57.0.24, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared decision-first soft-coral visual system; dependency and lockfile generation use npm 10.9.3.
+- Expo SDK 57.0.24, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared decision-first Option 1 visual system; dependency and lockfile generation use npm 10.9.3.
 - Required Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data.
 - Google Places Text and Nearby discovery through authenticated server boundaries; credentials never enter the mobile client.
 - Ticketmaster scheduled-event discovery normalized into the shared candidate pipeline.
@@ -75,6 +76,16 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Configured-client export smoke passed: iOS bundled 1,520 modules and produced 62 files; Android bundled 1,646 modules and produced 66 files. Exact paths `.expo/live-only-smoke-ios` and `.expo/live-only-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
 - No Supabase row, schema, migration, secret, function or deployment was changed. No branch was deleted, merged or rebased.
 - Authenticated physical-device acceptance remains **NOT TESTED**. Automated success is not live-provider or physical acceptance.
+
+## Option 1 palette restoration — 2026-09-19 Adelaide
+
+- Exact implementation: `2b2400602c3846370d0f93ce9ff45bdf5178f725` on `codex/live-build-soft-coral`; the branch name is historical and does not override the current palette authority.
+- Founder palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. Shared runtime, splash, shadow and chip tokens use this system, with darker accessible derivatives for text and state communication.
+- The supplied Option 1 reference is colour authority only. Its map-first home, numeric match score, multi-result browsing and navigation model were not adopted; Do remains decision-first and SponSays still returns one recommendation.
+- Node 22.23.2/npm 10.9.3 validation: typecheck passed; dotenv-disabled lint passed; **525/525 tests passed** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21** checks.
+- Credential-free export smoke passed: iOS bundled 1,520 modules and produced 62 files; Android bundled 1,646 modules and produced 66 files. Exact paths `.expo/palette-smoke-ios` and `.expo/palette-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
+- An initial lint invocation printed only the names of local public configuration variables through Expo's dotenv notice; no values were printed. Credited lint, Doctor and exports were rerun with dotenv disabled. No Supabase state, credentials, provider, migration, deployment, release or Pull Request was accessed or changed.
+- Physical-device visual and founder-journey acceptance remains **NOT TESTED** for this palette commit.
 
 ## Live build and soft-coral iteration — 2026-09-19 Adelaide
 
@@ -232,6 +243,6 @@ No application code, providers, Supabase project, migration, credential, deploym
 
 ## Engineering next step
 
-Run one fresh authenticated live journey on a physical iPhone against the then-current clean, remote-equal `codex/live-build-soft-coral` SHA. Verify sign-in, Do, Around Me, acceptance, restart persistence, completion, feedback and directions while recording device metadata and honest failures. Diagnose any empty live result from safe client/function status before changing provider logic. Android remains the next independent physical gate; deployment parity, migrations, merge and release remain separate decisions.
+Run one fresh authenticated live journey on a physical iPhone against the then-current clean, remote-equal `codex/live-build-soft-coral` SHA. Verify the exact Option 1 palette plus sign-in, Do, Around Me, acceptance, restart persistence, completion, feedback and directions while recording device metadata and honest failures. Diagnose any empty live result from safe client/function status before changing provider logic. Android remains the next independent physical gate; deployment parity, migrations, merge and release remain separate decisions.
 
 Historical ChatGPT conversation rendering performance is outside the mobile repository. The repository mitigation is context reduction: compact canonical docs, `npm run context:report`, one active write task, scoped branches and fresh conversations reconstructed from current Git.
