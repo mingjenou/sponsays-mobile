@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.2` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.2 — static modern native pin selection
+
+Starting from clean, fetched, remote-equal `MVP-1.2.1` publication `b02c723a24dc08ae6559551b5b09bf15c6534482`, implementation `7dae7cfaf126dcc4b205a51ae079567f838bd1f2` preserves the modern native pin, stable logical identity, exact coordinate and current geometry while strengthening iPhone native-selection suppression. Native selection is cleared before the app selection transition and again on the next frame, leaving blue-to-coral colour as the only selected-pin visual change and returning the prior pin to blue when another is selected. Current-zoom centering, preview, Android behavior, map style and provider behavior remain unchanged.
+
+Validation passed focused map/pin regressions **56/56**, a clean npm 10.9.3 install, typecheck, warning-free lint, the complete **551/551 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, database/provider state, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.2.1 — neutral filter defaults first
 

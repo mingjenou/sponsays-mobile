@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.1` (`sponsays-mvp-v1.2.1`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.2` (`sponsays-mvp-v1.2.2`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -31,6 +31,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Modern static-pin restoration: `1c279fdf37e043e038cdac0b9c49f3b818952881` (`fix: restore modern map pins`)
 - Age-filter implementation: `1579a92019b820c5e7f814368fc9a80970ab442c` (`feat: add age discovery filter`)
 - Neutral filter-default correction: `929541877275c24eb331bd2bdcb4c2927cbfbd8f` (`fix: lead filters with neutral defaults`)
+- Static modern-pin correction: `7dae7cfaf126dcc4b205a51ae079567f838bd1f2` (`fix: keep native map pins visually static`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -88,6 +89,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.2 — static modern native pin selection — 2026-09-19 Adelaide
+
+- Exact implementation: `7dae7cfaf126dcc4b205a51ae079567f838bd1f2`, based on clean, fetched, remote-equal `MVP-1.2.1` publication `b02c723a24dc08ae6559551b5b09bf15c6534482`.
+- Explore retains the modern platform-native marker, stable candidate key, exact coordinate and existing native geometry. No legacy pin, custom image, asset, transform, scale, wrapper or selected-marker key was introduced.
+- On iPhone, native annotation selection is suppressed before the app selection transition and again on the next rendered frame. The selected candidate changes only from Location Blue to Action Coral; choosing another candidate restores the previous pin to blue.
+- Current-zoom centering, sourced preview, map refresh behavior, Android pins, provider supply and every discovery/decision/persistence boundary remain unchanged.
+- Node 22.23.2/npm 10.9.3 validation: focused map/pin regressions passed **56/56**; a clean install added 832 packages and audited 833 with the existing 14 moderate transitive advisories unchanged; typecheck passed; lint passed without warnings; the complete suite passed **551/551** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, basemap, location, provider, candidate, engine, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android pin appearance, motion and selection acceptance are **NOT TESTED** for `MVP-1.2.2`.
 
 ## MVP-1.2.1 — neutral filter defaults first — 2026-09-19 Adelaide
 
