@@ -4,7 +4,6 @@ import type { User } from '@supabase/supabase-js';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import {
-  ActivityIndicator,
   BackHandler,
   Pressable,
   StyleSheet,
@@ -983,7 +982,7 @@ function DoContent({ user }: { user: User | null }) {
 
         {status === 'deciding' ? (
           <View style={styles.deciding} accessibilityLiveRegion="polite">
-            <DecisionMark loading />
+            <DecisionMark />
             <Text style={styles.decidingTitle}>SponSays is deciding…</Text>
             <Text style={styles.decidingCopy}>One good call. No shortlist.</Text>
           </View>
@@ -1119,11 +1118,10 @@ function DoContent({ user }: { user: User | null }) {
   );
 }
 
-function DecisionMark({ loading = false }: { loading?: boolean }) {
+function DecisionMark() {
   return (
     <View style={styles.decisionMark}>
       <Text style={styles.markSpark}>✦</Text>
-      {loading ? <ActivityIndicator color={colors.brandForeground} style={styles.markLoader} /> : null}
     </View>
   );
 }
@@ -1291,7 +1289,6 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   markSpark: { color: colors.brandForeground, fontSize: 28 },
-  markLoader: { position: 'absolute', bottom: -32 },
   resultContent: { alignItems: 'center', paddingTop: spacing.lg },
   resultEyebrow: { ...typography.eyebrow, color: colors.blueDark },
   resultTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xs, marginBottom: spacing.sm },

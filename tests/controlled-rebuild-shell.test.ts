@@ -16,6 +16,7 @@ test('canonical live shell keeps authenticated entry and the exact product quest
   assert.doesNotMatch(welcome, /without an account|demo/i);
   assert.match(tabs, /if \(!user\) return <Redirect href="\/\(auth\)\/welcome"/);
   assert.match(doScreen, /SponSays, what should I do\?/);
+  assert.doesNotMatch(doScreen, /ActivityIndicator/);
   assert.doesNotMatch(doScreen, /numeric match|match score|No account or location permission required/i);
 });
 
