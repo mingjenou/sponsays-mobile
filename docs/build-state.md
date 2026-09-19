@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.6` (`sponsays-mvp-v1.2.6`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.3.0` (`sponsays-mvp-v1.3.0`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -36,6 +36,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Numerical Age-label correction: `141bcf2b82f775e1c12f18e390aef2a205caede0` (`style: label age filters numerically`)
 - Unified 1 km current-location viewport: `d2333f0957d6794ac1ac7a38df696cf17ede5b56` (`fix: tighten current location to one kilometre`)
 - Selected live-map finalist validation: `05aebdfe6f18ba9edde346465f7f33605d53f93c` (`fix: validate selected live map finalists`)
+- Approved web and environmental-safety implementation: `d379bbcb668bec55a958e01f228ebf3278ac7003` (`feat: add approved web and environmental safety`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -83,8 +84,8 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Central hard eligibility, future opening-hours validation, event timing, temporal suitability, overnight/outdoor invariants and final recommendation validation.
 - Multi-source `ActivityCandidate`, provider registry, source evidence, entity resolution, field authority and temporal consistency foundations.
 - Search Intelligence planning, bounded budgets/recovery and a server-only Brave Search gateway using coarse locality only.
-- Bounded web evidence inspection and schema.org Event extraction foundation. The current unpublished milestone candidate activates only repository-approved, server-allowlisted Adelaide official sources through the canonical `ActivityCandidate` pipeline; raw leads remain excluded.
-- Server-side commercial weather and deterministic solar-light suitability in the current unpublished candidate. Result Controls and selected-finalist validation fail closed for exposed outdoor activities in rain, severe weather, unsafe darkness or missing evidence unless structured authoritative lighting/shelter evidence applies.
+- Bounded web evidence inspection and schema.org Event extraction foundation. `MVP-1.3.0` activates only repository-approved, server-allowlisted Adelaide official sources through the canonical `ActivityCandidate` pipeline; raw leads remain excluded.
+- Server-side commercial weather and deterministic solar-light suitability in `MVP-1.3.0`. Result Controls and selected-finalist validation fail closed for exposed outdoor activities in rain, severe weather, unsafe darkness or missing evidence unless structured authoritative lighting/shelter evidence applies.
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
@@ -95,14 +96,14 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
 
-## Unpublished approved-web and environmental-safety candidate — 2026-09-20 Adelaide
+## MVP-1.3.0 — approved web and environmental safety — 2026-09-20 Adelaide
 
-- Starts from clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`; it is not yet a numbered founder-reviewable version.
+- Exact implementation: `d379bbcb668bec55a958e01f228ebf3278ac7003`, based on clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`.
 - Adds three initial Adelaide/SA official domains to a client/server parity-checked allowlist. One QUICK acquisition may inspect at most three approved pages and only verified schema.org events can enter the canonical candidate pipeline.
 - Adds authenticated `discover-weather` source for an approved commercial Open-Meteo customer account. No public/free endpoint or client credential is supported.
 - Result Controls and selected-finalist validation hard-exclude exposed outdoor candidates in rain, snow, severe weather or darkness and pause them when weather/light evidence is unknown. Only retained official structured lighting/shelter evidence can apply the matching exception.
 - Preserves the published approximately 1 km Explore viewport, native pin identity/geometry, one-result output, authentication/RLS and existing migration set.
-- Local validation under npm 10.9.3: clean install added 832 packages and audited 833 with 14 moderate transitive advisories unchanged; typecheck and warning-free lint passed; complete suite passed **564/564**; Expo Doctor passed **21/21**; credential-free iOS export bundled 1,547 modules/62 files and Android bundled 1,673 modules/66 files. Deno CLI was unavailable for a separate function typecheck; shared parsers/contracts and source boundaries are covered by Node regressions.
+- Publication validation under Node 22.23.0/npm 10.9.3: clean install added 832 packages and audited 833 with 14 moderate transitive advisories unchanged; typecheck and warning-free lint passed; complete suite passed **564/564**; Expo Doctor passed **21/21**; credential-free iOS export bundled 1,547 modules/62 files and Android bundled 1,673 modules/66 files. Deno CLI was unavailable for a separate function typecheck; shared parsers/contracts and source boundaries are covered by Node regressions.
 - No function was deployed, no secret changed and no migration was applied. Physical devices, live provider/deployment parity, privacy/security, Google compliance, route authority, monitoring and founder release approval remain open in `docs/production-readiness-gates.md`.
 
 ## MVP-1.2.6 — selected live-map finalist validation — 2026-09-20 Adelaide
@@ -445,12 +446,13 @@ Checked-in authenticated function names:
 - `discover-places`
 - `discover-nearby`
 - `discover-events`
+- `discover-weather`
 - `lookup-destination`
 - `resolve-place-photo`
 - `discover-web`
 - `compute-route`
 
-Repository documentation records physically exercised real-place discovery and active Google/Ticketmaster paths. `discover-web` is manually invoked development diagnostics and does not participate in normal recommendations. `compute-route` is a foundation and is not activated as a normal recommendation call. Git cannot prove the currently deployed SHA; deployment provenance must be verified before release.
+Repository documentation records physically exercised real-place discovery and active Google/Ticketmaster paths. `MVP-1.3.0` wires bounded approved-source `discover-web` evidence and authenticated `discover-weather` evidence into normal recommendation acquisition, but neither checked-in function is claimed deployed. `compute-route` remains a foundation and is not activated as a normal recommendation call. Git cannot prove the currently deployed SHA; deployment provenance must be verified before release.
 
 Known server configuration/secret names only:
 
@@ -458,7 +460,9 @@ Known server configuration/secret names only:
 - `TICKETMASTER_API_KEY`
 - `BRAVE_SEARCH_API_KEY`
 - `GOOGLE_ROUTES_API_KEY`
+- `OPEN_METEO_API_KEY`
 - `WEB_SEARCH_PROVIDER`
+- `WEATHER_PROVIDER`
 - Supabase runtime-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 
 No secret values belong in this document or the mobile client.
@@ -496,7 +500,7 @@ Exact current coordinates may support device-authoritative location/route paths.
 
 - Google Places persistence compliance review is required before private beta; current durable provider-derived fields need an approved retention/rehydration design.
 - Live Edge deployment SHAs, secrets/configuration and database migration history require explicit environment verification.
-- Web evidence is development-only/non-participating until controlled 4F.1D activation through existing verification, Result Controls and Decision Policy.
+- Approved web and environmental evidence participate in the checked-out `MVP-1.3.0` code path, but live function deployment/source parity and provider configuration remain unverified.
 - The candidate needs a reviewed integration Pull Request; do not merge it automatically.
 - Route policy needs explicit product authority before assumed travel modes can create hard exclusions.
 - Global provider capability remains evidence-based and defaults unknown; English is the replaceable MVP provider-search policy, not a universal assumption.

@@ -4,17 +4,17 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
-## Unpublished approved-web and environmental-safety candidate
+## MVP-1.3.0 — approved web and environmental safety
 
-Starting from clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`, this bounded candidate adds a location-aware Adelaide registry of three official domains, server-enforced domain filtering, one capped structured-event evidence acquisition, projection through the canonical `ActivityCandidate`/entity/temporal/Result Controls/Decision Policy/finalist path, authenticated commercial weather, deterministic solar-light classification and fail-closed outdoor rain/darkness controls. Raw leads remain non-candidates and arbitrary crawling remains prohibited.
+Starting from clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`, implementation `d379bbcb668bec55a958e01f228ebf3278ac7003` adds a location-aware Adelaide registry of three official domains, server-enforced domain filtering, one capped structured-event evidence acquisition, projection through the canonical `ActivityCandidate`/entity/temporal/Result Controls/Decision Policy/finalist path, authenticated commercial weather, deterministic solar-light classification and fail-closed outdoor rain/darkness controls. Raw leads remain non-candidates and arbitrary crawling remains prohibited.
 
-The candidate adds no dependency or migration and has not deployed either updated `discover-web` or new `discover-weather`. It is not a numbered founder-reviewable version, PR, merged build, physical pass, live-service pass or production release. `docs/production-readiness-gates.md` is the separate release matrix.
+The milestone adds no dependency or migration and has not deployed either updated `discover-web` or new `discover-weather`. It is not a PR, merged build, physical pass, live-service pass or production release. `docs/production-readiness-gates.md` is the separate release matrix.
 
-Local validation passed a clean npm 10.9.3 install, typecheck, warning-free lint, **564/564 tests**, Expo Doctor **21/21**, credential-free iOS export at 1,547 modules/62 files and Android export at 1,673 modules/66 files. The 14 moderate transitive advisories remain disclosed and unchanged. Deno CLI was unavailable for a separate Edge Function typecheck. Temporary exports were removed; no native project was generated.
+Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typecheck, warning-free lint, **564/564 tests**, Expo Doctor **21/21**, credential-free iOS export at 1,547 modules/62 files and Android export at 1,673 modules/66 files. The 14 moderate transitive advisories remain disclosed and unchanged. Deno CLI was unavailable for a separate Edge Function typecheck. Temporary exports were removed; no native project was generated.
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.6` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.3.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 
