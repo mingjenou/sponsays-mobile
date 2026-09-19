@@ -8,7 +8,9 @@ Review state `branch-tested` means represented by the current branch and automat
 
 Founder direction superseded the earlier supporting-map layout after clean, fetched, remote-equal preflight of `codex/mvp-controlled-rebuild` at `fe467b850822bb1ed245c62903492d17a5e1c829`. Implementation commit `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` makes the existing live map the authenticated Explore landing surface, adds in-place query/shared filters, keeps blue-to-coral native pin selection, and stages one map query/filter draft into the existing one-result Picks engine. Follow-up `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` routes restored sessions, successful sign-in and all home-return actions to Explore.
 
-The implementation did not alter provider acquisition, confirmed-open/current-event eligibility, candidate contracts, Decision Policy, finalist validation, persistence, Supabase, Edge Functions or deployments. Node 22.23.2/npm 10.9.3 validation passed typecheck, warning-free lint, **536/536 tests**, Expo Doctor **21/21**, iOS export at 1,521 modules/62 files and Android export at 1,647 modules/66 files. Exact smoke directories were removed and no native project was generated. Physical map-first acceptance remains **NOT TESTED**.
+Founder screenshot feedback identified that the first pass retained too much of the former Around Me composition. After exact preflight at `652d71e067a7d3de16b266a8d797cdeca2775f46`, correction `d83c7e9045254d552522bdddc7c97446024a2ebc` replaces the floating overlay stack with a fixed cream header, map-edge search pill, reference-positioned location control, coral SponSays action immediately above the tabs and an over-map filter sheet. The redundant location subtitle, filter summary and tap hint are removed.
+
+The implementation did not alter provider acquisition, confirmed-open/current-event eligibility, candidate contracts, Decision Policy, finalist validation, persistence, Supabase, Edge Functions or deployments. Node 22.23.2/npm 10.9.3 validation after the correction passed typecheck, lint, **537/537 tests**, Expo Doctor **21/21**, iOS export at 1,521 modules/62 files and Android export at 1,647 modules/66 files. Exact temporary export output was removed and no native project was generated. Physical map-first acceptance remains **NOT TESTED**.
 
 ## MVP Controlled Rebuild 1 — canonical live product shell
 
@@ -120,6 +122,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP Controlled Rebuild 1 | `0d0e8a9` | feat: rebuild canonical live product shell | Integrated authenticated shell | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 532/532; action-before-Planned flow, recovery, keyboard/safe-area/back behavior; no PR or deployment |
 | Map-first Explore home | `577d01b` | feat: make live map the product home | Founder-directed shell iteration | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 536/536; Explore landing, in-place search/filters, coral SponSays handoff; no PR or deployment |
 | Map-first entry correction | `a0b0fb1` | fix: route authenticated entry to Explore | Navigation correction | branch-tested / physical-not-tested | — | — | Sign-in/session restoration and home-return paths now open Explore |
+| Map-reference visual correction | `d83c7e9` | fix: align Explore with map reference | Visual correction | branch-tested / physical-not-tested | — | — | 537/537; fixed cream header, map-edge search, over-map filters and coral CTA; no PR or deployment |
 
 ## Ledger rules
 

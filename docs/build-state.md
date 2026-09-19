@@ -11,6 +11,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
 - Map-first authenticated-entry correction: `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` (`fix: route authenticated entry to Explore`)
+- Map-reference visual correction: `d83c7e9045254d552522bdddc7c97446024a2ebc` (`fix: align Explore with map reference`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -73,12 +74,13 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 - Exact implementation: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` on `codex/mvp-controlled-rebuild`, based on clean, fetched and remote-equal `fe467b850822bb1ed245c62903492d17a5e1c829`.
 - Exact authenticated-entry correction: `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f`; session restoration, successful sign-in, legacy onboarding exits and empty-state home actions now return to Explore rather than bypassing it through Picks.
-- Authenticated entry now lands on Explore. The platform-native live map remains full-screen beneath a compact profile/title row, a “What feels good right now?” query field, a filter action and the active filter summary.
+- Exact map-reference visual correction: `d83c7e9045254d552522bdddc7c97446024a2ebc`, based on clean, fetched and remote-equal `652d71e067a7d3de16b266a8d797cdeca2775f46`.
+- Authenticated entry lands on Explore. A fixed Warm Cream profile/title/filter header now follows the supplied map-home composition, its white “What feels good right now?” search pill overlaps the live map edge, and the map fills all remaining space above the tabs. The redundant location subtitle, filter-summary chip and tap hint were removed.
 - The map still renders only confirmed-open PLACE/ACTIVITY candidates and current/near-now verified EVENT candidates. Native pins remain blue and turn Action Coral only while selected; the sourced preview, directions and planning actions remain intact.
-- A persistent Action Coral SponSays button sits above the tabs. The filter sheet reuses the existing three-row date/time wheel and current/city location selection and presents the same SponSays action instead of a separate Apply step.
+- A persistent Action Coral SponSays button sits immediately above the tabs, with one reference-positioned current-location control. The filter UI is now an over-map bottom sheet on Explore; it reuses the existing three-row date/time wheel and current/city location selection and keeps the same SponSays action at its bottom.
 - The map query/filter draft crosses a bounded in-memory handoff into the existing Picks engine. Hard eligibility, Result Controls, Decision Policy, finalist validation, one immutable decision clock, exact-place/negation/rejected-place handling and exactly-one-result output are unchanged.
 - The tab labels now follow the approved first-stage shell: Explore, Picks, Saved and Me. Their interior redesign beyond the Explore home is intentionally deferred.
-- Node 22.23.2/npm 10.9.3 validation: typecheck passed; warning-free dotenv-disabled lint passed; **536/536 tests passed** with 0 failed, cancelled, skipped or todo.
+- Node 22.23.2/npm 10.9.3 validation after the visual correction: typecheck passed; lint passed; **537/537 tests passed** with 0 failed, cancelled, skipped or todo.
 - Expo Doctor passed **21/21**. Credential-free export smoke passed with iOS at 1,521 modules/62 files and Android at 1,647 modules/66 files; exact `.expo/map-home-smoke-*` directories were removed and no `ios/` or `android/` project was generated.
 - No Supabase row, schema, migration, secret, provider configuration, Edge Function or deployment changed. No native project, historical merge/cherry-pick, Pull Request, merge or release action occurred.
 - Physical iPhone and Android acceptance are **NOT TESTED** for this exact map-first implementation. Automated checks do not establish map-tile rendering, layout fit, keyboard behavior or live-provider behavior on a physical phone.
