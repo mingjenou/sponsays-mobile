@@ -54,15 +54,26 @@ test('map decision handoff clones filters and remains idempotent during developm
 });
 
 test('the Explore SponSays action enters deciding immediately and starts the existing one-result engine', async () => {
-  const mapHome = await source('app/(tabs)/around-me.tsx');
+  const [mapHome, rootLayout, decisionRoute] = await Promise.all([
+    source('app/(tabs)/around-me.tsx'),
+    source('app/_layout.tsx'),
+    source('app/decision.tsx'),
+  ]);
   const doScreen = await source('app/(tabs)/do.tsx');
   assert.match(mapHome, /label="SponSays"[\s\S]*onPress=\{\(\) => launchDecision\(\)\}/);
+  assert.match(mapHome, /pathname: '\/decision'/);
+  assert.match(rootLayout, /name="decision"[\s\S]*presentation: 'transparentModal'/);
+  assert.match(rootLayout, /contentStyle: \{ backgroundColor: 'transparent' \}/);
+  assert.match(decisionRoute, /export \{ default \} from '\.\/\(tabs\)\/do'/);
   assert.match(doScreen, /readMapHomeDecision\(mapDecisionId\)/);
   assert.match(doScreen, /useState<DecisionStatus>\(\(\) => initialDecision \? 'deciding' : 'idle'\)/);
   assert.match(doScreen, /const initialDecisionTimer = setTimeout\(\(\) => void decide\(\), 0\)/);
   assert.match(doScreen, /return \(\) => clearTimeout\(initialDecisionTimer\)/);
   assert.doesNotMatch(doScreen, /initialDecisionStarted/);
-  assert.match(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
+  assert.match(doScreen, /<BlurView[\s\S]*blurMethod="dimezisBlurViewSdk31Plus"/);
+  assert.match(doScreen, /<View accessibilityViewIsModal style=\{styles\.overlayWindow\}>/);
+  assert.match(doScreen, /if \(initialDecision\) router\.back\(\)/);
+  assert.doesNotMatch(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
   assert.match(doScreen, /label="View Experience"/);
   assert.match(doScreen, /accessibilityLabel="Show me another"/);

@@ -46,6 +46,14 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="decision"
+            options={{
+              animation: 'fade',
+              contentStyle: { backgroundColor: 'transparent' },
+              presentation: 'transparentModal',
+            }}
+          />
           <Stack.Screen name="recommendation/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="planned/index" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="planned/[id]" options={{ animation: 'slide_from_right' }} />

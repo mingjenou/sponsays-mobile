@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   BackHandler,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -948,13 +951,15 @@ function DoContent({
     cacheRecommendation(routeKey, recommendation);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     invalidateDiscoverySession();
-    router.push({
+    const recommendationRoute = {
       pathname: '/recommendation/[id]',
       params: {
         id: routeKey,
         planId: planned.id,
       },
-    });
+    } as const;
+    if (initialDecision) router.replace(recommendationRoute);
+    else router.push(recommendationRoute);
   };
 
   const resetSession = useCallback(() => {
@@ -981,7 +986,7 @@ function DoContent({
 
   const closeDecision = useCallback(() => {
     resetSession();
-    if (initialDecision) router.replace('/(tabs)/around-me');
+    if (initialDecision) router.back();
   }, [initialDecision, resetSession]);
 
   useFocusEffect(
@@ -996,8 +1001,8 @@ function DoContent({
   );
 
   if (status !== 'idle') {
-    return (
-      <ScreenContainer contentStyle={styles.revealPage}>
+    const decisionSurface = (
+      <>
         <View style={styles.revealHeader}>
           <BrandMark compact />
           <Pressable
@@ -1058,8 +1063,35 @@ function DoContent({
             <PrimaryButton label="ADJUST SEARCH" onPress={closeDecision} />
           </View>
         )}
-      </ScreenContainer>
+      </>
     );
+
+    if (initialDecision) {
+      return (
+        <View style={styles.overlayRoot}>
+          <BlurView
+            blurMethod="dimezisBlurViewSdk31Plus"
+            intensity={32}
+            tint="light"
+            style={StyleSheet.absoluteFill}
+          />
+          <View pointerEvents="none" style={styles.overlayScrim} />
+          <SafeAreaView style={styles.overlaySafeArea}>
+            <ScrollView
+              alwaysBounceVertical={false}
+              contentContainerStyle={styles.overlayScrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View accessibilityViewIsModal style={styles.overlayWindow}>
+                {decisionSurface}
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      );
+    }
+
+    return <ScreenContainer contentStyle={styles.revealPage}>{decisionSurface}</ScreenContainer>;
   }
 
   return (
@@ -1298,6 +1330,33 @@ const styles = StyleSheet.create({
   locationTitle: { ...typography.caption, color: colors.charcoal },
   locationMeta: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
   revealPage: { minHeight: '100%', paddingTop: spacing.md, paddingBottom: spacing.xl },
+  overlayRoot: { flex: 1, backgroundColor: 'transparent' },
+  overlayScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(31, 31, 35, 0.16)',
+  },
+  overlaySafeArea: { flex: 1 },
+  overlayScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
+  },
+  overlayWindow: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'rgba(255, 246, 230, 0.96)',
+    ...shadows.card,
+  },
   revealHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   providerMessage: { ...typography.caption, color: colors.charcoalSoft, marginTop: spacing.sm, textAlign: 'center' },
   closeButton: {

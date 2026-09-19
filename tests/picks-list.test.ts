@@ -34,7 +34,7 @@ test('Picks is a chosen-activity list and not another discovery surface', async 
   assert.match(picks, /icon="sparkles-outline"[\s\S]*title="Nothing picked yet\."/);
   assert.doesNotMatch(picks, /Choose I.?M IN|Choose an experience|it will appear here/);
   assert.doesNotMatch(picks, /DiscoveryFilterModal|stageMapHomeDecision|TextInput|Show me another/);
-  assert.match(map, /pathname: '\/\(tabs\)\/do'/);
+  assert.match(map, /pathname: '\/decision'/);
 });
 
 test('the local Picks cache remains private to the authenticated user', () => {

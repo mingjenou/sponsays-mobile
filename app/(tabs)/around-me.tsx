@@ -137,7 +137,7 @@ function AroundMeContent({ user }: { user: User }) {
     setFiltersVisible(false);
     const mapDecisionId = stageMapHomeDecision(query, nextFilters);
     router.push({
-      pathname: '/(tabs)/do',
+      pathname: '/decision',
       params: { mapDecisionId },
     });
   };
