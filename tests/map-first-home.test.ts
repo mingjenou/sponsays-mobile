@@ -8,10 +8,16 @@ import { createDefaultDiscoveryFilters } from '../src/features/discovery/options
 const source = (path: string) => readFile(resolve(path), 'utf8');
 
 test('authenticated tabs land on the map-first Explore surface', async () => {
-  const tabs = await source('app/(tabs)/_layout.tsx');
+  const [tabs, signIn, entryRoute] = await Promise.all([
+    source('app/(tabs)/_layout.tsx'),
+    source('app/(auth)/sign-in.tsx'),
+    source('src/features/auth/entryRoute.ts'),
+  ]);
   assert.match(tabs, /initialRouteName="around-me"/);
   assert.match(tabs, /name="around-me" options=\{\{ title: 'Explore' \}\}/);
   assert.match(tabs, /name="do" options=\{\{ title: 'Picks' \}\}/);
+  assert.match(signIn, /router\.replace\('\/\(tabs\)\/around-me'\)/);
+  assert.match(entryRoute, /hasAuthenticatedUser \? '\/\(tabs\)\/around-me'/);
 });
 
 test('map home keeps search, filters, coral decision action, and native selected pins together', async () => {

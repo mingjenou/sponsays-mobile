@@ -1,2 +1,2 @@
 export const getInitialRoute = (hasAuthenticatedUser: boolean) =>
-  hasAuthenticatedUser ? '/(tabs)/do' as const : '/(auth)/welcome' as const;
+  hasAuthenticatedUser ? '/(tabs)/around-me' as const : '/(auth)/welcome' as const;

@@ -31,7 +31,7 @@ export default function OnboardingScreen() {
 
   const completeOnboarding = async () => {
     if (!user) {
-      router.replace('/(tabs)/do');
+      router.replace('/(tabs)/around-me');
       return;
     }
 
@@ -55,7 +55,7 @@ export default function OnboardingScreen() {
       return;
     }
 
-    router.replace('/(tabs)/do');
+    router.replace('/(tabs)/around-me');
   };
 
   return (
@@ -67,7 +67,7 @@ export default function OnboardingScreen() {
       >
         <View style={styles.topRow}>
           <Text style={styles.step}>A QUICK HELLO</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/do')} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)/around-me')} hitSlop={12}>
             <Text style={styles.skip}>Skip</Text>
           </Pressable>
         </View>
@@ -127,7 +127,7 @@ export default function OnboardingScreen() {
               <Text accessibilityLiveRegion="polite" style={styles.error}>{saveError}</Text>
               <TextButton
                 label="Continue without saving"
-                onPress={() => router.replace('/(tabs)/do')}
+                onPress={() => router.replace('/(tabs)/around-me')}
               />
             </>
           ) : (

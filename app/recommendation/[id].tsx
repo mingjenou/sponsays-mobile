@@ -54,13 +54,13 @@ export default function RecommendationActionScreen() {
         <EmptyState
           icon={planId ? 'calendar-outline' : 'alert-circle-outline'}
           title={planId ? 'Your plan is still available.' : 'That SponSay wandered off.'}
-          message={planId ? 'Open Planned to continue with the accepted experience.' : 'Return to Do and ask for another call.'}
+          message={planId ? 'Open Planned to continue with the accepted experience.' : 'Return to Explore and ask for another call.'}
         />
         <PrimaryButton
-          label={planId ? 'VIEW PLAN' : 'BACK TO DO'}
+          label={planId ? 'VIEW PLAN' : 'BACK TO EXPLORE'}
           onPress={() => planId
             ? router.replace({ pathname: '/planned/[id]', params: { id: planId } })
-            : router.replace('/(tabs)/do')}
+            : router.replace('/(tabs)/around-me')}
         />
       </ScreenContainer>
     );

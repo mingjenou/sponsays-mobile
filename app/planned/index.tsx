@@ -59,7 +59,7 @@ export default function PlannedScreen() {
       ) : plans.length === 0 ? (
         <View style={styles.empty}>
           <EmptyState icon="calendar-outline" title="Nothing planned yet." message="Choose I’M IN on a SponSay and it will land here." />
-          <PrimaryButton label="BACK TO DO" onPress={() => router.replace('/(tabs)/do')} />
+          <PrimaryButton label="BACK TO EXPLORE" onPress={() => router.replace('/(tabs)/around-me')} />
         </View>
       ) : (
         <View style={styles.list}>
