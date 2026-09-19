@@ -10,7 +10,7 @@ Starting from the clean, fetched, remote-equal `MVP-1.3.0` publication `b197cf26
 
 The same commit reads completed plans through the existing authenticated/RLS-scoped table, centrally excludes exact provider identities and opens at most one deterministic revisit identity on approximately one in ten user/locality/date contexts. It adds no dependency or migration. It does not deploy either function, change a secret, weaken authentication/RLS, create a version tag or claim production readiness. The separate release gates remain open in `docs/production-readiness-gates.md`.
 
-Validation under the repository Node/npm environment passed typecheck, warning-free lint, focused web/classification/corroboration/history/Result Controls/environmental regressions **51/51**, and the complete suite **571/571** with 0 failed, cancelled, skipped or todo.
+Validation under Node 22.23.0/npm 10.9.3 passed typecheck, warning-free lint, focused web/classification/corroboration/history/Result Controls/environmental regressions **51/51**, the complete suite **571/571** with 0 failed, cancelled, skipped or todo, Expo Doctor **21/21**, credential-free iOS export at 1,549 modules/62 files and Android export at 1,675 modules/66 files. Temporary output was moved to Trash; no native project was generated.
 
 ## MVP-1.3.0 — approved web and environmental safety
 

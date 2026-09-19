@@ -115,7 +115,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Every accepted search page becomes a non-recommendable `ActivityCandidate` classified `AUTHORITATIVE`, `CORROBORATED`, `DISCOVERY_ONLY` or `SIGNAL_ONLY`. Discovery-only and signal-only pages cannot establish event facts. One corroborated source is insufficient; two independent matching approved sources may verify a resolved event.
 - Completed exact provider identities from the existing authenticated/RLS-scoped `planned_experiences` table are excluded centrally. At most one deterministic identity is revisit-eligible on approximately one in ten user/locality/date contexts; no other hard constraint is relaxed.
 - Preserves the published approximately 1 km viewport, one-result contract, live-discovery finalist correction, environmental hard exclusions, authentication/RLS and existing migration set.
-- Local validation: typecheck and warning-free lint passed; complete suite passed **571/571** with 0 failed, cancelled, skipped or todo. No function was deployed, no secret changed, no migration was applied, and no version/tag was created.
+- Local validation under Node 22.23.0/npm 10.9.3: typecheck and warning-free lint passed; complete suite passed **571/571** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**; credential-free iOS export bundled 1,549 modules/62 files and Android bundled 1,675 modules/66 files. Temporary export output was moved to Trash and no native project was generated. No function was deployed, no secret changed, no migration was applied, and no version/tag was created.
 
 ## MVP-1.2.6 — selected live-map finalist validation — 2026-09-20 Adelaide
 
