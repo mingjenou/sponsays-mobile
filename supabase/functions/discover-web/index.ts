@@ -8,6 +8,11 @@ import {
   inspectBraveWebLeads,
   WEB_SOURCE_INSPECTION_MODE,
 } from '../_shared/webSourceInspection.ts';
+import {
+  appendApprovedSourceScope,
+  approvedWebSourcesForLocality,
+  filterApprovedWebLeads,
+} from '../_shared/approvedWebSources.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -67,7 +72,37 @@ Deno.serve(async (request) => {
   }
 
   const startedAt = Date.now();
-  const result = await executeBraveWebSearch(validated.value, apiKey);
+  const approvedSources = inspectionMode === WEB_SOURCE_INSPECTION_MODE
+    ? approvedWebSourcesForLocality(validated.value.coarseLocality)
+    : [];
+  if (inspectionMode === WEB_SOURCE_INSPECTION_MODE && approvedSources.length === 0) {
+    return json({
+      leads: [],
+      inspections: [],
+      health: 'HEALTHY',
+      provider: 'brave-search',
+      diagnostics: {
+        resultCount: 0,
+        approvedSourceCount: 0,
+        latencyMs: Date.now() - startedAt,
+        countryCodePresent: Boolean(validated.value.countryCode),
+        marketCountryUnavailable: !validated.value.countryCode,
+        geographyStrategy: validated.value.geographyStrategy,
+        inspectionAttemptedCount: 0,
+        inspectionSuccessCount: 0,
+        structuredEventCount: 0,
+        inspectionParseFailureCount: 0,
+        inspectionLatencyMs: 0,
+      },
+    });
+  }
+  const scopedRequest = inspectionMode === WEB_SOURCE_INSPECTION_MODE
+    ? {
+        ...validated.value,
+        query: appendApprovedSourceScope(validated.value.query, approvedSources),
+      }
+    : validated.value;
+  const result = await executeBraveWebSearch(scopedRequest, apiKey);
   if (!result.ok) {
     const health = result.code === 'PROVIDER_RATE_LIMITED' || result.code === 'PROVIDER_TIMEOUT'
       ? 'DEGRADED'
@@ -75,17 +110,21 @@ Deno.serve(async (request) => {
     return json({ error: { code: result.code, message: result.message }, health }, result.status);
   }
 
+  const eligibleLeads = inspectionMode === WEB_SOURCE_INSPECTION_MODE
+    ? filterApprovedWebLeads(result.leads, approvedSources)
+    : result.leads;
   const inspection = inspectionMode === WEB_SOURCE_INSPECTION_MODE
-    ? await inspectBraveWebLeads(result.leads)
+    ? await inspectBraveWebLeads(eligibleLeads)
     : undefined;
 
   return json({
-    leads: result.leads,
+    leads: eligibleLeads,
     ...(inspection ? { inspections: inspection.inspections } : {}),
     health: 'HEALTHY',
     provider: 'brave-search',
     diagnostics: {
-      resultCount: result.leads.length,
+      resultCount: eligibleLeads.length,
+      approvedSourceCount: approvedSources.length,
       latencyMs: Date.now() - startedAt,
       freshnessFilter: result.diagnostics.freshnessFilter,
       countryCodePresent: result.diagnostics.countryCodePresent,

@@ -293,3 +293,9 @@ Age should materially affect one-result discovery without inventing legal admiss
 **Consequences**
 
 Changing Age invalidates candidate and recent-context identity. No persistence schema, Edge Function request contract, provider-call budget or credential boundary changes. Physical-device testing must confirm the new controls, default and representative live results.
+
+## ADR-021 — Approved web evidence and environmental safety
+
+Location-aware web discovery is a bounded provider adapter, not a crawler. The server owns the approved-domain and locality scope, while the client registry retains authority, legal-use and provenance policy. Only verified structured event facts may be projected into the existing `ActivityCandidate`; raw leads never become results. The established entity resolution, temporal verification, Result Controls, Decision Policy and selected-finalist validation remain the only path to one recommendation.
+
+Weather is a server-side environmental evidence provider. The mobile client never holds the commercial provider key. Solar-light classification is deterministic from candidate coordinates and the immutable requested instant. Result Controls fail closed for exposed outdoor supply when weather is missing, precipitation or severe weather is present, or light is unsafe; the selected finalist is checked again. Lighting and shelter exceptions require retained authoritative structured evidence and cannot be inferred from prose, user intent or model output. See `docs/source-and-environmental-policy.md` and `docs/production-readiness-gates.md`.

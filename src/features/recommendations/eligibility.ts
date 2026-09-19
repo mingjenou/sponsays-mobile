@@ -139,9 +139,6 @@ const addReason = (reasons: EligibilityReason[], reason: EligibilityReason): voi
   if (!reasons.includes(reason)) reasons.push(reason);
 };
 
-const hasExplicitOvernightOutdoorIntent = (query: string): boolean =>
-  /\b(beach|hike|hiking|trail|night walk|walk|walking)\b/i.test(query);
-
 const candidateDistance = (
   candidate: DiscoveryCandidate,
   context: EligibilityContext,
@@ -204,8 +201,7 @@ export const evaluateCandidateEligibility = (
   const temporalSuitability = context.timeZone
     ? getTemporalSuitability(candidate, context.requestedDateTime, context.timeZone)
     : undefined;
-  if (temporalSuitability?.emptySurpriseEligible === false &&
-    !hasExplicitOvernightOutdoorIntent(context.query)) {
+  if (temporalSuitability?.emptySurpriseEligible === false) {
     addReason(reasons, 'TEMPORALLY_UNSUITABLE');
   }
 

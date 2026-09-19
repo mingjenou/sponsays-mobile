@@ -81,7 +81,7 @@ test('context report is concise and omits credential-bearing remote configuratio
   assert.match(result.stdout, /Repository: mingjenou\/sponsays-mobile/);
   assert.match(result.stdout, /Ahead\/behind vs main:/);
   assert.match(result.stdout, /Migrations: 8/);
-  assert.match(result.stdout, /Edge Functions \(7\):/);
+  assert.match(result.stdout, /Edge Functions \(8\):/);
   assert.doesNotMatch(result.stdout, /https?:\/\/|API_KEY=|JWT=|TOKEN=/i);
   assert.ok(result.stdout.trim().split('\n').length <= 25);
 });

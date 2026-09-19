@@ -112,9 +112,9 @@ test('daytime restores normal outdoor eligibility', () => {
   );
 });
 
-test('explicit hike intent at 1 AM bypasses Empty Surprise temporal exclusion', () => {
-  assert.deepEqual(applyHardFilters([hike, bakery], context(oneAm, 'hike')).map(({ id }) => id), [hike.id, bakery.id]);
-  assert.equal(makeRecommendation([hike, bakery], context(oneAm, 'hike'), () => 0)?.place.id, hike.id);
+test('explicit hike intent at 1 AM cannot bypass outdoor temporal safety', () => {
+  assert.deepEqual(applyHardFilters([hike, bakery], context(oneAm, 'hike')).map(({ id }) => id), [bakery.id]);
+  assert.equal(makeRecommendation([hike, bakery], context(oneAm, 'hike'), () => 0), undefined);
 });
 
 test('verified 24-hour bakery has meaningful overnight Empty Surprise probability', () => {

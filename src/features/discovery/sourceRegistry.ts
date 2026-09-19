@@ -50,6 +50,10 @@ export interface SourceDefinition {
   readonly parser?: string;
   readonly reliability?: number;
   readonly legalUsageStatus: LegalUsageStatus;
+  /** Human-review evidence for why this source may participate in bounded discovery. */
+  readonly policyUrl?: string;
+  readonly policyReviewedAt?: string;
+  readonly allowedUses?: readonly ('SEARCH_DISCOVERY' | 'STRUCTURED_EVENT_FACTS' | 'ATTRIBUTION_LINK')[];
   readonly lastSuccessfulFetch?: string;
   readonly lastFailure?: string;
 }
@@ -67,6 +71,13 @@ export interface SourceRegistry {
 const matchesOptionalRegion = (sourceValue: string | undefined, requestedValue: string | undefined): boolean =>
   !sourceValue || !requestedValue || sourceValue.toLocaleLowerCase() === requestedValue.toLocaleLowerCase();
 
+const approvedForStructuredWeb = (source: SourceDefinition): boolean =>
+  source.enabled &&
+  source.legalUsageStatus === 'APPROVED' &&
+  Boolean(source.domain) &&
+  (source.accessMethod === 'STRUCTURED_WEB' || source.accessMethod === 'OFFICIAL_WEBSITE') &&
+  Boolean(source.allowedUses?.includes('STRUCTURED_EVENT_FACTS'));
+
 export const createSourceRegistry = (sources: readonly SourceDefinition[]): SourceRegistry => ({
   sources,
   get: (sourceId) => sources.find((source) => source.id === sourceId),
@@ -77,6 +88,26 @@ export const createSourceRegistry = (sources: readonly SourceDefinition[]): Sour
     .filter((source) => !category || source.categories.length === 0 || source.categories.includes(category))
     .sort((left, right) => right.priority - left.priority),
 });
+
+/**
+ * Selects only explicitly reviewed sources for the resolved coarse locality.
+ * A constrained source never becomes global when locality evidence is absent.
+ */
+export const approvedStructuredWebSourcesFor = (
+  registry: SourceRegistry,
+  input: { readonly countryCode?: string; readonly region?: string; readonly city?: string },
+): readonly SourceDefinition[] => registry.sources
+  .filter(approvedForStructuredWeb)
+  .filter((source) => !source.country || (
+    Boolean(input.countryCode) && source.country.toLocaleUpperCase() === input.countryCode!.toLocaleUpperCase()
+  ))
+  .filter((source) => !source.region || (
+    Boolean(input.region) && source.region.toLocaleLowerCase() === input.region!.toLocaleLowerCase()
+  ))
+  .filter((source) => !source.city || (
+    Boolean(input.city) && source.city.toLocaleLowerCase() === input.city!.toLocaleLowerCase()
+  ))
+  .sort((left, right) => right.priority - left.priority);
 
 export const MVP_SOURCE_DEFINITIONS = [
   {
@@ -104,26 +135,69 @@ export const MVP_SOURCE_DEFINITIONS = [
     legalUsageStatus: 'APPROVED',
   },
   {
-    id: 'official-structured-events',
-    name: 'Approved official event pages',
+    id: 'city-of-adelaide-events',
+    name: 'City of Adelaide',
+    domain: 'cityofadelaide.com.au',
     sourceType: 'STRUCTURED_EVENTS',
+    country: 'AU',
+    city: 'Adelaide',
     categories: ['events'],
     accessMethod: 'STRUCTURED_WEB',
     authority: 'OFFICIAL_ORGANIZER',
-    enabled: false,
-    priority: 90,
+    enabled: true,
+    priority: 96,
     parser: 'schema.org/Event',
-    legalUsageStatus: 'REVIEW_REQUIRED',
+    reliability: 0.95,
+    legalUsageStatus: 'APPROVED',
+    policyReviewedAt: '2026-09-20',
+    allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
   },
   {
-    id: 'official-tourism',
-    name: 'Approved tourism and destination sources',
+    id: 'south-australia-tourism',
+    name: 'South Australia Tourism',
+    domain: 'southaustralia.com',
     sourceType: 'TOURISM',
+    country: 'AU',
+    region: 'South Australia',
     categories: [],
-    accessMethod: 'TOURISM',
+    accessMethod: 'OFFICIAL_WEBSITE',
     authority: 'TOURISM',
+    enabled: true,
+    priority: 92,
+    parser: 'schema.org/Event',
+    reliability: 0.92,
+    legalUsageStatus: 'APPROVED',
+    policyReviewedAt: '2026-09-20',
+    allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
+  },
+  {
+    id: 'adelaide-festival-centre-events',
+    name: 'Adelaide Festival Centre',
+    domain: 'adelaidefestivalcentre.com.au',
+    sourceType: 'STRUCTURED_EVENTS',
+    country: 'AU',
+    city: 'Adelaide',
+    categories: ['events'],
+    accessMethod: 'OFFICIAL_WEBSITE',
+    authority: 'OFFICIAL_VENUE',
+    enabled: true,
+    priority: 94,
+    parser: 'schema.org/Event',
+    reliability: 0.95,
+    legalUsageStatus: 'APPROVED',
+    policyReviewedAt: '2026-09-20',
+    allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
+  },
+  {
+    id: 'unreviewed-official-web',
+    name: 'Other official event and tourism pages',
+    sourceType: 'WEB_DISCOVERY',
+    categories: ['events'],
+    accessMethod: 'STRUCTURED_WEB',
+    authority: 'UNKNOWN',
     enabled: false,
-    priority: 70,
+    priority: 0,
+    parser: 'schema.org/Event',
     legalUsageStatus: 'REVIEW_REQUIRED',
   },
 ] as const satisfies readonly SourceDefinition[];

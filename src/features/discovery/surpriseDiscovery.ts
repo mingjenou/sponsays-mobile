@@ -33,6 +33,7 @@ export type SurpriseCandidateProvenance =
   | 'semantic_search'
   | 'nearby_support'
   | 'ticketmaster'
+  | 'official_web'
   | 'diversity_expansion';
 
 export interface SurpriseDiscoveryOptions {
@@ -47,7 +48,9 @@ export interface SurpriseDiscoveryDiagnostics {
   eventRawCount: number;
   mergedRawCount: number;
   uniqueAfterDedupeCount: number;
-  sourceDistribution: Record<SurpriseCandidateProvenance, number>;
+  sourceDistribution: Record<Exclude<SurpriseCandidateProvenance, 'official_web'>, number> & {
+    official_web?: number;
+  };
   diversityExpansionTriggered: boolean;
   diversityExpansionCandidateCount: number;
 }
@@ -203,16 +206,18 @@ export const limitSurpriseRawUniverse = (
   const semantic: DiscoveryCandidate[] = [];
   const nearby: DiscoveryCandidate[] = [];
   const events: DiscoveryCandidate[] = [];
+  const officialWeb: DiscoveryCandidate[] = [];
   const expansion: DiscoveryCandidate[] = [];
   candidates.forEach((candidate) => {
     const sources = provenance.get(getCandidateProviderIdentity(candidate)) ?? [];
-    if (sources.includes('ticketmaster')) events.push(candidate);
+    if (sources.includes('official_web')) officialWeb.push(candidate);
+    else if (sources.includes('ticketmaster')) events.push(candidate);
     else if (sources.includes('nearby_support')) nearby.push(candidate);
     else if (sources.includes('diversity_expansion')) expansion.push(candidate);
     else semantic.push(candidate);
   });
   return [
-    ...interleaveSourceBuckets([nearby, events]),
+    ...interleaveSourceBuckets([nearby, events, officialWeb]),
     ...interleaveSourceBuckets([semantic, expansion]),
   ].slice(0, limit);
 };
@@ -250,18 +255,49 @@ const aggregateProviderHealth = (health: readonly ProviderHealth[]): ProviderHea
   return 'DEGRADED';
 };
 
-const createEmptySourceDistribution = (): Record<SurpriseCandidateProvenance, number> => ({
+const createEmptySourceDistribution = (): SurpriseDiscoveryDiagnostics['sourceDistribution'] => ({
   semantic_search: 0,
   nearby_support: 0,
   ticketmaster: 0,
   diversity_expansion: 0,
 });
 
+export const appendSurpriseCandidates = (
+  result: SurpriseDiscoveryResult,
+  candidates: readonly DiscoveryCandidate[],
+  provenance: SurpriseCandidateProvenance,
+): SurpriseDiscoveryResult => {
+  if (candidates.length === 0) return result;
+  const merged = mergeSurpriseCandidateSources([
+    { provenance: 'semantic_search', candidates: result.candidates },
+    { provenance, candidates },
+  ]);
+  const mergedProvenance = new Map(result.provenance);
+  candidates.forEach((candidate) => {
+    const identity = getCandidateProviderIdentity(candidate);
+    mergedProvenance.set(identity, union(mergedProvenance.get(identity), [provenance]) as SurpriseCandidateProvenance[]);
+  });
+  return {
+    ...result,
+    candidates: limitSurpriseRawUniverse(merged.candidates, mergedProvenance),
+    provenance: mergedProvenance,
+    diagnostics: {
+      ...result.diagnostics,
+      mergedRawCount: result.diagnostics.mergedRawCount + candidates.length,
+      uniqueAfterDedupeCount: merged.candidates.length,
+      sourceDistribution: countSourceDistribution(mergedProvenance),
+    },
+  };
+};
+
 const countSourceDistribution = (
   provenance: ReadonlyMap<string, readonly SurpriseCandidateProvenance[]>,
-): Record<SurpriseCandidateProvenance, number> => {
+): SurpriseDiscoveryDiagnostics['sourceDistribution'] => {
   const distribution = createEmptySourceDistribution();
-  provenance.forEach((entries) => entries.forEach((entry) => { distribution[entry] += 1; }));
+  provenance.forEach((entries) => entries.forEach((entry) => {
+    if (entry === 'official_web') distribution.official_web = (distribution.official_web ?? 0) + 1;
+    else distribution[entry] += 1;
+  }));
   return distribution;
 };
 

@@ -25,6 +25,11 @@ const STRUCTURED_OUTDOOR_TYPES = new Set([
   'state_park',
   'trail',
   'walking_trail',
+  'outdoor',
+  'outdoor_event',
+  'open_air',
+  'festival_ground',
+  'sports_field',
 ]);
 
 const GENERIC_PLACE_TYPES = new Set([
@@ -63,13 +68,15 @@ export const classifyOutdoorNatureEvidence = (
   candidate: DiscoveryCandidate,
 ): OutdoorNatureEvidence => {
   const normalizedVerifiedTypes = [...getVerifiedCandidateTypes(candidate)].sort();
-  if (isEventCandidate(candidate)) {
-    return { isOutdoorNature: false, evidence: 'NONE', normalizedVerifiedTypes };
-  }
-
   const structuredTypes = new Set([
     candidate.primaryType,
     ...(candidate.types ?? []),
+    ...candidate.tags,
+    candidate.category,
+    candidate.subCategory,
+    ...(isEventCandidate(candidate)
+      ? [candidate.eventSegment, candidate.eventGenre, candidate.eventSubGenre]
+      : []),
   ].filter((value): value is string => Boolean(value?.trim())).map(normalizeEvidence));
   const foodEvidence = hasFoodEvidence(structuredTypes);
   if ([...structuredTypes].some((type) => STRUCTURED_OUTDOOR_TYPES.has(type))) {

@@ -58,10 +58,12 @@ import {
 } from '@/src/features/discovery/activityCandidate';
 import {
   captureFinalistIdentitySnapshot,
-  localFinalRecommendationValidator,
+  createEnvironmentalFinalRecommendationValidator,
 } from '@/src/features/discovery/finalValidation';
 import { multiSourceDiscoveryPipeline } from '@/src/features/discovery/multiSourcePipeline';
+import { entityResolution } from '@/src/features/discovery/entityResolution';
 import {
+  appendSurpriseCandidates,
   applyFinalEmptySurpriseOutdoorInvariant,
   buildSurpriseRecommendationPool,
   createSurpriseCandidateSession,
@@ -76,6 +78,9 @@ import {
   type SurpriseDiscoveryOptions,
   type SurpriseDiscoveryResult,
 } from '@/src/features/discovery/surpriseDiscovery';
+import { acquireApprovedWebEvidence } from '@/src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
+import { supabaseEnvironmentalContextProvider } from '@/src/features/discovery/supabaseEnvironmentalContextProvider';
+import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
 import { getDiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryContextCacheKey } from '@/src/features/discovery/cacheKey';
@@ -198,6 +203,7 @@ function DoContent({
   const decisionLifecycle = useRef(createDecisionRequestLifecycle());
   const candidatePool = useRef<DiscoveryCandidate[] | null>(null);
   const canonicalCandidatePool = useRef<readonly ActivityCandidate[] | null>(null);
+  const environmentalContext = useRef<EnvironmentalContext | undefined>(undefined);
   const candidatePoolKey = useRef<string | null>(null);
   const candidatePoolObservedAt = useRef<string | null>(null);
   const suppressionSnapshot = useRef<CandidateSuppressionSnapshot | null>(null);
@@ -222,6 +228,7 @@ function DoContent({
     decisionLifecycle.current.invalidate();
     candidatePool.current = reset.candidatePool;
     canonicalCandidatePool.current = null;
+    environmentalContext.current = undefined;
     candidatePoolKey.current = reset.candidatePoolKey;
     candidatePoolObservedAt.current = null;
     suppressionSnapshot.current = null;
@@ -253,6 +260,7 @@ function DoContent({
     decisionLifecycle.current.invalidate();
     candidatePool.current = null;
     canonicalCandidatePool.current = null;
+    environmentalContext.current = undefined;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
     suppressionSnapshot.current = null;
@@ -287,16 +295,56 @@ function DoContent({
       !decisionLifecycle.current.isCurrent(requestId);
     const discoveryNow = new Date();
     const discoveryObservedAt = discoveryNow.toISOString();
-    const retainCanonicalPool = (nextCandidates: readonly DiscoveryCandidate[]) => {
-      canonicalCandidatePool.current = retainActivityCandidates(
+    const retainCanonicalPool = (
+      nextCandidates: readonly DiscoveryCandidate[],
+      supplied: readonly ActivityCandidate[] = [],
+    ) => {
+      const retained = retainActivityCandidates(
         canonicalCandidatePool.current ?? [],
         nextCandidates,
         discoveryObservedAt,
       );
+      const suppliedByIdentity = new Map(supplied.flatMap((candidate) => {
+        const recommendation = candidate.recommendationCandidate;
+        return recommendation
+          ? [[`${recommendation.provider}:${recommendation.providerId}`, candidate] as const]
+          : [];
+      }));
+      canonicalCandidatePool.current = retained.map((candidate) => {
+        const recommendation = candidate.recommendationCandidate;
+        return recommendation
+          ? suppliedByIdentity.get(`${recommendation.provider}:${recommendation.providerId}`) ?? candidate
+          : candidate;
+      });
+    };
+    const canonicalizeSupply = (
+      nextCandidates: readonly DiscoveryCandidate[],
+      supplied: readonly ActivityCandidate[],
+    ): { candidates: DiscoveryCandidate[]; canonical: readonly ActivityCandidate[] } => {
+      const suppliedByIdentity = new Map(supplied.flatMap((candidate) => {
+        const recommendation = candidate.recommendationCandidate;
+        return recommendation
+          ? [[`${recommendation.provider}:${recommendation.providerId}`, candidate] as const]
+          : [];
+      }));
+      const normalized = retainActivityCandidates([], nextCandidates, discoveryObservedAt)
+        .map((candidate) => {
+          const recommendation = candidate.recommendationCandidate;
+          return recommendation
+            ? suppliedByIdentity.get(`${recommendation.provider}:${recommendation.providerId}`) ?? candidate
+            : candidate;
+        });
+      const canonical = entityResolution.resolve(normalized);
+      return {
+        canonical,
+        candidates: canonical.flatMap((candidate) =>
+          candidate.recommendationCandidate ? [candidate.recommendationCandidate] : []),
+      };
     };
     if (candidatePool.current && isEligibilityEvidenceStale(candidatePoolObservedAt.current, discoveryNow)) {
       candidatePool.current = null;
       canonicalCandidatePool.current = null;
+      environmentalContext.current = undefined;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
       suppressionSnapshot.current = null;
@@ -323,6 +371,7 @@ function DoContent({
     if (candidatePool.current && candidatePoolKey.current !== expectedCacheKey) {
       candidatePool.current = null;
       canonicalCandidatePool.current = null;
+      environmentalContext.current = undefined;
       candidatePoolKey.current = null;
       candidatePoolObservedAt.current = null;
       suppressionSnapshot.current = null;
@@ -455,13 +504,28 @@ function DoContent({
         };
         surpriseDiscoveryOptions = intelligenceOptions;
         let rawCandidates: DiscoveryCandidate[];
+        let suppliedCanonicalCandidates: readonly ActivityCandidate[] = [];
         let discoveryMessage: string | undefined;
         if (!query.trim()) {
-          acquiredSurprise = await discoverSurpriseCandidates(activeDiscoveryContext, intelligenceOptions, {
-            maps: googleMapsIntelligenceProvider,
-            events: ticketmasterEventIntelligenceProvider,
-          });
+          const [surpriseResult, webEvidence, environment] = await Promise.all([
+            discoverSurpriseCandidates(activeDiscoveryContext, intelligenceOptions, {
+              maps: googleMapsIntelligenceProvider,
+              events: ticketmasterEventIntelligenceProvider,
+            }),
+            acquireApprovedWebEvidence(activeDiscoveryContext, discoveryNow),
+            supabaseEnvironmentalContextProvider.getContext(
+              activeDiscoveryContext.searchCenter,
+              activeDiscoveryContext.requestedDateTime,
+            ),
+          ]);
           if (authChanged()) return;
+          suppliedCanonicalCandidates = webEvidence.canonicalCandidates;
+          environmentalContext.current = environment;
+          acquiredSurprise = appendSurpriseCandidates(
+            surpriseResult,
+            webEvidence.recommendationCandidates,
+            'official_web',
+          );
           semanticGrounding = acquiredSurprise.semanticGrounding;
           placeProviderHealth = acquiredSurprise.providerHealth;
           providerHealth.current = acquiredSurprise.providerHealth === 'HEALTHY'
@@ -485,8 +549,18 @@ function DoContent({
                 maxCandidates: EVENT_CANDIDATES,
               })
             : Promise.resolve({ candidates: [], health: 'HEALTHY' as const });
-          const [places, events] = await Promise.all([placePromise, eventPromise]);
+          const [places, events, webEvidence, environment] = await Promise.all([
+            placePromise,
+            eventPromise,
+            acquireApprovedWebEvidence(activeDiscoveryContext, discoveryNow),
+            supabaseEnvironmentalContextProvider.getContext(
+              activeDiscoveryContext.searchCenter,
+              activeDiscoveryContext.requestedDateTime,
+            ),
+          ]);
           if (authChanged()) return;
+          suppliedCanonicalCandidates = webEvidence.canonicalCandidates;
+          environmentalContext.current = environment;
           semanticGrounding = places.semanticGrounding;
           placeProviderHealth = places.health;
           const requestedProviderResults = [places, ...(includesEvents ? [events] : [])];
@@ -495,9 +569,17 @@ function DoContent({
             : requestedProviderResults.every((result) => result.health === 'UNAVAILABLE')
               ? 'UNAVAILABLE'
               : 'DEGRADED';
-          rawCandidates = dedupeDiscoveryCandidates([...places.candidates, ...events.candidates]);
+          rawCandidates = dedupeDiscoveryCandidates([
+            ...places.candidates,
+            ...events.candidates,
+            ...webEvidence.recommendationCandidates,
+          ]);
           discoveryMessage = places.message ?? ('message' in events ? events.message : undefined);
         }
+        const canonicalizedSupply = canonicalizeSupply(rawCandidates, suppliedCanonicalCandidates);
+        rawCandidates = canonicalizedSupply.candidates;
+        suppliedCanonicalCandidates = canonicalizedSupply.canonical;
+        if (acquiredSurprise) acquiredSurprise = { ...acquiredSurprise, candidates: rawCandidates };
         diagnosticCandidates = rawCandidates;
         recordDiscoveryTrace(rawCandidates, rawCandidates.length, providerHealth.current);
         if (rawCandidates.length > 0) {
@@ -520,7 +602,7 @@ function DoContent({
         return;
       }
       candidatePool.current = candidates;
-      retainCanonicalPool(candidates);
+      retainCanonicalPool(candidates, suppliedCanonicalCandidates);
       candidatePoolObservedAt.current = discoveryObservedAt;
       const resolvedCacheKey = buildDiscoveryContextCacheKey({
         authIdentity: decisionAuthIdentity,
@@ -592,12 +674,18 @@ function DoContent({
       );
       if (authChanged()) return;
     }
+    const resultControlOptions = {
+      ...(suppressionSnapshot.current ? { suppressionProvider: suppressionSnapshot.current } : {}),
+      evidenceFor: (candidate: DiscoveryCandidate) => ({
+        activityCandidate: findActivityCandidate(canonicalCandidatePool.current ?? [], candidate),
+        environmentalContext: environmentalContext.current,
+        environmentalAssessmentRequired: true,
+      }),
+    };
     let sharedEligibilityPool = buildResultControlledPool(
       candidates ?? [],
       createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
-      suppressionSnapshot.current
-        ? { suppressionProvider: suppressionSnapshot.current }
-        : undefined,
+      resultControlOptions,
     );
     if (acquiredSurprise && surpriseSession.current && surpriseDiscoveryOptions &&
       shouldExpandSurpriseDiscovery(sharedEligibilityPool.eligibleCandidates)) {
@@ -642,9 +730,14 @@ function DoContent({
       sharedEligibilityPool = buildResultControlledPool(
         candidates,
         createEligibilityContextFromRecommendation(recommendationContext, discoveryNow),
-        suppressionSnapshot.current
-          ? { suppressionProvider: suppressionSnapshot.current }
-          : undefined,
+        {
+          ...(suppressionSnapshot.current ? { suppressionProvider: suppressionSnapshot.current } : {}),
+          evidenceFor: (candidate) => ({
+            activityCandidate: findActivityCandidate(canonicalCandidatePool.current ?? [], candidate),
+            environmentalContext: environmentalContext.current,
+            environmentalAssessmentRequired: true,
+          }),
+        },
       );
     }
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
@@ -731,7 +824,7 @@ function DoContent({
           const validation = await multiSourceDiscoveryPipeline.finalValidate(
             canonical,
             capturedDiscoveryContext,
-            localFinalRecommendationValidator,
+            createEnvironmentalFinalRecommendationValidator(environmentalContext.current),
             expected.snapshot,
             discoveryNow,
           );
@@ -974,6 +1067,7 @@ function DoContent({
     recentContextSnapshot.current = null;
     candidatePool.current = null;
     canonicalCandidatePool.current = null;
+    environmentalContext.current = undefined;
     candidatePoolKey.current = null;
     candidatePoolObservedAt.current = null;
     suppressionSnapshot.current = null;

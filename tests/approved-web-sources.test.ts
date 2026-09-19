@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  APPROVED_STRUCTURED_WEB_SOURCES,
+  appendApprovedSourceScope,
+  approvedWebSourcesForLocality,
+  filterApprovedWebLeads,
+} from '../supabase/functions/_shared/approvedWebSources';
+import {
+  approvedStructuredWebSourcesFor,
+  mvpSourceRegistry,
+} from '../src/features/discovery/sourceRegistry';
+import { acquireApprovedWebEvidence } from '../src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
+import type { WebEvidenceInspectionGateway } from '../src/features/discovery/searchIntelligence/webSearchGateway';
+import type { DiscoveryContext } from '../src/features/discovery/context';
+
+const context: DiscoveryContext = {
+  locationMode: 'DESTINATION',
+  searchCenter: { latitude: -34.9285, longitude: 138.6007, source: 'destination' },
+  locationLabel: 'Adelaide, South Australia, Australia',
+  coarseLocality: {
+    localityLabel: 'Adelaide',
+    regionLabel: 'South Australia',
+    countryLabel: 'Australia',
+    countryCode: 'AU',
+  },
+  timeZone: 'Australia/Adelaide',
+  temporalMode: 'NOW',
+  requestedDateTime: '2030-08-20T10:00:00.000Z',
+  query: 'events tonight',
+  searchMode: 'TYPED_INTENT',
+  filters: null,
+};
+
+test('client and server source registries select the same approved Adelaide domains', () => {
+  const client = approvedStructuredWebSourcesFor(mvpSourceRegistry, {
+    countryCode: 'AU', region: 'South Australia', city: 'Adelaide',
+  });
+  const server = approvedWebSourcesForLocality(context.coarseLocality!);
+  assert.deepEqual(
+    new Set(client.map(({ id, domain }) => `${id}:${domain}`)),
+    new Set(server.map(({ id, domain }) => `${id}:${domain}`)),
+  );
+  assert.equal(approvedStructuredWebSourcesFor(mvpSourceRegistry, {}).length, 0);
+  assert.equal(approvedWebSourcesForLocality({ localityLabel: 'London', countryCode: 'GB' }).length, 0);
+});
+
+test('server source scope retains approved subdomains and rejects unrelated results', () => {
+  const sources = approvedWebSourcesForLocality(context.coarseLocality!);
+  const query = appendApprovedSourceScope('events tonight', sources);
+  assert.match(query, /^\(site:/);
+  assert.equal(query.includes('cityofadelaide.com.au'), true);
+  const leads = filterApprovedWebLeads([
+    {
+      kind: 'DISCOVERY_LEAD', title: 'Official', url: 'https://events.cityofadelaide.com.au/item',
+      snippet: '', sourceDomain: 'events.cityofadelaide.com.au', retrievedAt: context.requestedDateTime,
+    },
+    {
+      kind: 'DISCOVERY_LEAD', title: 'Unknown', url: 'https://unknown.example/item',
+      snippet: '', sourceDomain: 'unknown.example', retrievedAt: context.requestedDateTime,
+    },
+  ], sources);
+  assert.deepEqual(leads.map(({ title }) => title), ['Official']);
+  assert.equal(APPROVED_STRUCTURED_WEB_SOURCES.length, 3);
+});
+
+test('one bounded inspection can produce a verified official event with provenance', async () => {
+  let calls = 0;
+  const gateway: WebEvidenceInspectionGateway = {
+    id: 'test-approved-web',
+    async search() {
+      throw new Error('Raw lead search must not be used by recommendation acquisition.');
+    },
+    async inspectStructuredEvents() {
+      calls += 1;
+      return {
+        status: 'SUCCESS',
+        latencyMs: 10,
+        leads: [{
+          kind: 'DISCOVERY_LEAD',
+          title: 'Night concert',
+          url: 'https://cityofadelaide.com.au/event/night-concert',
+          snippet: 'Discovery only',
+          sourceDomain: 'cityofadelaide.com.au',
+          retrievedAt: context.requestedDateTime,
+        }],
+        inspections: [{
+          sourceDomain: 'cityofadelaide.com.au',
+          sourceUrl: 'https://cityofadelaide.com.au/event/night-concert',
+          status: 'INSPECTED',
+          retrievedAt: context.requestedDateTime,
+          latencyMs: 8,
+          structuredEvents: [{
+            '@context': 'https://schema.org',
+            '@type': 'Event',
+            '@id': 'night-concert-2030',
+            name: 'Night concert',
+            startDate: '2030-08-20T20:30:00+09:30',
+            endDate: '2030-08-20T22:00:00+09:30',
+            eventStatus: 'https://schema.org/EventScheduled',
+            location: {
+              '@type': 'Place',
+              name: 'Town Hall',
+              address: { addressLocality: 'Adelaide', addressCountry: 'AU' },
+              geo: { latitude: -34.925, longitude: 138.599 },
+            },
+          }],
+          diagnostics: { jsonLdBlockCount: 1, parseFailureCount: 0, redirectCount: 0, bytesRead: 2_000 },
+        }],
+        inspectionDiagnostics: {
+          attemptedCount: 1, successCount: 1, structuredEventCount: 1, parseFailureCount: 0, latencyMs: 8,
+        },
+      };
+    },
+  };
+  const result = await acquireApprovedWebEvidence(context, new Date(context.requestedDateTime), gateway);
+  assert.equal(calls, 1);
+  assert.equal(result.recommendationCandidates.length, 1);
+  assert.equal(result.canonicalCandidates[0]?.provenance[0]?.sourceId, 'city-of-adelaide-events');
+  assert.equal(result.recommendationCandidates[0]?.provider, 'official_web');
+  assert.equal(result.diagnostics.inspectedSourceCount, 1);
+});
+
+test('an unregistered market performs no web inspection and returns no candidates', async () => {
+  let calls = 0;
+  const gateway: WebEvidenceInspectionGateway = {
+    id: 'must-not-run',
+    async search() { calls += 1; throw new Error('unexpected'); },
+    async inspectStructuredEvents() { calls += 1; throw new Error('unexpected'); },
+  };
+  const result = await acquireApprovedWebEvidence({
+    ...context,
+    locationLabel: 'London, United Kingdom',
+    coarseLocality: { localityLabel: 'London', regionLabel: 'England', countryCode: 'GB' },
+  }, new Date(context.requestedDateTime), gateway);
+  assert.equal(calls, 0);
+  assert.equal(result.diagnostics.status, 'NO_APPROVED_QUERY');
+  assert.deepEqual(result.recommendationCandidates, []);
+});

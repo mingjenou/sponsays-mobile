@@ -6,6 +6,8 @@ import type {
   FinalistSourceIdentitySnapshot,
 } from './activityCandidate';
 import type { DiscoveryContext } from './context';
+import type { EnvironmentalContext } from './environmentalContext';
+import { evaluateEnvironmentalControl } from '../recommendations/resultControls/environmentalControl';
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 
 export type FinalistIdentityField =
@@ -427,3 +429,24 @@ export const localFinalRecommendationValidator: FinalRecommendationValidator = {
     return { valid: true };
   },
 };
+
+/** Re-applies environmental hard gates to the selected finalist only. */
+export const createEnvironmentalFinalRecommendationValidator = (
+  environment: EnvironmentalContext | undefined,
+  base: FinalRecommendationValidator = localFinalRecommendationValidator,
+): FinalRecommendationValidator => ({
+  async validate(candidate, context, now = new Date()) {
+    const intrinsic = await base.validate(candidate, context, now);
+    if (!intrinsic.valid) return intrinsic;
+    if (!candidate.recommendationCandidate) return { valid: false, reason: 'UNVERIFIED' };
+    const environmental = evaluateEnvironmentalControl(
+      candidate.recommendationCandidate,
+      context.requestedDateTime,
+      environment,
+      candidate,
+    );
+    return environmental.disposition === 'ALLOW' || environmental.disposition === 'SOFT_CONTROL'
+      ? intrinsic
+      : { valid: false, reason: 'UNSAFE' };
+  },
+});

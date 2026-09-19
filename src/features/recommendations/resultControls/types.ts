@@ -1,5 +1,6 @@
 import type { ActivityCandidate } from '@/src/features/discovery/activityCandidate';
 import type { DiscoveryLocationMode } from '@/src/features/discovery/context';
+import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
 import type { RouteFeasibilityEvaluation } from '@/src/features/discovery/routeFeasibilityCoordinator';
 import type { DiscoveryCandidate } from '@/src/types/place';
 import type { EligibilityDecision } from '../eligibility';
@@ -31,7 +32,12 @@ export type ResultControlReason =
   | 'LEGAL_USAGE_NOT_APPROVED'
   | 'SUPPRESSED_IDENTITY'
   | 'ROUTE_MODE_INFEASIBLE'
-  | 'ROUTE_EVIDENCE_UNKNOWN';
+  | 'ROUTE_EVIDENCE_UNKNOWN'
+  | 'WEATHER_EVIDENCE_UNKNOWN'
+  | 'RAIN_EXPOSED_OUTDOOR'
+  | 'SEVERE_WEATHER'
+  | 'UNSAFE_DARKNESS'
+  | 'LOW_LIGHT_UNVERIFIED';
 
 export type ResultPriorityClass = 'LIMITED_TIME' | 'PERMANENT' | 'NEUTRAL';
 
@@ -81,6 +87,9 @@ export interface SuppressionControlDecision {
 
 export interface ResultControlEvidence {
   readonly activityCandidate?: ActivityCandidate;
+  readonly environmentalContext?: EnvironmentalContext;
+  /** True only on live paths that requested server weather for this decision. */
+  readonly environmentalAssessmentRequired?: boolean;
   readonly route?: ResultRouteControlEvidence;
   readonly suppression?: ResultSuppressionEvidence;
 }
@@ -90,8 +99,18 @@ export interface ResultControlDecision {
   readonly reasons: readonly ResultControlReason[];
   readonly eligibilityDecision: EligibilityDecision;
   readonly routeControl?: RouteControlDecision;
+  readonly environmentalControl?: EnvironmentalControlDecision;
   readonly suppression?: SuppressionControlDecision;
   readonly priorityClass: ResultPriorityClass;
+}
+
+export interface EnvironmentalControlDecision {
+  readonly disposition: ResultControlDisposition;
+  readonly reasons: readonly ResultControlReason[];
+  readonly exposure: 'EXPOSED_OUTDOOR' | 'NOT_EXPOSED';
+  readonly daylight: 'DAYLIGHT' | 'TWILIGHT' | 'DARK' | 'UNKNOWN';
+  readonly lightingException: boolean;
+  readonly shelterException: boolean;
 }
 
 export type ResultControlEvidenceProvider = (

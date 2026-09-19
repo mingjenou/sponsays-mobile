@@ -237,7 +237,7 @@ test('duplicate normalized MarketCapability scopes are rejected and unknown rema
     provider: 'TICKETMASTER', countryCode: 'JP', status: 'UNKNOWN', evidenceSource: 'FUTURE_CONFIG',
   });
   assert.equal(mvpSourceRegistry.get('ticketmaster')?.id, 'ticketmaster');
-  assert.equal(mvpSourceRegistry.sources.length, 4);
+  assert.equal(mvpSourceRegistry.sources.length, 6);
 });
 
 test('week, cultural time expressions and decision bands are explicit unchanged MVP defaults', () => {

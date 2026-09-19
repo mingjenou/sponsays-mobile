@@ -118,10 +118,10 @@ test('daytime keeps valid outdoor and indoor experiences eligible', () => {
   });
 });
 
-test('explicit beach intent at 2 AM bypasses only the Empty Surprise temporal rule', () => {
+test('explicit beach intent cannot bypass the overnight outdoor safety rule', () => {
   const decision = evaluateCandidateEligibility(place('beach', 'beach', 1), eligibilityContext({ query: 'beach' }));
-  assert.equal(decision.eligible, true);
-  assert.ok(!decision.reasons.includes('TEMPORALLY_UNSUITABLE'));
+  assert.equal(decision.eligible, false);
+  assert.ok(decision.reasons.includes('TEMPORALLY_UNSUITABLE'));
 });
 
 test('an unrelated typed query does not recover an overnight outdoor candidate', () => {

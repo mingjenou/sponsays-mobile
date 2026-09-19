@@ -47,6 +47,8 @@ SponSays is a global platform physically validated first in Adelaide. Adelaide i
 - Low-friction preset/custom filter UX with staged Apply/Cancel; neutral choices lead and default Available For, Budget, Who and Age.
 - One immutable request clock plus stale-request/auth cancellation, ordered non-blocking persistence and local-first Around Me acceptance.
 - Retained live `ActivityCandidate` identity through selection; only the chosen finalist is validated, with no extra provider request, no substitution and fail-closed mismatch handling. Mock candidates are test-only.
+- Unpublished milestone work after `MVP-1.2.6` adds a server-owned Adelaide official-source allowlist, one bounded structured-event evidence request, canonical web-event participation, commercial server weather and deterministic daylight hard gates. Read `docs/source-and-environmental-policy.md`; do not describe it as deployed or globally comprehensive.
+- Local candidate evidence: clean npm 10.9.3 install, typecheck, warning-free lint, 564/564 tests, Expo Doctor 21/21, iOS export 1,547 modules/62 files and Android export 1,673 modules/66 files. Deno CLI was unavailable. These are checkout checks only.
 
 ## Stable systems
 
@@ -73,7 +75,8 @@ Extend existing contracts through explicit adapters and review gates.
 - The obsolete `202608210001_milestone_2_accounts.sql` is recovery evidence only and must never be applied.
 - Current tracked migration history and generated database types are authoritative.
 - Never expose service-role, Google, Ticketmaster, Brave or Routes keys in Expo/public environment variables.
-- Web evidence remains outside normal recommendations until a reviewed 4F.1D integration.
+- Raw web leads remain outside recommendations. Only reviewed structured facts from the server allowlist may participate after source, entity, temporal, Result Controls, Decision Policy and finalist gates.
+- Read `docs/production-readiness-gates.md`. Every physical, deployment, migration, privacy/security, Google, route-authority, monitoring and founder-release gate remains separately open until evidenced.
 
 ## Privacy and provider rules
 

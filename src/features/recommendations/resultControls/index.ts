@@ -1,4 +1,5 @@
 export * from './evaluate';
+export * from './environmentalControl';
 export * from './pool';
 export * from './policy';
 export * from './routeControl';

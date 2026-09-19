@@ -11,6 +11,7 @@ import {
   strongestResultControlDisposition,
 } from './policy';
 import { evaluateRouteControl } from './routeControl';
+import { evaluateEnvironmentalControl } from './environmentalControl';
 import { evaluateSuppressionControl, NO_RESULT_SUPPRESSION } from './suppression';
 import type {
   ResultControlDecision,
@@ -54,6 +55,7 @@ const evaluateWithEligibility = (
   candidate: DiscoveryCandidate,
   eligibilityDecision: EligibilityDecision,
   evidence: ResultControlEvidence = {},
+  requestedDateTime = '',
 ): ResultControlDecision => {
   const reasons = eligibilityDecision.reasons.map(mapEligibilityReasonToResultControl);
   const dispositions: ResultControlDisposition[] = [eligibilityDecision.eligible ? 'ALLOW' : 'HARD_EXCLUDE'];
@@ -61,6 +63,19 @@ const evaluateWithEligibility = (
   const activity = activityControl(evidence.activityCandidate);
   dispositions.push(activity.disposition);
   activity.reasons.forEach((reason) => addReason(reasons, reason));
+
+  const environmentalControl = evidence.environmentalAssessmentRequired
+    ? evaluateEnvironmentalControl(
+        candidate,
+        requestedDateTime,
+        evidence.environmentalContext,
+        evidence.activityCandidate,
+      )
+    : undefined;
+  if (environmentalControl) {
+    dispositions.push(environmentalControl.disposition);
+    environmentalControl.reasons.forEach((reason) => addReason(reasons, reason));
+  }
 
   const suppression = evaluateSuppressionControl(evidence.suppression ?? NO_RESULT_SUPPRESSION);
   dispositions.push(suppression.disposition);
@@ -77,6 +92,7 @@ const evaluateWithEligibility = (
     reasons,
     eligibilityDecision,
     ...(routeControl ? { routeControl } : {}),
+    ...(environmentalControl ? { environmentalControl } : {}),
     suppression,
     priorityClass: classifyResultPriority(candidate),
   };
@@ -90,6 +106,7 @@ export const evaluateResultControl = (
   candidate,
   evaluateCandidateEligibility(candidate, context),
   evidence,
+  context.requestedDateTime,
 );
 
 export const evaluateResultControlWithEligibility = evaluateWithEligibility;

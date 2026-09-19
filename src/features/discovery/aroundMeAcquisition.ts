@@ -14,6 +14,7 @@ import {
   selectMapViewportTimeZone,
 } from './destination';
 import type { EventIntelligenceProvider } from './eventIntelligence';
+import type { EnvironmentalContext, EnvironmentalContextProvider } from './environmentalContext';
 import { distanceInKm } from './googlePlaces';
 import type { DiscoveryLocation } from './locationService';
 import type { MapIntelligenceProvider, SemanticGroundingStatus } from './mapIntelligence';
@@ -43,11 +44,13 @@ export interface AroundMeAcquisitionDependencies {
   readonly resolveTimeZone: (latitude: number, longitude: number) => Promise<string | undefined>;
   readonly mapProvider: MapIntelligenceProvider;
   readonly eventProvider: EventIntelligenceProvider;
+  readonly environmentalProvider?: EnvironmentalContextProvider;
 }
 
 export interface AroundMeAcquisitionResult {
   readonly candidates: readonly DiscoveryCandidate[];
   readonly canonicalCandidates: readonly ActivityCandidate[];
+  readonly environmentalContext?: EnvironmentalContext;
   readonly rawCandidates: readonly DiscoveryCandidate[];
   readonly providerHealth: ProviderHealth;
   readonly discoveryContext?: DiscoveryContext;
@@ -59,10 +62,16 @@ export interface AroundMeAcquisitionResult {
 }
 
 const loadProductionDependencies = async (): Promise<AroundMeAcquisitionDependencies> => {
-  const [{ resolveLocationTimeZone }, { googleMapsIntelligenceProvider }, { ticketmasterEventIntelligenceProvider }] = await Promise.all([
+  const [
+    { resolveLocationTimeZone },
+    { googleMapsIntelligenceProvider },
+    { ticketmasterEventIntelligenceProvider },
+    { supabaseEnvironmentalContextProvider },
+  ] = await Promise.all([
     import('./destinationService'),
     import('./mapIntelligence'),
     import('./eventIntelligence'),
+    import('./supabaseEnvironmentalContextProvider'),
   ]);
   return {
     resolveTimeZone: async (latitude, longitude) => {
@@ -71,6 +80,7 @@ const loadProductionDependencies = async (): Promise<AroundMeAcquisitionDependen
     },
     mapProvider: googleMapsIntelligenceProvider,
     eventProvider: ticketmasterEventIntelligenceProvider,
+    environmentalProvider: supabaseEnvironmentalContextProvider,
   };
 };
 
@@ -136,7 +146,7 @@ export const acquireAroundMeViewport = async (
     availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
     nowWindowMinutes: DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes,
   };
-  const [places, events] = discoveryContext
+  const [places, events, environment] = discoveryContext
     ? await Promise.all([
         activeDependencies.mapProvider.discoverStructured(discoveryContext, {
           ...intelligenceOptions,
@@ -148,6 +158,10 @@ export const acquireAroundMeViewport = async (
           ...intelligenceOptions,
           maxCandidates: 10,
         }),
+        activeDependencies.environmentalProvider?.getContext(
+          discoveryContext.searchCenter,
+          discoveryContext.requestedDateTime,
+        ) ?? Promise.resolve(undefined),
       ])
     : [{
         candidates: [],
@@ -158,7 +172,7 @@ export const acquireAroundMeViewport = async (
         candidates: [],
         health: 'UNAVAILABLE' as const,
         message: "Couldn't confirm the map's local time.",
-      }];
+      }, undefined];
   const rawCandidates: DiscoveryCandidate[] = [...places.candidates, ...events.candidates];
   const evaluatedAt = new Date(contextRequestedAt.getTime());
   const canonicalCandidates = decisionInstantIso
@@ -176,6 +190,8 @@ export const acquireAroundMeViewport = async (
         {
           evidenceFor: (candidate) => ({
             activityCandidate: findActivityCandidate(canonicalCandidates, candidate),
+            environmentalContext: environment,
+            environmentalAssessmentRequired: true,
           }),
         },
       )
@@ -185,6 +201,7 @@ export const acquireAroundMeViewport = async (
   return {
     candidates: controlledPool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [],
     canonicalCandidates,
+    ...(environment ? { environmentalContext: environment } : {}),
     rawCandidates,
     providerHealth,
     ...(discoveryContext ? { discoveryContext } : {}),
@@ -202,6 +219,7 @@ export const acquireAroundMeViewport = async (
       searchCenterSource: 'map_viewport',
       semanticGrounding: places.semanticGrounding,
       providerHealth,
+      weatherEvidenceAvailable: Boolean(environment),
     },
     providerMessages: [places.message, events.message].filter((message): message is string => Boolean(message)),
   };

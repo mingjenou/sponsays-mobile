@@ -95,7 +95,8 @@ test('Google Maps type label closes the 3 AM beach classification gap without na
     locationMode: 'CURRENT', timeZone, requestedDateTime: threeAm, timeMode: 'NOW',
     maximumDistanceKm: 20, query: 'beach', rejectedPlaceIds: [], recentRecommendations: [], now: new Date(threeAm),
   });
-  assert.equal(explicit.eligibleCandidates.length, 1);
+  assert.equal(explicit.eligibleCandidates.length, 0);
+  assert.deepEqual(explicit.rejectedCandidates[0]?.decision.reasons, ['TEMPORALLY_UNSUITABLE']);
 
   const daytime = buildEligibleCandidatePool([normalized], {
     locationMode: 'CURRENT', timeZone, requestedDateTime: elevenAm, timeMode: 'NOW',

@@ -33,6 +33,9 @@ export interface ResultControlDiagnostics {
   readonly routeSoftControlCount: number;
   readonly routeHardExcludeCount: number;
   readonly limitedTimeCount: number;
+  readonly exposedOutdoorCount: number;
+  readonly environmentalHardExcludeCount: number;
+  readonly environmentalVerificationCount: number;
 }
 
 export interface ResultControlledPool {
@@ -74,7 +77,7 @@ export const buildResultControlledPool = (
     const decision = evaluateResultControlWithEligibility(candidate, eligibilityDecision, {
       ...suppliedEvidence,
       suppression: suppliedEvidence?.suppression ?? getSuppressionEvidence(suppressionProvider, candidate),
-    });
+    }, context.requestedDateTime);
     decisions.set(identity, decision);
     if (decision.disposition === 'ALLOW' || decision.disposition === 'SOFT_CONTROL') {
       eligibleCandidates.push(candidate);
@@ -114,6 +117,12 @@ export const buildResultControlledPool = (
       routeSoftControlCount,
       routeHardExcludeCount,
       limitedTimeCount: allDecisions.filter((decision) => decision.priorityClass === 'LIMITED_TIME').length,
+      exposedOutdoorCount: allDecisions.filter((decision) =>
+        decision.environmentalControl?.exposure === 'EXPOSED_OUTDOOR').length,
+      environmentalHardExcludeCount: allDecisions.filter((decision) =>
+        decision.environmentalControl?.disposition === 'HARD_EXCLUDE').length,
+      environmentalVerificationCount: allDecisions.filter((decision) =>
+        decision.environmentalControl?.disposition === 'REQUIRE_VERIFICATION').length,
     },
   };
 };

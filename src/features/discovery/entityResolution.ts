@@ -61,6 +61,7 @@ const differentScheduledEvents = (left: ActivityCandidate, right: ActivityCandid
 };
 
 const compareCandidates = (left: ActivityCandidate, right: ActivityCandidate): EntityResolutionMatch => {
+  if (left.kind !== right.kind) return { matches: false, score: 0, signals: [] };
   if (differentScheduledEvents(left, right)) return { matches: false, score: 0, signals: [] };
   const signals: EntityResolutionMatch['signals'][number][] = [];
   let score = 0;

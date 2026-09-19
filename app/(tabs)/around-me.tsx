@@ -22,8 +22,9 @@ import {
 import type { DiscoveryContext } from '@/src/features/discovery/context';
 import {
   captureFinalistIdentitySnapshot,
-  localFinalRecommendationValidator,
+  createEnvironmentalFinalRecommendationValidator,
 } from '@/src/features/discovery/finalValidation';
+import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
 import { multiSourceDiscoveryPipeline } from '@/src/features/discovery/multiSourcePipeline';
 import { createAroundMeLocationRetryController } from '@/src/features/discovery/aroundMeLocationRetry';
 import {
@@ -103,6 +104,7 @@ function AroundMeContent({ user }: { user: User }) {
     context: DiscoveryContext;
     candidates: readonly ActivityCandidate[];
     decisionInstantIso: string;
+    environmentalContext?: EnvironmentalContext;
   } | undefined>(undefined);
   const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
   const selectedMarkerCenter = useRef<{ latitude: number; longitude: number } | undefined>(undefined);
@@ -205,6 +207,9 @@ function AroundMeContent({ user }: { user: User }) {
             context: acquisition.discoveryContext,
             candidates: acquisition.canonicalCandidates,
             decisionInstantIso: acquisition.decisionInstantIso,
+            ...(acquisition.environmentalContext
+              ? { environmentalContext: acquisition.environmentalContext }
+              : {}),
           }
         : undefined;
       dispatchMap({
@@ -408,7 +413,7 @@ function AroundMeContent({ user }: { user: User }) {
       validation = await multiSourceDiscoveryPipeline.finalValidate(
         canonical,
         evidence.context,
-        localFinalRecommendationValidator,
+        createEnvironmentalFinalRecommendationValidator(evidence.environmentalContext),
         expected.snapshot,
         new Date(evidence.decisionInstantIso),
       );

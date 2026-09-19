@@ -83,7 +83,8 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Central hard eligibility, future opening-hours validation, event timing, temporal suitability, overnight/outdoor invariants and final recommendation validation.
 - Multi-source `ActivityCandidate`, provider registry, source evidence, entity resolution, field authority and temporal consistency foundations.
 - Search Intelligence planning, bounded budgets/recovery and a server-only Brave Search gateway using coarse locality only.
-- Bounded web evidence inspection and schema.org Event extraction; web candidates remain outside normal recommendations pending 4F.1D.
+- Bounded web evidence inspection and schema.org Event extraction foundation. The current unpublished milestone candidate activates only repository-approved, server-allowlisted Adelaide official sources through the canonical `ActivityCandidate` pipeline; raw leads remain excluded.
+- Server-side commercial weather and deterministic solar-light suitability in the current unpublished candidate. Result Controls and selected-finalist validation fail closed for exposed outdoor activities in rain, severe weather, unsafe darkness or missing evidence unless structured authoritative lighting/shelter evidence applies.
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
@@ -93,6 +94,16 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## Unpublished approved-web and environmental-safety candidate — 2026-09-20 Adelaide
+
+- Starts from clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`; it is not yet a numbered founder-reviewable version.
+- Adds three initial Adelaide/SA official domains to a client/server parity-checked allowlist. One QUICK acquisition may inspect at most three approved pages and only verified schema.org events can enter the canonical candidate pipeline.
+- Adds authenticated `discover-weather` source for an approved commercial Open-Meteo customer account. No public/free endpoint or client credential is supported.
+- Result Controls and selected-finalist validation hard-exclude exposed outdoor candidates in rain, snow, severe weather or darkness and pause them when weather/light evidence is unknown. Only retained official structured lighting/shelter evidence can apply the matching exception.
+- Preserves the published approximately 1 km Explore viewport, native pin identity/geometry, one-result output, authentication/RLS and existing migration set.
+- Local validation under npm 10.9.3: clean install added 832 packages and audited 833 with 14 moderate transitive advisories unchanged; typecheck and warning-free lint passed; complete suite passed **564/564**; Expo Doctor passed **21/21**; credential-free iOS export bundled 1,547 modules/62 files and Android bundled 1,673 modules/66 files. Deno CLI was unavailable for a separate function typecheck; shared parsers/contracts and source boundaries are covered by Node regressions.
+- No function was deployed, no secret changed and no migration was applied. Physical devices, live provider/deployment parity, privacy/security, Google compliance, route authority, monitoring and founder release approval remain open in `docs/production-readiness-gates.md`.
 
 ## MVP-1.2.6 — selected live-map finalist validation — 2026-09-20 Adelaide
 

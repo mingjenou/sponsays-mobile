@@ -3,6 +3,7 @@ import {
   type ActivitySourceEvidence,
   type FieldConfidence,
 } from './activityCandidate';
+import type { EventCandidate } from '@/src/types/place';
 import type { SourceDefinition } from './sourceRegistry';
 import { isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
 
@@ -85,7 +86,8 @@ const parseEvent = (
   const currency = text(offers?.priceCurrency);
   const bookingUrl = text(offers?.url, 2_048);
   const cancelled = isCancelled(status);
-  const official = ['OFFICIAL_ORGANIZER', 'OFFICIAL_VENUE'].includes(context.source.authority);
+  const official = ['OFFICIAL_ORGANIZER', 'OFFICIAL_VENUE'].includes(context.source.authority) ||
+    (context.source.authority === 'TOURISM' && (context.source.reliability ?? 0) >= 0.9);
   const safelySourced = context.source.legalUsageStatus === 'APPROVED' && isSafeSourceUrl(context.sourceUrl);
   const essentialFieldsPresent = Boolean(startsAt && venueName && latitude !== undefined && longitude !== undefined);
   const sourceConfidence = official ? 0.95 : context.source.authority === 'TOURISM' ? 0.8 : 0.6;
@@ -168,4 +170,63 @@ export const schemaOrgEventParser: StructuredEventParser = {
       return candidate ? [candidate] : [];
     });
   },
+};
+
+const stableWebIdentity = (candidate: ActivityCandidate): string => {
+  const value = [
+    candidate.activityId,
+    candidate.provenance[0]?.url,
+    candidate.title,
+    candidate.startsAt,
+    candidate.venueName,
+  ].filter(Boolean).join('\u0000');
+  let hash = 2_166_136_261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16_777_619);
+  }
+  return `web-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+/** Projection happens only after source, entity, temporal and freshness verification. */
+export const projectVerifiedStructuredEvent = (
+  candidate: ActivityCandidate,
+  timeZone: string,
+): EventCandidate | undefined => {
+  if (candidate.kind !== 'EVENT' || candidate.verificationStatus !== 'VERIFIED' ||
+    candidate.eligibilityStatus !== 'RECOMMENDATION_ELIGIBLE' ||
+    candidate.legalUsageStatus !== 'APPROVED' || !candidate.startsAt || !candidate.venueName ||
+    candidate.latitude === undefined || candidate.longitude === undefined) return undefined;
+  const source = candidate.provenance[0];
+  if (!source?.url) return undefined;
+  const providerId = candidate.activityId ?? stableWebIdentity(candidate);
+  return {
+    id: `official_web:${providerId}`,
+    providerId,
+    kind: 'EVENT',
+    provider: 'official_web',
+    source: source.sourceId,
+    name: candidate.title,
+    category: candidate.category,
+    description: candidate.description,
+    sourceUrl: source.url,
+    sourceName: source.sourceName,
+    sourceType: 'official_site',
+    address: candidate.address,
+    latitude: candidate.latitude,
+    longitude: candidate.longitude,
+    tags: [...candidate.tags, ...candidate.subcategories],
+    startsAt: candidate.startsAt,
+    ...(candidate.endsAt ? { endsAt: candidate.endsAt } : {}),
+    timeZone,
+    ...(candidate.eventStatus ? { eventStatus: candidate.eventStatus } : {}),
+    attendanceMode: candidate.attendanceMode ?? 'FIXED_START',
+    venueName: candidate.venueName,
+    ...(candidate.priceMin !== undefined ? { priceMin: candidate.priceMin } : {}),
+    ...(candidate.priceMax !== undefined ? { priceMax: candidate.priceMax } : {}),
+    ...(candidate.currency ? { currency: candidate.currency } : {}),
+    ticketUrl: candidate.bookingUrl ?? source.url,
+    opportunityScarcity: candidate.scarcity === 'ONE_OFF' || candidate.scarcity === 'TONIGHT_ONLY' ? 1 : 0.7,
+    verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
+  };
 };
