@@ -302,7 +302,8 @@ test('optional regions and Unicode names remain valid while privacy and product 
   assert.doesNotMatch(aroundScreen, /city picker|destination field|Where filter/i);
   assert.doesNotMatch(harness, /Australia\/Adelaide.*fallback|adelaide_fallback/i);
   assert.doesNotMatch(harness, /persist|AsyncStorage|insert\(|upsert\(/);
-  assert.match(meScreen, /__DEV__ && user/);
+  assert.match(meScreen, /if \(!user\) return null/);
+  assert.match(meScreen, /\{__DEV__ \?/);
   assert.match(meScreen, /Quick Global Check/);
   assert.match(meScreen, /Run Full Global Validation/);
   assert.match(meScreen, /Around Me Global Check/);

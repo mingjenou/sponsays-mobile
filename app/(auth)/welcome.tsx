@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
-import { TextButton } from '@/src/components/buttons/TextButton';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
@@ -18,11 +17,7 @@ export default function WelcomeScreen() {
   const { isConfigured } = useAuth();
 
   const startSponsaying = () => {
-    if (isConfigured) {
-      router.push('/(auth)/sign-in');
-      return;
-    }
-    router.replace('/(tabs)/do');
+    router.push('/(auth)/sign-in');
   };
 
   return (
@@ -37,7 +32,7 @@ export default function WelcomeScreen() {
           <Text style={styles.copy}>
             {isConfigured
               ? 'Sign in for live places and events around your current location.'
-              : 'Tell SponSays a little about the moment. We\'ll make the call.'}
+              : 'Live services are not configured on this build. Add the mobile-safe Supabase configuration, then sign in.'}
           </Text>
         </View>
 
@@ -53,11 +48,7 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={styles.actions}>
-          <PrimaryButton label={isConfigured ? 'START WITH LIVE PLACES' : 'START SPONSAYING'} onPress={startSponsaying} />
-          <TextButton
-            label="Try the Adelaide demo"
-            onPress={() => router.replace('/(tabs)/do')}
-          />
+          <PrimaryButton disabled={!isConfigured} label="START WITH LIVE PLACES" onPress={startSponsaying} />
         </View>
       </View>
     </SafeAreaView>

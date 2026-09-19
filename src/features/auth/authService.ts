@@ -5,7 +5,7 @@ import type { AuthServiceError, AuthSessionResult, AuthSignOutResult } from './t
 
 const unavailableError: AuthServiceError = {
   code: 'not_configured',
-  message: "Accounts aren't connected yet. Continue in demo mode for now.",
+  message: 'Live services are not configured on this build.',
 };
 
 const logAuthError = (operation: string, error: { message: string }): void => {
@@ -34,7 +34,7 @@ export const getCurrentSession = async (): Promise<AuthSessionResult> => {
       logAuthError('restore-session', error);
       return emptySessionResult({
         code: 'session_failed',
-        message: "We couldn't restore your account session. You can continue in demo mode.",
+        message: "We couldn't restore your account session. Sign in again.",
       });
     }
 
@@ -47,7 +47,7 @@ export const getCurrentSession = async (): Promise<AuthSessionResult> => {
     logUnexpectedAuthError('restore-session', error);
     return emptySessionResult({
       code: 'session_failed',
-      message: "We couldn't restore your account session. You can continue in demo mode.",
+      message: "We couldn't restore your account session. Sign in again.",
     });
   }
 };

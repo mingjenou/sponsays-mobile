@@ -17,10 +17,7 @@ import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { MAX_REPLACEMENTS_PER_SESSION } from '@/src/constants/recommendations';
 import { DiscoveryFilterModal } from '@/src/features/discovery/DiscoveryFilterModal';
-import {
-  createAuthDiscoveryReset,
-  getDiscoveryProviderMode,
-} from '@/src/features/discovery/authDiscoveryState';
+import { createAuthDiscoveryReset } from '@/src/features/discovery/authDiscoveryState';
 import {
   formatDiscoveryFilterSummary,
   mapDiscoveryFiltersToConstraints,
@@ -76,7 +73,7 @@ import {
   type SurpriseDiscoveryResult,
 } from '@/src/features/discovery/surpriseDiscovery';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
-import { ADELAIDE_DEMO_LOCATION, getDiscoveryLocation } from '@/src/features/discovery/locationService';
+import { getDiscoveryLocation } from '@/src/features/discovery/locationService';
 import { buildDiscoveryContextCacheKey } from '@/src/features/discovery/cacheKey';
 import { resolveZonedDateTime } from '@/src/features/discovery/zonedWhen';
 import {
@@ -140,9 +137,8 @@ import {
 } from '@/src/features/recommendations/suppressionService';
 import { cacheRecommendation } from '@/src/features/recommendations/recommendationCache';
 import { buildPlannedExperience } from '@/src/features/planned/plannedLifecycle';
-import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
+import { cachePlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
-import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
@@ -256,6 +252,12 @@ function DoContent({ user }: { user: User | null }) {
   const decide = async (rejections = rejectedIds, rankPosition = replacementCount + 1) => {
     const requestId = decisionLifecycle.current.begin();
     const decisionAuthIdentity = authIdentity;
+    if (!decisionAuthIdentity) {
+      setProviderMessage('Sign in to use live discovery.');
+      setStatus('provider-error');
+      router.replace('/(auth)/welcome');
+      return;
+    }
     const decisionGeneration = authGeneration.current;
     const authChanged = () =>
       authGeneration.current !== decisionGeneration ||
@@ -263,7 +265,6 @@ function DoContent({ user }: { user: User | null }) {
       !decisionLifecycle.current.isCurrent(requestId);
     const discoveryNow = new Date();
     const discoveryObservedAt = discoveryNow.toISOString();
-    const providerMode = getDiscoveryProviderMode(decisionAuthIdentity);
     const retainCanonicalPool = (nextCandidates: readonly DiscoveryCandidate[]) => {
       canonicalCandidatePool.current = retainActivityCandidates(
         canonicalCandidatePool.current ?? [],
@@ -362,13 +363,7 @@ function DoContent({ user }: { user: User | null }) {
     let diagnosticCandidates: readonly DiscoveryCandidate[] = candidates ?? [];
     if (!candidates) {
       lastDiscoveryTrace.current = undefined;
-      if (providerMode === 'demo' && activeFilters.location.mode === 'destination') {
-        setProviderMessage(`${activeFilters.location.label.split(',')[0]} discovery needs a signed-in live session. Adelaide Demo was not substituted.`);
-        setStatus('provider-error');
-        return;
-      }
-      if (providerMode === 'live') {
-        const location = await resolveDiscoverySearchContext(activeFilters.location, {
+      const location = await resolveDiscoverySearchContext(activeFilters.location, {
           getCurrentLocation: getDiscoveryLocation,
           resolveCurrentTimeZone: async (current) => (
             await resolveCurrentLocationTimeZone(
@@ -496,38 +491,6 @@ function DoContent({ user }: { user: User | null }) {
         } else {
           candidates = [];
           setProviderMessage(discoveryMessage);
-        }
-      } else {
-        const demoSearchContext = {
-          mode: 'current',
-          ...ADELAIDE_DEMO_LOCATION,
-          label: 'Adelaide · Demo',
-          timeZone: 'Australia/Adelaide',
-          source: 'demo',
-        } as const;
-        const demoFilters: DiscoveryFilters = {
-          ...activeFilters,
-          location: { mode: 'current', label: 'Current location', timeZone: 'Australia/Adelaide' },
-          ...(activeFilters.timeMode === 'FUTURE'
-            ? {
-                requestedDateTime: resolveZonedDateTime(
-                  activeFilters.requestedLocalDate,
-                  activeFilters.requestedLocalTime,
-                  'Australia/Adelaide',
-                ),
-              }
-            : {}),
-        };
-        activeFilters = demoFilters;
-        activeDiscoveryContext = createDoDiscoveryContext(demoSearchContext, query, demoFilters) ?? null;
-        discoveryContext.current = activeDiscoveryContext ?? null;
-        setFilters(demoFilters);
-        candidates = ADELAIDE_PLACES;
-        diagnosticCandidates = ADELAIDE_PLACES;
-        recordDiscoveryTrace(ADELAIDE_PLACES, candidates.length, 'HEALTHY');
-        setLocationLabel('Adelaide · Demo');
-        providerHealth.current = 'HEALTHY';
-        setProviderMessage(undefined);
       }
       if (!activeDiscoveryContext) {
         setProviderMessage("We couldn't confirm this discovery context. Try again.");
@@ -732,7 +695,7 @@ function DoContent({ user }: { user: User | null }) {
           undefined,
           discoveryNow,
         );
-        if (next && providerMode === 'live') {
+        if (next) {
           const canonical = findActivityCandidate(canonicalCandidatePool.current ?? [], next.place);
           const expected = canonical ? captureFinalistIdentitySnapshot(canonical) : undefined;
           if (!canonical || !expected?.valid) {
@@ -936,9 +899,9 @@ function DoContent({ user }: { user: User | null }) {
   };
 
   const acceptRecommendation = () => {
-    if (!recommendation) return;
+    if (!recommendation || !user) return;
     const recommendationId = currentRecommendationId.current;
-    const routeKey = recommendationId ?? `demo-${recommendation.place.id}`;
+    const routeKey = recommendationId ?? createPersistenceId();
     const activeContext = discoveryContext.current;
     const planned = buildPlannedExperience(
       recommendation,
@@ -947,16 +910,12 @@ function DoContent({ user }: { user: User | null }) {
       activeContext?.timeZone ?? filters.location.timeZone,
     );
     const now = new Date().toISOString();
-    cachePlannedExperience({ ...planned, ...(user ? { userId: user.id } : {}), createdAt: now, updatedAt: now });
-    if (user) {
-      const userId = user.id;
-      void persistenceCoordinator.current?.enqueueCommittedOperation(userId, async (expectedUserId) => {
-        if (recommendationId) await markRecommendationAccepted(recommendationId, expectedUserId);
-        await createMyPlannedExperience(planned, expectedUserId);
-      });
-    } else {
-      void saveDemoPlannedExperience(planned);
-    }
+    cachePlannedExperience({ ...planned, userId: user.id, createdAt: now, updatedAt: now });
+    const userId = user.id;
+    void persistenceCoordinator.current?.enqueueCommittedOperation(userId, async (expectedUserId) => {
+      if (recommendationId) await markRecommendationAccepted(recommendationId, expectedUserId);
+      await createMyPlannedExperience(planned, expectedUserId);
+    });
     cacheRecommendation(routeKey, recommendation);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     invalidateDiscoverySession();
@@ -1122,7 +1081,7 @@ function DoContent({ user }: { user: User | null }) {
             <Ionicons name="navigate" size={18} color={colors.blueDark} />
           </View>
           <View style={styles.locationCopy}>
-            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : user ? 'Live places and events' : 'Adelaide demo ideas'}</Text>
+            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : 'Live places and events'}</Text>
             <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : user ? 'Location is requested only when you SponSay' : 'No account or location permission required'}</Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />

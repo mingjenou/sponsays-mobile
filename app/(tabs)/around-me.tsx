@@ -19,8 +19,7 @@ import {
   createAroundMeState,
 } from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
-import { acquireDiscoveryLocation, ADELAIDE_DEMO_LOCATION, type DiscoveryLocation } from '@/src/features/discovery/locationService';
-import { getAroundMeProviderMode } from '@/src/features/discovery/nearbyPlaces';
+import { acquireDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
 import { distanceInKm } from '@/src/features/discovery/googlePlaces';
 import {
   createZonedDateOptions,
@@ -37,7 +36,7 @@ import {
   selectPlanningTime,
   type PlanningWheelSelection,
 } from '@/src/features/planned/aroundMePlanning';
-import { cachePlannedExperience, saveDemoPlannedExperience } from '@/src/features/planned/plannedCache';
+import { cachePlannedExperience } from '@/src/features/planned/plannedCache';
 import { createMyPlannedExperience } from '@/src/features/planned/plannedService';
 import {
   beginAroundMeAcceptance,
@@ -45,21 +44,12 @@ import {
 } from '@/src/features/planned/aroundMeAcceptance';
 import { createPlannedExperienceId } from '@/src/features/planned/plannedLifecycle';
 import { openDirections } from '@/src/features/places/placeLinks';
-import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 const initialRegion: Region = { latitude: 0, longitude: 0, latitudeDelta: 90, longitudeDelta: 90 };
-const demoRegion: Region = { ...ADELAIDE_DEMO_LOCATION, latitudeDelta: 0.11, longitudeDelta: 0.11 };
 const identityFor = (candidate: DiscoveryCandidate): string => `${candidate.provider}:${candidate.providerId}`;
-
-const demoCandidates = ADELAIDE_PLACES.map((candidate) => ({
-  ...candidate,
-  kind: /food|drink|market/i.test(`${candidate.category} ${candidate.tags.join(' ')}`) ? 'PLACE' as const : 'ACTIVITY' as const,
-  sourceName: 'SponSays Adelaide Demo',
-  sourceType: 'demo' as const,
-}));
 
 const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
   if (!isEventCandidate(candidate)) return undefined;
@@ -78,11 +68,12 @@ const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
 export default function AroundMeScreen() {
   const { user } = useAuth();
 
-  return <AroundMeContent key={user?.id ?? 'signed-out'} user={user} />;
+  if (!user) return null;
+  return <AroundMeContent key={user.id} user={user} />;
 }
 
-function AroundMeContent({ user }: { user: User | null }) {
-  const authIdentity = user?.id ?? null;
+function AroundMeContent({ user }: { user: User }) {
+  const authIdentity = user.id;
   const map = useRef<MapView>(null);
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
@@ -123,7 +114,6 @@ function AroundMeContent({ user }: { user: User | null }) {
     phase: 'initial' | 'refresh',
     authToken = authGeneration.current,
   ) => {
-    if (getAroundMeProviderMode(authIdentity) === 'demo') return;
     const requestId = loadGeneration.current + 1;
     loadGeneration.current = requestId;
     const requestIsStale = () => authToken !== authGeneration.current ||
@@ -200,19 +190,6 @@ function AroundMeContent({ user }: { user: User | null }) {
     activeAuthIdentity.current = authIdentity;
     const token = authGeneration.current;
 
-    if (!authIdentity) {
-      const demoLocation: DiscoveryLocation = { ...ADELAIDE_DEMO_LOCATION, source: 'demo', label: 'Adelaide Demo' };
-      dispatchMap({
-        type: 'set-demo',
-        viewport: demoRegion,
-        location: demoLocation,
-        candidates: demoCandidates,
-        timeZone: 'Australia/Adelaide',
-      });
-      map.current?.animateToRegion(demoRegion, 300);
-      return;
-    }
-
     dispatchMap({ type: 'reset-live', viewport: initialRegion, timeZone: deviceTimeZone });
     void retryPhysicalLocation(token, true);
   // Identity changes create one new map session. The initial map callback cannot invalidate its load token.
@@ -240,7 +217,7 @@ function AroundMeContent({ user }: { user: User | null }) {
   }, [mapState.candidates, mapState.selectedCandidateId, mapState.timeZone, selected]);
 
   const onRegionSettled = (next: Region) => {
-    dispatchMap({ type: 'viewport-settled', viewport: next, live: Boolean(authIdentity) });
+    dispatchMap({ type: 'viewport-settled', viewport: next, live: true });
   };
 
   const refreshCurrentViewport = () => {
@@ -286,17 +263,16 @@ function AroundMeContent({ user }: { user: User | null }) {
     planningPlanId.current = planId;
     const plan = buildAroundMePlannedExperience(candidate, planningSelection, planningTimeZone, planId);
     try {
-      const acceptedUserId = user?.id ?? null;
+      const acceptedUserId = user.id;
       const acceptance = beginAroundMeAcceptance(plan, acceptedUserId, {
         cache: cachePlannedExperience,
         saveAuthenticated: createMyPlannedExperience,
-        saveDemo: saveDemoPlannedExperience,
       });
       setPlanningCandidate(undefined);
       setPlannedConfirmation({
         id: acceptance.acceptedPlan.id,
         name: acceptance.acceptedPlan.placeName,
-        persistence: acceptedUserId ? 'saving-to-account' : 'available-locally',
+        persistence: 'saving-to-account',
       });
       planningPlanId.current = undefined;
       void acceptance.persistence.then((persistence) => {
@@ -340,10 +316,7 @@ function AroundMeContent({ user }: { user: User | null }) {
         mapState.location.longitude,
       ) <= 1
     : false;
-  const locationLabel = !authIdentity
-    ? 'ADELAIDE DEMO'
-    : !viewingPhysicalLocation ? 'MAP AREA'
-      : 'CURRENT LOCATION';
+  const locationLabel = !viewingPhysicalLocation ? 'MAP AREA' : 'CURRENT LOCATION';
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
   const mapLoading = mapState.loadStatus === 'initial-loading' || mapState.loadStatus === 'refreshing';
   const refreshFailed = mapState.loadStatus === 'retry';
@@ -352,11 +325,7 @@ function AroundMeContent({ user }: { user: User | null }) {
     ? 'Saved to your account.'
     : plannedConfirmation?.persistence === 'saving-to-account'
       ? 'Available locally. Saving to your account…'
-      : plannedConfirmation?.persistence === 'saved-on-device'
-        ? 'Saved on this device.'
-        : authIdentity
-          ? 'Available locally. Not synced to your account.'
-          : 'Available locally for this session.';
+      : 'Available locally. Not synced to your account.';
 
   return (
     <ScreenContainer scroll={false} contentStyle={styles.page}>
@@ -396,7 +365,7 @@ function AroundMeContent({ user }: { user: User | null }) {
           <Text style={styles.nowLabel}>Open or happening now</Text>
         </View>
 
-        {authIdentity && (mapLoading || mapState.searchAreaDirty || refreshFailed) ? (
+        {mapLoading || mapState.searchAreaDirty || refreshFailed ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={retryNeedsLocation ? 'Retry current location' : refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
@@ -499,7 +468,7 @@ function AroundMeContent({ user }: { user: User | null }) {
               />
             )}
             {planningMessage ? <Text accessibilityLiveRegion="polite" style={styles.planningMessage}>{planningMessage}</Text> : null}
-            <Text style={styles.persistenceNote}>{user ? 'This will save to your private Planned list.' : 'Demo plans stay on this device.'}</Text>
+            <Text style={styles.persistenceNote}>This will save to your private Planned list.</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Plan this experience" disabled={savingPlan} onPress={() => planningCandidate && void savePlan(planningCandidate)} style={[styles.confirmPlanButton, savingPlan && styles.disabled]}>
               {savingPlan ? <ActivityIndicator size="small" color={colors.brandForeground} /> : <Text style={styles.confirmPlanText}>PLAN THIS</Text>}
             </Pressable>

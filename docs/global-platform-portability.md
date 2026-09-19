@@ -1,6 +1,6 @@
 # Global platform portability
 
-SponSays is a global platform that is physically validated first in Adelaide. Adelaide is a deliberate demo and physical-test market, not the architectural home market.
+SponSays is a global platform that is physically validated first in Adelaide. Adelaide is the first physical-test market, not the architectural home market or a runtime fallback.
 
 The normal product contract remains one decision. Market, locale, capability and provider routing intelligence stay underneath the interface: **more intelligence underneath; fewer decisions above**.
 
@@ -15,7 +15,7 @@ The production location rules remain:
 - Do: CURRENT physical location or a verified DESTINATION Place ID/coordinates/timezone.
 - Around Me: CURRENT foreground device location only.
 - Map browsing: MAP_VIEWPORT context, not a physical-location replacement.
-- Signed-out demo: explicit Adelaide fixtures only, never a live fallback.
+- Signed-out: return to Welcome; no discovery context or mock provider is created.
 
 ## Locale and language seams
 
@@ -80,14 +80,13 @@ Audit patterns: `Adelaide`, `Australia/Adelaide`, `AU`, `en-AU`, `AUD`, `South A
 
 | Classification | Current occurrences | Assessment |
 | --- | --- | --- |
-| DEMO | `src/mocks/*`; signed-out copy/routes in `app/(auth)/sign-in.tsx`, `app/(tabs)/do.tsx`, `app/(tabs)/around-me.tsx`, `app/(tabs)/me.tsx`; `authDiscoveryState.ts`; signed-out label in `destination.ts`; `supabase/seed.sql` | Required credential-free Adelaide demo. Explicitly labelled and never live fallback. |
-| TEST_FIXTURE | `tests/**` Adelaide/AU/timezone fixtures | Deterministic regression and physical-market references only. |
+| TEST_FIXTURE | `src/mocks/*`; `tests/**` Adelaide/AU/timezone fixtures; `supabase/seed.sql` | Deterministic test and development data only; never runtime discovery authority. |
 | DOCUMENTATION | `docs/**`, `supabase/README.md`, task/setup examples | Explanatory text; no runtime authority. |
 | PRESENTATION_DEFAULT | `src/features/platform/presentation.ts` owns the sole production `en-AU` display default | Explicit named global MVP default, replaceable without changing canonical time/data. |
 | DEVELOPMENT-ONLY CONFIG | `liveWebSearchSmoke.ts` and `globalLocationValidation.ts` include Adelaide/AU among multi-market diagnostics | Authenticated `__DEV__` validation only; never normal discovery authority. |
 | PRODUCTION_GLOBAL_RISK | None after this task | Provider language and presentation literals now route through explicit policy seams. No AUD, Australian postcode parser, or live Adelaide fallback exists. |
 
-The Adelaide demo timezone literal remains inside signed-out demo construction. It does not participate in signed-in current/destination acquisition.
+No Adelaide coordinate or timezone literal participates in signed-out or live current/destination acquisition.
 
 ## Configuration ownership
 

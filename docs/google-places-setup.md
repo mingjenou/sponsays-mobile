@@ -1,6 +1,6 @@
 # Google Places setup for real SponSays discovery
 
-The code is ready without a Google key. Signed-out demo mode continues to use the curated Adelaide places. Signed-in real discovery becomes live only after the server setup below is complete.
+The mobile client never receives a Google key. Live discovery requires the authenticated server setup below; missing configuration or provider availability is surfaced honestly and never substitutes mock places.
 
 ## 1. Create the Google Cloud project
 
@@ -45,7 +45,7 @@ The checked-in `supabase/config.toml` keeps JWT verification enabled. The functi
 
 Put only the mobile-safe Supabase project URL and publishable key into a local, ignored `.env` as described in the root README. Restart Expo, create or sign in to a SponSays account, then run the physical tests for **Hike**, **Vegetarian Food**, and **Live Music**.
 
-If destination timezone resolution is unavailable, the app stops safely instead of silently interpreting the selected time in the wrong timezone. Current-location place-discovery failures may still use the clearly labelled Adelaide demo fallback.
+If destination timezone resolution is unavailable, the app stops safely instead of silently interpreting the selected time in the wrong timezone. Current-location place-discovery failures show a recoverable live-provider error without a mock fallback.
 
 ## Destination troubleshooting
 

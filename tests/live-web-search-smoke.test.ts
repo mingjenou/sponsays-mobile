@@ -173,7 +173,8 @@ test('destination failures are safe, visible and do not invoke the provider', as
 
 test('Me smoke UI is development-only, authenticated-only and transient', async () => {
   const source = await readFile(resolve(repositoryRoot, 'app/(tabs)/me.tsx'), 'utf8');
-  assert.match(source, /\{__DEV__ && user \? \(/);
+  assert.match(source, /if \(!user\) return null/);
+  assert.match(source, /\{__DEV__ \? \(/);
   assert.match(source, /Run Web Search Smoke Test/);
   assert.match(source, /useState<readonly LiveWebSearchSmokeResult\[]>\(\[\]\)/);
   assert.match(source, /setSmokeResults\(\[\]\)/);

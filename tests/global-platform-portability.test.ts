@@ -271,16 +271,15 @@ test('the current Saturday and Sunday weekend resolver behavior remains identica
   );
 });
 
-test('Adelaide remains an explicit demo and cannot enter live Around Me acquisition', async () => {
+test('Around Me and location acquisition contain no Adelaide runtime fallback', async () => {
   const [screen, acquisition, location] = await Promise.all([
     readFile(resolve(root, 'app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(root, 'src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
     readFile(resolve(root, 'src/features/discovery/locationService.ts'), 'utf8'),
   ]);
-  assert.match(screen, /if \(!authIdentity\)[\s\S]*source: 'demo'[\s\S]*Adelaide Demo/);
+  assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo|ADELAIDE_DEMO_LOCATION/);
   assert.doesNotMatch(acquisition, /ADELAIDE_DEMO_LOCATION|Australia\/Adelaide|Adelaide/);
-  assert.match(location, /ADELAIDE_DEMO_LOCATION/);
-  assert.doesNotMatch(location.slice(location.indexOf('export const getDiscoveryLocation')), /ADELAIDE_DEMO_LOCATION|Adelaide/);
+  assert.doesNotMatch(location, /ADELAIDE_DEMO_LOCATION|Adelaide/);
 });
 
 test('production source contains no personal path, personal account ID or hard-coded Supabase project reference', async () => {

@@ -21,7 +21,6 @@ test('Around Me acceptance is local-first and reports remote account failure tru
       data: null,
       error: { code: 'request_failed', message: 'offline' },
     }),
-    saveDemo: async () => assert.fail('authenticated acceptance must not use demo storage'),
     now: () => '2030-08-28T00:00:00.000Z',
   });
   assert.equal(cached[0]?.id, plan.id);
@@ -38,27 +37,7 @@ test('successful account save retains expected-user ordering', async () => {
       expectedUsers.push(expectedUserId);
       return { authenticated: true, error: null, data: persistedPlan(expectedUserId) };
     },
-    saveDemo: async () => assert.fail('authenticated acceptance must not use demo storage'),
   });
   assert.equal(await acceptance.persistence, 'saved-to-account');
   assert.deepEqual(expectedUsers, ['user-1']);
-});
-
-test('demo acceptance never invokes authenticated persistence', async () => {
-  let remoteWrites = 0;
-  let demoWrites = 0;
-  const acceptance = beginAroundMeAcceptance(plan, null, {
-    cache: () => undefined,
-    saveAuthenticated: async () => {
-      remoteWrites += 1;
-      return { authenticated: false, data: null, error: null };
-    },
-    saveDemo: async (value) => {
-      demoWrites += 1;
-      return { ...value, createdAt: '2030-08-28T00:00:00.000Z', updatedAt: '2030-08-28T00:00:00.000Z' };
-    },
-  });
-  assert.equal(await acceptance.persistence, 'saved-on-device');
-  assert.equal(remoteWrites, 0);
-  assert.equal(demoWrites, 1);
 });

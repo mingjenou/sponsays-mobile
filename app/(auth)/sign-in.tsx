@@ -92,10 +92,10 @@ export default function SignInScreen() {
           </View>
 
           {!isConfigured ? (
-            <View style={styles.demoNotice} accessibilityLiveRegion="polite">
+            <View style={styles.configNotice} accessibilityLiveRegion="polite">
               <Ionicons name="information-circle-outline" size={21} color={colors.blueDark} />
-              <Text style={styles.demoNoticeText}>
-                Account sign-in isn&apos;t available in this demo yet. You can keep using SponSays below.
+              <Text style={styles.configNoticeText}>
+                Live services are not configured on this build. Add the mobile-safe Supabase configuration and restart Expo.
               </Text>
             </View>
           ) : null}
@@ -157,11 +157,6 @@ export default function SignInScreen() {
             </View>
           </View>
 
-          <View style={styles.demoAction}>
-            <Text style={styles.demoActionTitle}>Not ready for an account?</Text>
-            <Text style={styles.demoActionCopy}>The Adelaide demo remains available without live provider calls.</Text>
-            <TextButton label="Continue in demo mode" onPress={() => router.replace('/(tabs)/do')} />
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -188,7 +183,7 @@ const styles = StyleSheet.create({
   eyebrow: { ...typography.eyebrow, color: colors.blueDark },
   title: { ...typography.heading1, color: colors.charcoal },
   copy: { ...typography.body, color: colors.charcoalSoft },
-  demoNotice: {
+  configNotice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
@@ -197,7 +192,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.blueSoft,
   },
-  demoNoticeText: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
+  configNoticeText: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
   form: { gap: spacing.md, marginTop: spacing.xl },
   field: { gap: spacing.xs },
   label: { ...typography.bodyStrong, color: colors.charcoal },
@@ -214,14 +209,4 @@ const styles = StyleSheet.create({
   errorText: { ...typography.caption, color: colors.danger },
   successText: { ...typography.caption, color: colors.positive },
   actions: { gap: spacing.xs, marginTop: spacing.xs },
-  demoAction: {
-    gap: spacing.xxs,
-    marginTop: spacing.xl,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.creamDeep,
-    alignItems: 'center',
-  },
-  demoActionTitle: { ...typography.bodyStrong, color: colors.charcoal, textAlign: 'center' },
-  demoActionCopy: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'center' },
 });

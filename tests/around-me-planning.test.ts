@@ -136,7 +136,8 @@ test('Me exposes Planned and the signed-in service enforces active ascending que
   assert.match(around, /acquireAroundMeViewport\(\{/);
   assert.match(acquisition, /resolveTimeZone\(viewport\.latitude, viewport\.longitude\)[\s\S]*selectMapViewportTimeZone/);
   assert.match(around, /saveInFlight\.current/);
-  assert.match(around, /Demo plans stay on this device/);
+  assert.match(around, /This will save to your private Planned list/);
+  assert.doesNotMatch(around, /demo/i);
   assert.match(planned, /getPlannedExperienceAction/);
   assert.match(planned, /plan\.address \?\? plan\.category/);
 });

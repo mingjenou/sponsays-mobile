@@ -24,7 +24,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-The canonical MVP candidate is assembled on `codex/sdk57-mvp-candidate` from the reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. It consolidates the global discovery, verification, decision, persistence and low-friction filter foundations on Expo SDK 57. Verify its exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative. The credential-free Adelaide demo remains intentional, while live production architecture remains global.
+`codex/live-build-soft-coral` is the sole active MVP build branch. It retains the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while requiring configured Supabase authentication and live server-side providers. Runtime demo entry, Adelaide fallback candidates and signed-out product operation are removed. Historical branches remain read-only recovery evidence and must not be treated as competing product versions or merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
 
 ## Stack and architecture
 
@@ -35,7 +35,7 @@ The canonical MVP candidate is assembled on `codex/sdk57-mvp-candidate` from the
 - Central design tokens in `src/theme/`
 - Recommendation business logic in `src/features/recommendations/engine/`
 - Vendor-compatible place model in `src/types/place.ts`
-- Local Adelaide data in `src/mocks/`
+- Deterministic Adelaide fixtures in `src/mocks/` for automated tests only; never use them as a runtime provider
 - Provider translation and normalization in `src/features/discovery/`
 - Google Places credentials only in the authenticated Supabase Edge Function
 
@@ -65,7 +65,7 @@ For each meaningful change: build, type-check, run, test, fix, and confirm worki
 Test the founder journey after navigation or recommendation changes:
 
 ```text
-splash → welcome/account choice → Do → idea/filters → SponSays
+splash → welcome → sign in/create account → Do → idea/filters → SponSays
 → one recommendation → replacement or I’M IN → action
 ```
 
@@ -97,13 +97,13 @@ Do not scatter hard-coded design values through screens. Extend the theme tokens
 6. Limit easy replacements to `MAX_REPLACEMENTS_PER_SESSION`.
 7. Explain the choice concisely with deterministic copy; do not call AI for simple sentences.
 
-Capture one immutable decision clock per request and pass it through provider context, eligibility, selection and finalist validation. Retain the selected live `ActivityCandidate`, capture its identity before validation, validate only that finalist, make no extra provider request, never substitute a different candidate, fail closed on invalid or changed identity and ignore stale request results. Curated demo candidates stay explicitly labelled demo evidence and must not claim `VERIFIED` or `APPROVED` authority.
+Capture one immutable decision clock per request and pass it through provider context, eligibility, selection and finalist validation. Retain the selected live `ActivityCandidate`, capture its identity before validation, validate only that finalist, make no extra provider request, never substitute a different candidate, fail closed on invalid or changed identity and ignore stale request results. Mock candidates may exercise deterministic tests but must never enter the runtime provider path or claim `VERIFIED` or `APPROVED` authority.
 
 ## Security
 
 Never commit secrets, passwords, auth tokens or private keys. Never use the Supabase service-role key, OpenAI key or unrestricted Google server key in the mobile client. Only mobile-safe values may use the `EXPO_PUBLIC_` prefix. Keep `.env` ignored.
 
-Supabase Auth will own future identities. Future user tables must reference `auth.users.id`, use UUIDs and enable Row Level Security.
+Supabase Auth owns user identity. User tables reference `auth.users.id`, use UUIDs and enable Row Level Security.
 
 ## Task 3 Supabase rules
 
@@ -112,13 +112,15 @@ Supabase Auth will own future identities. Future user tables must reference `aut
 - Row Level Security is mandatory on every user-data table.
 - The mobile client uses the publishable key only.
 - The service-role key is server-only and must never enter Expo code or client environment files.
-- Demo mode must remain operational without Supabase.
+- The live MVP requires configured Supabase Auth and authenticated server-side discovery; missing configuration is a blocking setup state, never a demo fallback.
 - Never weaken RLS for debugging.
 - Do not add OpenAI. Google Places is allowed only through the Task 4B authenticated Edge Function; never call it from React Native.
-- Persist profiles, preferences and recommendation activity only for authenticated users.
-- Demo and signed-out activity must remain local and must not be written to Supabase.
-- Database failures must never block recommendation reveal, replacement, acceptance or directions.
+- Persist profiles, preferences and recommendation activity only for authenticated users; signed-out users cannot enter product tabs.
+- Deterministic mock fixtures are test-only and must not be presented as live user results.
+- Persistence failures after authentication must not block an already revealed recommendation, acceptance or directions; live discovery itself may truthfully fail when its authenticated provider boundary is unavailable.
 - Keep large Supabase queries in typed feature services rather than screens.
+
+After founder physical testing, convert the reported behavior into one scoped task-build prompt. Every test handoff must finish with the exact terminal command that starts the then-current governed branch in Expo Go.
 
 ## Prohibited scope expansion
 

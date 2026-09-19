@@ -17,27 +17,27 @@ git diff --check
 
 Quality CI pins Node 22 and npm 10.9.3, then gates test, typecheck and lint. Audit output is disclosure only; do not run `npm audit fix`. Smoke output is temporary and only `.expo/mvp-smoke-ios` and `.expo/mvp-smoke-android` may be removed after validation.
 
-## SDK 57 credential-free founder-journey acceptance
+## SDK 57 authenticated live founder-journey acceptance
 
 Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results do not transfer, and an emulator does not satisfy physical Android acceptance. If the candidate is uncommitted, the steps may guide an exploratory check but cannot close either physical gate.
 
-1. Run `npx expo start` and confirm a QR code appears.
+1. Confirm the checkout is the clean, remote-equal `codex/live-build-soft-coral` SHA, then run `npx expo start --clear` and confirm a QR code appears.
 2. Open the QR code in Expo Go on a physical iPhone or Android phone.
 3. Confirm the splash and tagline appear.
-4. Tap **Try SponSays without an account** and confirm Do opens directly without onboarding.
+4. Confirm there is no demo or continue-without-account action. Sign in with a founder-controlled test account, or create and confirm one, and verify Do opens directly.
 5. Confirm Do shows the idea field, Filters button and coral **SponSays** CTA, with no behaviour selector.
 6. Enter **Hike**, use the paired vertical wheels to choose a future local date and time plus $$ / 2 people, apply, and request a recommendation.
-7. Confirm the deciding state is followed by one demo recommendation.
+7. Confirm the deciding state is followed by exactly one sourced live recommendation and no numeric match score.
 8. Tap **Not this one** and confirm the rejected place is not immediately repeated.
 9. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
 10. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
 11. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
 12. Visit all four tabs.
-13. Stop Expo, restart it, scan again and confirm there is no fatal error.
+13. Stop Expo, restart it, scan again and confirm the authenticated session and planned activity restore without a fatal error.
 
 Repeat the Do test with **Vegetarian Food** and **Live Music**.
 
-## Task 4B authenticated provider acceptance
+## Live provider and Around Me acceptance
 
 Complete [Google Places setup](google-places-setup.md), sign in, and then:
 
@@ -47,10 +47,12 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 4. Search **Live Music** and verify a relevant venue. The app must not claim a live performance is happening at that moment.
 5. On a real recommendation, tap **I’M IN**, confirm **YOU’RE GOING.**, and open directions to the real coordinates.
 6. While signed in, test Save for Later, feedback and Memories.
-7. Deny foreground location once and confirm the UI identifies central Adelaide as a fallback rather than claiming “near you.”
-8. Temporarily test with the function/key unavailable and confirm the app labels its Adelaide demo fallback.
+7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
+8. Restore permission and retry. Confirm the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
+9. Move the map materially and refresh. Confirm map interaction does not replace the one-recommendation Do model and a recoverable provider failure retains existing pins.
+10. Sign out and confirm protected tabs and stack routes return to Welcome rather than exposing cached account data or a demo.
 
-Development logs identify `source=google_places` and the provider place ID. Normal consumer UI does not display raw IDs. Automated tests use fixtures and never call Google.
+Development logs identify provider health and source identity without exposing secrets. Normal consumer UI does not display raw IDs. Automated tests use fixtures and never call Google.
 
 ## Scope note
 

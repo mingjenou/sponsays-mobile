@@ -22,7 +22,7 @@ export default function SplashRoute() {
         <BrandMark centered showTagline />
         <Text style={styles.tagline}>Stop deciding.{`\n`}Start experiencing.</Text>
       </View>
-      <Text style={styles.city}>{isConfigured ? 'LIVE BUILD · ADELAIDE' : 'ADELAIDE · DEMO'}</Text>
+      <Text style={styles.city}>{isConfigured ? 'LIVE BUILD' : 'LIVE SERVICES REQUIRED'}</Text>
     </View>
   );
 }

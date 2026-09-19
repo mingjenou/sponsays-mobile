@@ -17,21 +17,11 @@ import { getMyProfile } from '@/src/features/profile/profileService';
 import type { Profile, UserPreferences } from '@/src/features/profile/types';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
 
-const VIBE = [
-  { icon: 'heart-outline' as const, label: 'Interests', value: 'Outdoors, Culture +2' },
-  { icon: 'wallet-outline' as const, label: 'Typical budget', value: '$$' },
-  { icon: 'navigate-outline' as const, label: 'Travel distance', value: 'Nearby' },
-];
-
-const PREFERENCES = [
-  { icon: 'restaurant-outline' as const, label: 'Dietary preferences', value: 'Not set' },
-  { icon: 'notifications-outline' as const, label: 'Notifications', value: 'Off' },
-];
-
 export default function MeScreen() {
   const { user } = useAuth();
 
-  return <MeContent key={user?.id ?? 'signed-out'} />;
+  if (!user) return null;
+  return <MeContent key={user.id} />;
 }
 
 function MeContent() {
@@ -117,12 +107,10 @@ function MeContent() {
     [preferences],
   );
 
-  const displayName = user
-    ? profile?.display_name?.trim() || user.email?.split('@')[0] || 'Your account'
-    : 'Your profile';
-  const homeCity = user ? profile?.home_city?.trim() || 'Home city not set' : 'Adelaide';
-  const vibe = user ? authenticatedVibe : VIBE;
-  const preferenceItems = user ? authenticatedPreferences : PREFERENCES;
+  if (!user) return null;
+
+  const displayName = profile?.display_name?.trim() || user.email?.split('@')[0] || 'Your account';
+  const homeCity = profile?.home_city?.trim() || 'Home city not set';
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -200,13 +188,13 @@ function MeContent() {
           {loading ? (
             <ActivityIndicator color={colors.blueDark} size="small" />
           ) : (
-            <Text style={styles.statusText}>{user ? 'SIGNED IN' : 'DEMO'}</Text>
+            <Text style={styles.statusText}>SIGNED IN</Text>
           )}
         </View>
       </View>
 
-      <PreferenceSection title="YOUR VIBE" items={vibe} />
-      <PreferenceSection title="PREFERENCES" items={preferenceItems} />
+      <PreferenceSection title="YOUR VIBE" items={authenticatedVibe} />
+      <PreferenceSection title="PREFERENCES" items={authenticatedPreferences} />
 
       <Pressable accessibilityRole="button" accessibilityLabel="View Planned experiences" onPress={() => router.push('/planned')} style={styles.plannedCard}>
         <View style={styles.iconCircle}><Ionicons name="calendar-outline" size={20} color={colors.blueDark} /></View>
@@ -220,31 +208,20 @@ function MeContent() {
           <Ionicons name="person-outline" size={20} color={colors.blueDark} />
         </View>
         <View style={styles.accountCopyWrap}>
-          <Text style={styles.accountTitle}>{user ? 'Signed in securely' : 'Ready for live discovery?'}</Text>
-          <Text style={styles.accountCopy}>
-            {user
-              ? 'Your profile and accepted SponSays stay private to this account.'
-              : 'Sign in to load live places and events. Demo choices stay on this device.'}
-          </Text>
-          {user ? (
-            <TextButton
-              disabled={signingOut}
-              label={signingOut ? 'Signing out…' : 'Sign Out'}
-              onPress={() => void handleSignOut()}
-            />
-          ) : (
-            <TextButton
-              label="Sign in for live places"
-              onPress={() => router.push('/(auth)/sign-in')}
-            />
-          )}
+          <Text style={styles.accountTitle}>Signed in securely</Text>
+          <Text style={styles.accountCopy}>Your profile and accepted SponSays stay private to this account.</Text>
+          <TextButton
+            disabled={signingOut}
+            label={signingOut ? 'Signing out…' : 'Sign Out'}
+            onPress={() => void handleSignOut()}
+          />
         </View>
       </View>
       {accountMessage ? (
         <Text accessibilityLiveRegion="polite" style={styles.accountMessage}>{accountMessage}</Text>
       ) : null}
 
-      {__DEV__ && user ? (
+      {__DEV__ ? (
         <View style={styles.developerSection}>
           <Text style={styles.sectionLabel}>DEVELOPER</Text>
           <View style={styles.developerCard}>

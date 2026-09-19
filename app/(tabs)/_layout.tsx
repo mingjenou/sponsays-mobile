@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Platform } from 'react-native';
+import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
 const TAB_ICONS = {
@@ -11,6 +12,11 @@ const TAB_ICONS = {
 } as const;
 
 export default function TabLayout() {
+  const { loading, user } = useAuth();
+
+  if (loading) return null;
+  if (!user) return <Redirect href="/(auth)/welcome" />;
+
   return (
     <Tabs
       initialRouteName="do"

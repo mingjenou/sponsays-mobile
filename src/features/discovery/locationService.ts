@@ -1,11 +1,5 @@
 import * as Location from 'expo-location';
 
-/** Credential-free demo geography only. Never use this as a live fallback. */
-export const ADELAIDE_DEMO_LOCATION = {
-  latitude: -34.9285,
-  longitude: 138.6007,
-} as const;
-
 export interface DiscoveryLocation {
   latitude: number;
   longitude: number;

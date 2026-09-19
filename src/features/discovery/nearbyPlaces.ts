@@ -21,8 +21,6 @@ export const MAX_SURPRISE_NEARBY_PROVIDER_CALLS = 2;
 
 export type NearbyDiscoveryProfile = 'broad' | 'surprise_support';
 
-export const getAroundMeProviderMode = (userId?: string | null): 'live' | 'demo' => userId ? 'live' : 'demo';
-
 export interface NearbyRequest {
   latitude: number;
   longitude: number;

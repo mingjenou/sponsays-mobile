@@ -1,13 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
-import { getDemoPlannedExperiences } from '@/src/features/planned/plannedCache';
 import { getMyPlannedExperiences } from '@/src/features/planned/plannedService';
 import type { PlannedExperience } from '@/src/features/planned/types';
 import { getPlannedExperienceAction, getUpcomingPlannedExperiences } from '@/src/features/planned/plannedLifecycle';
@@ -21,17 +20,19 @@ export default function PlannedScreen() {
   const [message, setMessage] = useState<string>();
 
   useFocusEffect(useCallback(() => {
+    if (!user) return undefined;
     let active = true;
     setLoading(true); setMessage(undefined);
-    void (user ? getMyPlannedExperiences() : getDemoPlannedExperiences()).then((result) => {
+    void getMyPlannedExperiences().then((result) => {
       if (!active) return;
       setLoading(false);
-      if (Array.isArray(result)) setPlans(getUpcomingPlannedExperiences(result));
-      else if (result.data) setPlans(getUpcomingPlannedExperiences(result.data));
+      if (result.data) setPlans(getUpcomingPlannedExperiences(result.data));
       else if (result.error) setMessage(result.error.message);
     });
     return () => { active = false; };
   }, [user]));
+
+  if (!user) return <Redirect href="/(auth)/welcome" />;
 
   return (
     <ScreenContainer>

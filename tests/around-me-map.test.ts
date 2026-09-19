@@ -13,7 +13,6 @@ import {
 } from '../src/features/discovery/aroundMeViewport';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '../src/features/discovery/aroundMeMapStyle';
 import { dedupeDiscoveryCandidates } from '../src/features/discovery/deduplication';
-import { getAroundMeProviderMode } from '../src/features/discovery/nearbyPlaces';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -40,16 +39,14 @@ test('Around Me is map-first with no search, category controls, or Search this a
   assert.doesNotMatch(screen, /TextInput|Search nearby|Search this area|const categories|applyCategory/);
 });
 
-test('authenticated map load combines places and events while demo mode stays local', async () => {
+test('Around Me loads authenticated places and events with no runtime demo branch', async () => {
   const [screen, acquisition] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
     readFile(resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
   ]);
   assert.match(screen, /acquireAroundMeViewport\(\{/);
   assert.match(acquisition, /createMapViewportDiscoveryContext[\s\S]*Promise\.all\([\s\S]*mapProvider\.discoverStructured[\s\S]*eventProvider\.discover/);
-  assert.match(screen, /if \(!authIdentity\)[\s\S]*type: 'set-demo'[\s\S]*candidates: demoCandidates/);
-  assert.equal(getAroundMeProviderMode('user-1'), 'live');
-  assert.equal(getAroundMeProviderMode(null), 'demo');
+  assert.doesNotMatch(screen, /set-demo|demoCandidates|ADELAIDE_DEMO_LOCATION/);
 });
 
 test('settled map movement distinguishes tiny motion from a material refresh area', () => {
@@ -64,7 +61,7 @@ test('only auth or a new load can invalidate provider results and live discovery
   assert.doesNotMatch(screen, /viewportRequestGeneration/);
   assert.doesNotMatch(screen, /adelaide_fallback/);
   assert.match(screen, /const initialRegion: Region = \{ latitude: 0, longitude: 0/);
-  assert.match(screen, /source: 'demo', label: 'Adelaide Demo'/);
+  assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo/);
 });
 
 test('viewport request remains bounded without a competing screen cache', async () => {
@@ -217,7 +214,7 @@ test('native live-user location is controlled only by physical device authority'
   assert.ok(markers.every((marker) => /candidate\.latitude[\s\S]*candidate\.longitude/.test(marker)));
   const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
   assert.doesNotMatch(settledHandler, /set-location|animateToRegion|setCamera/);
-  assert.match(screen, /source: 'demo', label: 'Adelaide Demo'/);
+  assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo|ADELAIDE_DEMO_LOCATION/);
 });
 
 test('place planning requires the shared wheel while events retain verified time', async () => {

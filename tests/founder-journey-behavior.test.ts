@@ -8,7 +8,7 @@ import { makeRecommendation } from '@/src/features/recommendations/engine';
 import { ADELAIDE_PLACES } from '@/src/mocks/places';
 import type { PlannedExperience } from '@/src/features/planned/types';
 
-test('credential-free founder journey keeps one exact recommendation local through acceptance', async () => {
+test('live founder journey keeps one exact recommendation local-first through authenticated acceptance', async () => {
   const filters = {
     ...DEFAULT_DISCOVERY_FILTERS,
     timeMode: 'FUTURE' as const,
@@ -43,33 +43,27 @@ test('credential-free founder journey keeps one exact recommendation local throu
       requestedDateTime: filters.requestedDateTime,
     },
     filters.location.timeZone,
-    `demo-${recommendation.place.id}`,
+    `live-${recommendation.place.id}`,
   );
   const cached: PlannedExperience[] = [];
   let authenticatedWrites = 0;
-  let demoWrites = 0;
-  const accepted = beginAroundMeAcceptance(plan, null, {
+  const accepted = beginAroundMeAcceptance(plan, 'user-1', {
     cache: (value) => cached.push(value),
-    saveAuthenticated: async () => {
+    saveAuthenticated: async (value, userId) => {
       authenticatedWrites += 1;
-      throw new Error('Demo acceptance must not reach authenticated persistence.');
-    },
-    saveDemo: async (value) => {
-      demoWrites += 1;
-      return {
-        ...value,
-        createdAt: '2030-08-22T09:30:00.000Z',
-        updatedAt: '2030-08-22T09:30:00.000Z',
-      };
+      return { authenticated: true, error: null, data: {
+        ...value, userId,
+        createdAt: '2030-08-22T09:30:00.000Z', updatedAt: '2030-08-22T09:30:00.000Z',
+      } };
     },
     now: () => '2030-08-22T09:30:00.000Z',
   });
 
   assert.equal(cached.length, 1, 'I’M IN updates local journey state before persistence settles');
-  assert.equal(accepted.acceptedPlan.id, `demo-${recommendation.place.id}`);
-  assert.equal(await accepted.persistence, 'saved-on-device');
-  assert.equal(authenticatedWrites, 0);
-  assert.equal(demoWrites, 1);
-  assert.equal(cached.length, 2, 'the durable local record refreshes the same planned detail');
+  assert.equal(accepted.acceptedPlan.id, `live-${recommendation.place.id}`);
+  assert.equal(accepted.acceptedPlan.userId, 'user-1');
+  assert.equal(await accepted.persistence, 'saved-to-account');
+  assert.equal(authenticatedWrites, 1);
+  assert.equal(cached.length, 2, 'the authenticated record refreshes the same planned detail');
   assert.equal(cached[1]?.id, accepted.acceptedPlan.id);
 });

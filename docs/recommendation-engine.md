@@ -47,9 +47,9 @@ Rejected place IDs are excluded for the rest of the current decision session. Th
 
 Each Do request owns one immutable `discoveryNow`. The same instant reaches provider context, hard eligibility, engine selection and finalist validation. A new request, material filter/query change, authentication change or unmount invalidates the prior request; stale acquisition, timer and validation results cannot reveal or persist.
 
-For live acquisition, the selected normalized candidate retains its canonical `ActivityCandidate`. SponSays snapshots identity before calling final validation only for that finalist. The validator performs no additional provider call, cannot substitute another candidate and fails closed on invalid guards or identity mismatch. Curated mock candidates follow an explicitly labelled demo path and do not claim verified or approved evidence.
+For live acquisition, the selected normalized candidate retains its canonical `ActivityCandidate`. SponSays snapshots identity before calling final validation only for that finalist. The validator performs no additional provider call, cannot substitute another candidate and fails closed on invalid guards or identity mismatch. Curated mock candidates remain test-only and do not claim verified or approved evidence.
 
-Authenticated writes run after a valid reveal in session → shown → rejection/acceptance order, recheck the expected user when executed and never block the reveal. Signed-out actions remain local. Around Me acceptance updates local state before its optional account write.
+Authenticated writes run after a valid reveal in session → shown → rejection/acceptance order, recheck the expected user when executed and never block the reveal. Signed-out users cannot enter the journey. Around Me acceptance updates local state before its account write.
 
 ## Future testing
 

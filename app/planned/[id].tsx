@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { ResultSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
@@ -12,7 +12,7 @@ import { addPlanToCalendar } from '@/src/features/calendar/calendarService';
 import { saveRecommendationFeedback } from '@/src/features/feedback/feedbackService';
 import { cancelPlanReminder, setPlanReminder } from '@/src/features/notifications/notificationService';
 import { openDirections } from '@/src/features/places/placeLinks';
-import { getCachedPlannedExperience, getDemoPlannedExperiences, updateDemoPlannedExperience } from '@/src/features/planned/plannedCache';
+import { getCachedPlannedExperience } from '@/src/features/planned/plannedCache';
 import { getMyPlannedExperiences, updateMyPlannedExperience } from '@/src/features/planned/plannedService';
 import type { PlannedExperience, ReminderOffsetMinutes } from '@/src/features/planned/types';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
@@ -34,31 +34,27 @@ export default function PlannedDetailScreen() {
   const [feedback, setFeedback] = useState<'positive' | 'negative'>();
 
   useEffect(() => {
-    if (plan) return;
+    if (plan || !user) return;
     let active = true;
-    void (user ? getMyPlannedExperiences() : getDemoPlannedExperiences()).then((result) => {
+    void getMyPlannedExperiences().then((result) => {
       if (!active) return;
       setLoading(false);
-      setPlan(Array.isArray(result) ? result.find((item) => item.id === id) : result.data?.find((item) => item.id === id));
+      setPlan(result.data?.find((item) => item.id === id));
     });
     return () => { active = false; };
   }, [id, plan, user]);
 
   const persist = async (updates: Partial<PlannedExperience>) => {
-    if (!plan) return undefined;
-    let updated: PlannedExperience | undefined;
-    if (user) {
-      const result = await updateMyPlannedExperience(plan.id, updates);
-      updated = result.data ?? undefined;
-      if (result.error) setMessage(result.error.message);
-    } else {
-      updated = await updateDemoPlannedExperience(plan.id, updates);
-    }
+    if (!plan || !user) return undefined;
+    const result = await updateMyPlannedExperience(plan.id, updates);
+    const updated = result.data ?? undefined;
+    if (result.error) setMessage(result.error.message);
     if (updated) setPlan(updated);
     else setMessage((current) => current ?? "We couldn't update that right now.");
     return updated;
   };
 
+  if (!user) return <Redirect href="/(auth)/welcome" />;
   if (loading) return <ScreenContainer contentStyle={styles.center}><ActivityIndicator color={colors.blueDark} /></ScreenContainer>;
   if (!plan) return <ScreenContainer contentStyle={styles.center}><EmptyState icon="alert-circle-outline" title="That plan wandered off." message="Return to Planned and try again." /><PrimaryButton label="VIEW PLANNED" onPress={() => router.replace('/planned')} /></ScreenContainer>;
 
@@ -105,7 +101,7 @@ export default function PlannedDetailScreen() {
         <Detail icon="calendar-outline" label="DATE + TIME" value={new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, { ...(plan.timeZone ? { timeZone: plan.timeZone } : {}), weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(date)} />
         <Detail icon="location-outline" label="LOCATION" value={plan.address ?? 'Location details unavailable'} />
         <Detail icon="pricetag-outline" label="CATEGORY" value={plan.category ?? 'Experience'} />
-        <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : plan.provider === 'ticketmaster' ? 'Ticketmaster' : 'SponSays demo'} />
+        <Detail icon="shield-checkmark-outline" label="SOURCE" value={plan.provider === 'google_places' ? 'Google Maps' : plan.provider === 'ticketmaster' ? 'Ticketmaster' : 'Source unavailable'} />
       </View>
       <View style={styles.actionStack}>
         {plan.latitude !== undefined && plan.longitude !== undefined ? <PrimaryButton label="GET DIRECTIONS" onPress={() => void openDirections({ latitude: plan.latitude!, longitude: plan.longitude! })} icon={<Ionicons name="navigate" size={18} color={colors.brandForeground} />} /> : null}

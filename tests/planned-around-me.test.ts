@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addPlanToCalendarWithGateway } from '../src/features/calendar/calendarCore';
-import { BROAD_NEARBY_GROUPS, buildBroadNearbySearches, dedupeNearbyCandidates, getAroundMeProviderMode, MAX_NEARBY_PROVIDER_CALLS, MAX_NEARBY_RESULTS, normalizeGoogleNearbyResponse, selectNearbyCandidate, validateNearbyRequest } from '../src/features/discovery/nearbyPlaces';
+import { BROAD_NEARBY_GROUPS, buildBroadNearbySearches, dedupeNearbyCandidates, MAX_NEARBY_PROVIDER_CALLS, MAX_NEARBY_RESULTS, normalizeGoogleNearbyResponse, selectNearbyCandidate, validateNearbyRequest } from '../src/features/discovery/nearbyPlaces';
 import { reminderDateFor, setPlanReminderWithGateway } from '../src/features/notifications/notificationCore';
 import { getCandidateDescription, getCandidateReadMoreUrl } from '../src/features/recommendations/candidateDescription';
 import { getCandidateMapUrl } from '../src/features/places/candidateLocation';
@@ -69,10 +69,6 @@ test('reminder schedules one hour before, rejects past times and cancels old ID 
   assert.equal(result.status, 'scheduled'); assert.deepEqual(cancelled, ['old-notification']);
   assert.equal(scheduledDate?.toISOString(), reminderDateFor(plan.plannedFor, 60).toISOString());
   assert.equal((await setPlanReminderWithGateway(plan, 60, gateway, new Date('2026-08-25T00:00:00Z'))).status, 'too_late');
-});
-
-test('Around Me provider mode separates signed-in live from signed-out demo', () => {
-  assert.equal(getAroundMeProviderMode('user-1'), 'live'); assert.equal(getAroundMeProviderMode(null), 'demo');
 });
 
 test('Nearby broad discovery uses a bounded internal provider strategy', () => {

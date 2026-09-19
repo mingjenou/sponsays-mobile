@@ -2,6 +2,12 @@
 
 SponSays is a global platform physically validated first in Adelaide. Global differences belong in derived platform context, presentation, source capability and replaceable policy—not duplicate discovery or candidate models. See [global-platform-portability.md](global-platform-portability.md), [technical-asset-register.md](technical-asset-register.md), and [repository-governance.md](repository-governance.md).
 
+## ADR-000 — Live-only MVP supersedes runtime demo decisions
+
+`codex/live-build-soft-coral` is the sole active MVP product line. Supabase configuration and an authenticated session are required to enter product routes, and provider discovery stays behind authenticated Edge Functions. Missing configuration, signed-out state, location denial and provider failure must produce honest blocking or recoverable states; none may substitute Adelaide mock candidates.
+
+The SDK 54 Gate 2 branch remains historical evidence. Its proven location recovery, local-first acceptance and one decision clock are already represented in the SDK 57 line, so it is not merged wholesale. `src/mocks/` remains deterministic engine test data, not a runtime data source. Older ADR passages below that describe optional authentication, signed-out demo operation, demo route keys or demo map pins are historical and superseded by this decision.
+
 ## ADR-001 — Expo SDK 57 canonical MVP candidate
 
 **Decision**  
@@ -14,12 +20,12 @@ The modern PR #15 application and its discovery, location, calendar, notificatio
 Retaining SDK 54 or merging historical SDK branches was rejected because it would discard or obscure the modern canonical application. Historical SDK commits are compatibility/version references only.
 
 **Future implication**  
-Do not generate native `ios/` or `android/` projects for this Expo MVP. Historical SDK 54 or PR #13 device evidence does not transfer; the exact committed SDK 57 candidate SHA needs fresh credential-free iPhone and physical Android acceptance.
+Do not generate native `ios/` or `android/` projects for this Expo MVP. Historical SDK 54 or PR #13 device evidence does not transfer; the exact committed SDK 57 live-only SHA needs fresh authenticated iPhone and physical Android acceptance.
 
-## ADR-002 — Local state and mock data first
+## ADR-002 — Historical local-state and mock-data foundation
 
 **Decision**  
-Use local React state and curated Adelaide `PlaceCandidate` records in Milestone 1.
+Milestone 1 used local React state and curated Adelaide `PlaceCandidate` records. ADR-000 now restricts those records to tests.
 
 **Reason**  
 The complete product journey must be testable without credentials or network services.
@@ -61,7 +67,7 @@ Task 4B translates the same intent into provider requests. Task 4B.2 replaces th
 ## ADR-004 — No global state package in Milestone 1
 
 **Decision**  
-Keep short-lived demo session state inside its owning screen.
+Keep short-lived decision-session state inside its owning screen.
 
 **Reason**  
 There is no persisted account or history yet, so a global dependency would add complexity without solving a current problem.
@@ -84,21 +90,21 @@ The new reference is a clear visual approval. Its location context, rounded surf
 Copying the reference as a fully browsable map was rejected because it would conflict with SponSays’ decision-as-a-service promise.
 
 **Future implication**  
-Real map and photo data can replace the current code-native demo illustrations without changing the screens’ information architecture.
+Real map and photo data can replace current code-native placeholders without changing the screens’ information architecture.
 
-## ADR-006 — Optional Supabase boundary with database-enforced ownership
+## ADR-006 — Supabase boundary with database-enforced ownership
 
 **Decision**
 
-Add Supabase as an optional service behind a typed client and Auth provider. Keep the client uninitialized when public settings are absent, and enforce all account-data ownership with Row Level Security in the database.
+Keep Supabase behind a typed client and Auth provider, show a blocking configuration state when public settings are absent, and enforce all account-data ownership with Row Level Security in the database.
 
 **Reason**
 
-The physically verified demo must remain credential-free while the project gains a secure path to real accounts. Database policies protect data even if a modified client submits another user's identifier.
+The live MVP requires a secure account boundary. Database policies protect data even if a modified client submits another user's identifier.
 
 **Alternative considered**
 
-Making authentication mandatory or trusting client-side ownership checks would either break demo mode or create an avoidable security weakness.
+Trusting client-side ownership checks was rejected because it creates an avoidable security weakness.
 
 **Future implication**
 
@@ -108,7 +114,7 @@ After a project is linked and the schema is applied, database types should be re
 
 **Decision**
 
-Keep recommendation selection local, then enqueue signed-in persistence behind typed feature services. Client-created UUIDs connect a shown recommendation to its accepted detail route without displaying database identifiers. Demo and signed-out activity remain local.
+Keep recommendation selection local, then enqueue signed-in persistence behind typed feature services. Client-created UUIDs connect a shown recommendation to its accepted detail route without displaying database identifiers. Signed-out users cannot enter the journey.
 
 **Reason**
 
@@ -126,7 +132,7 @@ The local Adelaide provider can later be replaced behind the existing place mode
 
 **Decision**
 
-For signed-in development users, route typed place intent to bounded Google Places Text Search (New), while an empty Surprise Me intent reuses the bounded broad Nearby Search groups and eligible Ticketmaster events. Normalize provider records into `DiscoveryCandidate`, then let the existing SponSays engine score and select one. Signed-out demo mode remains local.
+For authenticated users, route typed place intent to bounded Google Places Text Search (New), while an empty Surprise Me intent reuses the bounded broad Nearby Search groups and eligible Ticketmaster events. Normalize provider records into `DiscoveryCandidate`, then let the existing SponSays engine score and select one.
 
 **Reason**
 
@@ -134,15 +140,15 @@ The Google server key must never reach Expo clients. Google establishes which pl
 
 **Failure behavior**
 
-Permission denial uses a visibly labelled central-Adelaide location fallback. Current-location time interpretation prefers the server-resolved geographic timezone and falls back to a validated device IANA timezone when that lookup is unavailable. Destination mode never substitutes the device timezone for its verified destination timezone. If neither current-location timezone source is valid, discovery stops with provider-specific recovery copy rather than a no-match message. A complete current-location provider failure may use clearly labelled mock suggestions; destination discovery never substitutes Adelaide mocks. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
+Permission denial stops current-location discovery with recoverable copy and never substitutes coordinates. Current-location time interpretation prefers the server-resolved geographic timezone and falls back to a validated device IANA timezone when that lookup is unavailable. Destination mode never substitutes the device timezone for its verified destination timezone. If neither current-location timezone source is valid, discovery stops with provider-specific recovery copy rather than a no-match message. Provider failures never substitute mock suggestions. Partial provider failures receive provider-specific recovery copy, while a healthy but genuinely empty or hard-filtered pool uses the normal no-match state. Provider health is represented as `HEALTHY`, `DEGRADED` or `UNAVAILABLE` for internal handling.
 
 **Navigation state**
 
-Accepted recommendations are placed in a small in-memory typed cache keyed by the recommendation UUID (or a demo route key). The detail route therefore supports real or mock candidates without serializing provider records into a URL. Authenticated recommendations are also persisted for Memories, while the existing non-blocking write queue remains intact.
+Accepted recommendations are placed in a small in-memory typed cache keyed by the recommendation UUID. The detail route supports live candidates without serializing provider records into a URL. Authenticated recommendations are also persisted for Memories, while the existing non-blocking write queue remains intact.
 
 **Legacy compatibility**
 
-The onboarding route and `profiles.onboarding_complete` remain for backward compatibility, but neither controls entry. Welcome/demo entry, successful authentication and restored sessions all reach Do directly. Long-term preferences are optional personalization in Me → Settings.
+The onboarding route and `profiles.onboarding_complete` remain for backward compatibility, but neither controls entry. Successful authentication and restored sessions reach Do directly; signed-out navigation returns to Welcome. Long-term preferences are optional personalization in Me → Settings.
 
 ## ADR-010 — Concrete local decision time and bounded candidate reuse
 
@@ -162,7 +168,7 @@ Google `openNow` is sent only when the selected time is genuinely near the curre
 
 **Decision**
 
-Keep the existing Do, Around Me, Memories and Me tabs. Planned is a first-class stack destination linked from the accepted state, Memories and Me. An accepted recommendation becomes a private `planned_experiences` record at the exact requested datetime; only a completed plan becomes a Memory. Demo plans use device-local storage.
+Keep the existing Do, Around Me, Memories and Me tabs. Planned is a first-class stack destination linked from the accepted state, Memories and Me. An accepted recommendation becomes a private `planned_experiences` record at the exact requested datetime; only a completed plan becomes a Memory. Acceptance is cached in memory first, then persisted to the authenticated account.
 
 **Calendar and reminders**
 
@@ -170,7 +176,7 @@ Calendar and notification permission requests are contextual button actions. Nat
 
 **Around Me**
 
-Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce and in-memory cache before refreshing a mixed, capped marker pool. Signed-out exploration uses labelled Adelaide mocks. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
+Around Me uses `react-native-maps` with a Google map provider and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce before refreshing a mixed, capped marker pool. It requires authentication and never substitutes mock pins. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
 
 Authenticated PLACE and ACTIVITY pins require `currentOpeningHours.openNow === true`. The provider normalizer enforces this for Around Me requests, and the client service plus map merge/cache boundary repeat the check defensively. Closed and unknown-opening places are omitted. EVENT candidates remain governed by their verified schedule and event horizon rather than venue opening status. The ten-minute viewport cache is unchanged and every cache read is filtered through the same visibility rule.
 
@@ -240,4 +246,4 @@ Multiple clocks can disagree at an opening or event boundary. Reacquiring a fina
 
 **Consequences**
 
-Final validation makes zero provider calls in the mobile pipeline, never substitutes another candidate and fails closed on identity mismatch or malformed guards. Curated signed-out candidates remain explicitly labelled demo records with partial/unknown verification and legal states; they do not cross the live finalist-validation boundary and never claim verified or approved evidence. Request generations and auth-keyed screen lifetimes discard stale results. Authenticated persistence is ordered session → shown → reject/accept, validates the expected user at execution time and does not block reveal. Around Me commits acceptance locally before optional remote persistence and retains map state across location/provider failures.
+Final validation makes zero provider calls in the mobile pipeline, never substitutes another candidate and fails closed on identity mismatch or malformed guards. Mock candidates remain test-only and never cross the live finalist-validation boundary or claim verified/approved evidence. Request generations and auth-keyed screen lifetimes discard stale results. Authenticated persistence is ordered session → shown → reject/accept, validates the expected user at execution time and does not block reveal. Around Me commits acceptance locally before remote persistence and retains map state across location/provider failures.

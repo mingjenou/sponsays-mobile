@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { CandidateHeroImage } from '@/src/components/cards/CandidateHeroImage';
@@ -16,7 +16,6 @@ import {
   saveFavourite,
 } from '@/src/features/favourites/favouriteService';
 import { getCachedRecommendation } from '@/src/features/recommendations/recommendationCache';
-import { findMockPlace } from '@/src/mocks/places';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { formatDuration } from '@/src/utils/formatDuration';
 import { isEventCandidate } from '@/src/types/place';
@@ -28,7 +27,7 @@ export default function RecommendationActionScreen() {
     id: string;
   }>();
   const cachedRecommendation = getCachedRecommendation(id);
-  const place = cachedRecommendation?.place ?? findMockPlace(id);
+  const place = cachedRecommendation?.place;
   const [saved, setSaved] = useState(false);
   const [savingFavourite, setSavingFavourite] = useState(false);
   const [persistenceMessage, setPersistenceMessage] = useState<string>();
@@ -45,6 +44,8 @@ export default function RecommendationActionScreen() {
       mounted = false;
     };
   }, [place, user]);
+
+  if (!user) return <Redirect href="/(auth)/welcome" />;
 
   if (!place) {
     return (
@@ -71,8 +72,6 @@ export default function RecommendationActionScreen() {
     const nextSaved = !saved;
     setSaved(nextSaved);
     setPersistenceMessage(undefined);
-    if (!user) return;
-
     setSavingFavourite(true);
     const result = nextSaved
       ? await saveFavourite(place.providerId ?? place.id, place.name)

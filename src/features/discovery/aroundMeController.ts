@@ -24,13 +24,6 @@ export interface AroundMeState {
 
 export type AroundMeAction =
   | { type: 'reset-live'; viewport: MapViewport; timeZone?: string }
-  | {
-      type: 'set-demo';
-      viewport: MapViewport;
-      location: DiscoveryLocation;
-      candidates: DiscoveryCandidate[];
-      timeZone: string;
-    }
   | { type: 'location-resolved'; viewport: MapViewport; location: DiscoveryLocation }
   | { type: 'location-acquisition-started' }
   | { type: 'load-started'; phase: 'initial' | 'refresh' }
@@ -76,17 +69,6 @@ export const aroundMeReducer = (
       return {
         ...createAroundMeState(action.viewport, action.timeZone),
         loadStatus: 'initial-loading',
-      };
-    case 'set-demo':
-      return {
-        viewport: action.viewport,
-        searchViewport: action.viewport,
-        candidates: action.candidates,
-        loadStatus: 'ready',
-        searchAreaDirty: false,
-        initializingMap: false,
-        location: action.location,
-        timeZone: action.timeZone,
       };
     case 'location-resolved':
       return {

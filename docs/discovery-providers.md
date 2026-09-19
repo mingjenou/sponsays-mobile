@@ -9,7 +9,7 @@ Every live request first resolves the authoritative `DiscoveryContext` described
 - **Google Places (New):** real places, venues, destination city suggestions and selected-destination coordinates. A live-music venue is evidence that the venue exists, not evidence of a concert at the requested time.
 - **Google Time Zone API:** IANA timezone for current coordinates and selected destinations. A destination-local date and time is resolved to UTC only after this timezone is known.
 - **Ticketmaster Discovery API v2:** scheduled events, venue coordinates, source/ticket URL, classifications, status, optional prices and images, and verified start/end values where supplied.
-- **Local SponSays mocks:** signed-out Adelaide demo only, with clear demo labels.
+- **Local SponSays mocks:** deterministic automated-test fixtures only; never a runtime provider.
 
 Google and Ticketmaster calls run only in JWT-protected Supabase Edge Functions. The client never receives `GOOGLE_PLACES_API_KEY` or `TICKETMASTER_API_KEY`. Requests cap query length, radius and result count and do not accept arbitrary upstream URLs.
 
@@ -25,7 +25,7 @@ Events must be future, not cancelled, and overlap the requested availability. A 
 
 ## Around Me viewport discovery
 
-Around Me is a map-first exploration surface, not a second intent search. It has no keyword field, category controls or manual “Search this area” action. Signed-out sessions show clearly labelled Adelaide demo markers without provider calls. Signed-in sessions resolve one foreground location fix, then combine Google Places and Ticketmaster candidates for the visible map area.
+Around Me is a map-first exploration surface, not a second intent search. It has no keyword field, category controls or manual “Search this area” action. It requires an authenticated session, resolves one foreground location fix, then combines Google Places and Ticketmaster candidates for the visible map area. Signed-out navigation returns to Welcome.
 
 Map movement settles for 800 ms before discovery is considered. Tiny center or zoom changes do not refetch. Meaningful viewport changes use at most three bounded Google Nearby Search groups covering food, culture/entertainment and outdoor/activity types, plus one bounded near-future Ticketmaster query. Results are normalized into the shared `PLACE` / `ACTIVITY` / `EVENT` candidate model, deduplicated and capped before rendering. A ten-minute in-memory viewport cache reuses recently loaded areas; precise browsing history is not persisted.
 

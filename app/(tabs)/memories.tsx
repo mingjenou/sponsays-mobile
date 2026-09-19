@@ -10,31 +10,20 @@ import { SectionHeader } from '@/src/components/layout/SectionHeader';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { getMyMemories } from '@/src/features/memories/memoryService';
-import { getDemoPlannedExperiences } from '@/src/features/planned/plannedCache';
 import type { Memory } from '@/src/features/memories/types';
-import { SAMPLE_MEMORIES } from '@/src/mocks/recommendations';
 import { colors, radius, spacing, typography } from '@/src/theme';
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export default function MemoriesScreen() {
   const { user } = useAuth();
   const [memories, setMemories] = useState<Memory[]>([]);
-  const [demoCompleted, setDemoCompleted] = useState<Memory[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadMessage, setLoadMessage] = useState<string>();
 
   useFocusEffect(
     useCallback(() => {
       if (!user) {
-        let active = true;
-        setLoading(true);
-        setLoadMessage(undefined);
-        void getDemoPlannedExperiences().then((plans) => {
-          if (!active) return;
-          setDemoCompleted(plans.filter((plan) => plan.status === 'completed').map((plan) => ({ id: plan.id, externalPlaceId: plan.externalPlaceId, placeName: plan.placeName, category: plan.category ?? null, createdAt: plan.updatedAt, feedback: null })));
-          setLoading(false);
-        });
-        return () => { active = false; };
+        return undefined;
       }
 
       let active = true;
@@ -56,16 +45,7 @@ export default function MemoriesScreen() {
     }, [user]),
   );
 
-  const visibleMemories: Memory[] = user
-    ? memories
-    : [...demoCompleted, ...SAMPLE_MEMORIES.map((memory) => ({
-        id: memory.id,
-        externalPlaceId: memory.id,
-        placeName: memory.name,
-        category: memory.category,
-        createdAt: memory.date,
-        feedback: memory.positive ? 'positive' as const : null,
-      }))];
+  const visibleMemories: Memory[] = memories;
 
   return (
     <ScreenContainer>
@@ -93,7 +73,7 @@ export default function MemoriesScreen() {
         )}
       </View>
 
-      {user && !loading && visibleMemories.length === 0 ? (
+      {!loading && visibleMemories.length === 0 ? (
         <View style={styles.emptyWrap}>
           <EmptyState
             icon="sparkles-outline"
@@ -104,7 +84,7 @@ export default function MemoriesScreen() {
         </View>
       ) : (
         <>
-          <Text style={styles.month}>{user ? 'RECENT' : 'AUGUST 2026'}</Text>
+          <Text style={styles.month}>RECENT</Text>
           <View style={styles.list}>
             {visibleMemories.map((memory, index) => (
               <View key={memory.id} style={styles.memoryCard}>
@@ -114,7 +94,7 @@ export default function MemoriesScreen() {
                 <View style={styles.memoryCopy}>
                   <Text style={styles.memoryName}>{memory.placeName}</Text>
                   <Text style={styles.memoryMeta}>
-                    {memory.category ?? 'Experience'} · {formatMemoryDate(memory.createdAt, Boolean(user))}
+                    {memory.category ?? 'Experience'} · {formatMemoryDate(memory.createdAt)}
                   </Text>
                 </View>
                 <View style={[styles.thumb, memory.feedback === 'negative' && styles.thumbNegative]}>
@@ -140,8 +120,7 @@ export default function MemoriesScreen() {
   );
 }
 
-const formatMemoryDate = (value: string, fromDatabase: boolean): string => {
-  if (!fromDatabase && !/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
+const formatMemoryDate = (value: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Recently';
   return new Intl.DateTimeFormat(GLOBAL_MVP_DISPLAY_LOCALE, {

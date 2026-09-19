@@ -41,7 +41,8 @@ test('development provider diagnostics remain manual authenticated actions', asy
     .map((match) => match[1])
     .join('\n');
   assert.doesNotMatch(effects, /runLiveWebSearchSmoke|runGlobalSearchValidation|runGlobalAroundMeValidation/);
-  assert.match(source, /\{__DEV__ && user \? \(/);
+  assert.match(source, /if \(!user\) return null/);
+  assert.match(source, /\{__DEV__ \? \(/);
   assert.match(source, /onPress=\{\(\) => void handleWebSearchSmoke\(\)\}/);
   assert.match(source, /onPress=\{\(\) => void handleGlobalAroundMeValidation\(\)\}/);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -41,10 +41,11 @@ const DEFAULT_SETTINGS: SettingsFormValue = {
 export default function SettingsScreen() {
   const { user } = useAuth();
 
-  return <SettingsContent key={user?.id ?? 'signed-out'} user={user} />;
+  if (!user) return <Redirect href="/(auth)/welcome" />;
+  return <SettingsContent key={user.id} user={user} />;
 }
 
-function SettingsContent({ user }: { user: User | null }) {
+function SettingsContent({ user }: { user: User }) {
   const [settings, setSettings] = useState<SettingsFormValue>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(Boolean(user));
   const [saving, setSaving] = useState(false);
@@ -114,7 +115,7 @@ function SettingsContent({ user }: { user: User | null }) {
   const save = async () => {
     setSaving(true);
     setMessage(undefined);
-    const status = await saveSettings(Boolean(user), settings, {
+    const status = await saveSettings(true, settings, {
       updateProfile: updateMyProfile,
       savePreferences: saveMyPreferences,
     });
@@ -127,11 +128,7 @@ function SettingsContent({ user }: { user: User | null }) {
     }
 
     setMessageTone('success');
-    setMessage(
-      status === 'saved'
-        ? 'Saved. Your profile is up to date.'
-        : "Demo choices stay local and aren't saved to an account.",
-    );
+    setMessage('Saved. Your profile is up to date.');
   };
 
   return (
@@ -150,16 +147,11 @@ function SettingsContent({ user }: { user: User | null }) {
       </View>
 
       <View style={styles.heading}>
-        <Text style={styles.title}>{user ? 'Make SponSays feel like yours.' : 'Try your preferences.'}</Text>
-        <Text style={styles.copy}>
-          {user
-            ? 'These choices shape your account defaults. You can still change the vibe whenever you ask.'
-            : 'Explore the controls in demo mode. Nothing here is sent to Supabase.'}
-        </Text>
+        <Text style={styles.title}>Make SponSays feel like yours.</Text>
+        <Text style={styles.copy}>These choices shape your account defaults. You can still change the vibe whenever you ask.</Text>
       </View>
 
-      {user ? (
-        <SettingsSection title="PROFILE">
+      <SettingsSection title="PROFILE">
           <Field
             label="DISPLAY NAME"
             onChangeText={(displayName) => setSettings((current) => ({ ...current, displayName }))}
@@ -172,8 +164,7 @@ function SettingsContent({ user }: { user: User | null }) {
             placeholder="Your city"
             value={settings.homeCity}
           />
-        </SettingsSection>
-      ) : null}
+      </SettingsSection>
 
       <SettingsSection title="INTERESTS">
         <ChipGroup>

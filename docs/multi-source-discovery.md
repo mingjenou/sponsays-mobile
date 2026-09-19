@@ -144,7 +144,7 @@ This task provides deterministic local hard-invalid checks and the selected-fina
 
 The canonical SDK 57 MVP wires this boundary into Do without reacquisition. The request captures one immutable `discoveryNow`; provider context, eligibility, selection and `finalValidate` receive that same instant. Already-acquired live candidates retain their matching `ActivityCandidate` through the recommendation engine. After one candidate is selected, its canonical identity is captured and only that finalist is passed to `finalValidate`. The boundary performs no provider request, never chooses a replacement and is ignored if its request generation has gone stale. Invalid guards or any identity mismatch fail closed.
 
-The signed-out Adelaide fixture takes a separate, explicit demo path. Its source is `demo`, verification is at most `PARTIALLY_VERIFIED`, recommendation status remains `NEEDS_VERIFICATION` and legal status stays `UNKNOWN`; it is never reported as verified live evidence or an approved source.
+The Adelaide fixture is test-only. Its source is `demo`, verification is at most `PARTIALLY_VERIFIED`, recommendation status remains `NEEDS_VERIFICATION` and legal status stays `UNKNOWN`; it cannot enter runtime acquisition or be reported as verified live evidence or an approved source.
 
 ## Social sources are trend sensors
 
@@ -164,7 +164,7 @@ Live today:
 
 - Google Places through authenticated Supabase Edge Functions
 - Ticketmaster through an authenticated Supabase Edge Function
-- credential-free local Adelaide demo data for signed-out use
+- deterministic local Adelaide fixtures for automated tests only
 
 Architecture only today:
 

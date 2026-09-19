@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { getInitialRoute } from '../src/features/auth/entryRoute';
 import {
   createAuthDiscoveryReset,
-  getDiscoveryProviderMode,
 } from '../src/features/discovery/authDiscoveryState';
 import {
   MAX_CANDIDATES,
@@ -225,13 +224,13 @@ test('normal entry routes skip legacy onboarding and Settings remains linked fro
   ]);
   assert.match(welcome, /START WITH LIVE PLACES/);
   assert.match(welcome, /isConfigured[\s\S]*?\/\(auth\)\/sign-in/);
-  assert.match(welcome, /Try the Adelaide demo[\s\S]*?\/\(tabs\)\/do/);
+  assert.doesNotMatch(welcome, /demo|\/\(tabs\)\/do/i);
   assert.doesNotMatch(welcome, /\/\(auth\)\/onboarding/);
   assert.match(signIn, /router\.replace\('\/\(tabs\)\/do'\)/);
   assert.doesNotMatch(signIn, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.doesNotMatch(splash, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.match(me, /\/settings/);
-  assert.match(me, /Sign in for live places[\s\S]*?\/\(auth\)\/sign-in/);
+  assert.doesNotMatch(me, /DEMO|demo mode/);
 });
 
 test('auth identity change resets every discovery-session value', () => {
@@ -250,19 +249,16 @@ test('auth identity change resets every discovery-session value', () => {
   assert.equal(reset.locationLabel, 'Location used when you SponSay');
 });
 
-test('demo candidate pool cannot survive sign-in and next discovery uses live mode', () => {
+test('auth reset never carries a candidate pool into the next live session', () => {
   const signedInReset = createAuthDiscoveryReset('signed-in-user');
   assert.equal(signedInReset.candidatePool, null);
-  assert.equal(signedInReset.providerMode, 'live');
-  assert.equal(getDiscoveryProviderMode('signed-in-user'), 'live');
 });
 
-test('sign-out resets to demo mode and Adelaide label', () => {
+test('signed-out reset exposes no demo mode or Adelaide fallback', () => {
   const signedOutReset = createAuthDiscoveryReset(null);
   assert.equal(signedOutReset.candidatePool, null);
-  assert.equal(signedOutReset.providerMode, 'demo');
-  assert.equal(signedOutReset.locationLabel, 'Adelaide · Demo');
-  assert.equal(getDiscoveryProviderMode(null), 'demo');
+  assert.equal(signedOutReset.locationLabel, 'Location used when you SponSay');
+  assert.equal('providerMode' in signedOutReset, false);
 });
 
 test('auth reset effect preserves typed query and committed filters', async () => {
