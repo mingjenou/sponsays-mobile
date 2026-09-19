@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.13` (`sponsays-mvp-v1.1.13`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.14` (`sponsays-mvp-v1.1.14`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -27,6 +27,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Custom dollar-budget wheel implementation: `ba40106d086f3e25bec96c8b433fde3c991caffb` (`feat: add custom dollar budget wheel`)
 - Over-map recommendation reveal implementation: `b8557ec9946c821706167d48057eefbb3ba7c207` (`feat: reveal recommendation over explore map`)
 - Static selected-pin implementation: `d566f33d7810a61b033f583a755e2eedc78a074e` (`fix: keep selected map pins static`)
+- Current-location 2 km reload implementation: `5f4c4021031627326c3bef9e843c1d2dcd0b42b4` (`fix: reload current location at two kilometres`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -84,6 +85,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.14 — 2 km current-location reload — 2026-09-19 Adelaide
+
+- Exact implementation: `5f4c4021031627326c3bef9e843c1d2dcd0b42b4`, based on clean, fetched, remote-equal `MVP-1.1.13` publication `345bfaaa792aea243f897b233ee3a8a0c6c92722`.
+- Tapping Explore's current-location control now requests a fresh authoritative device coordinate, frames that coordinate at an approximately 2 km radius and reloads the eligible live place/event supply for that viewport.
+- Initial map mounting retains its established viewport. Manual movement, explicit moved-area refresh, selected-pin centering, static pin geometry, blue-to-coral selection and authenticated provider boundaries remain unchanged.
+- Location denial/acquisition and live-provider failures remain recoverable without substituting cached coordinates, mock candidates or Adelaide fallbacks.
+- Node 22.23.0/npm 10.9.3 validation: focused map regressions passed **29/29**; typecheck passed; lint passed without warnings; the complete suite passed **546/546** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,527 modules and produced 62 files; Android bundled 1,653 modules and produced 66 files. Exact temporary output was removed from the workspace and no `ios/` or `android/` directory was generated.
+- No engine, candidate, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android location, zoom and live-reload acceptance are **NOT TESTED** for `MVP-1.1.14`.
 
 ## MVP-1.1.13 — static selected map pins — 2026-09-19 Adelaide
 
