@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.4` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.4 — numerical Age filter groups
+
+Starting from clean, fetched, remote-equal `MVP-1.2.3` publication `0a4804f336dbfbb6346ff0be2f045535bd62f3d6`, implementation `141bcf2b82f775e1c12f18e390aef2a205caede0` replaces the broad Kids, Teens and Adults Age labels with **0–12**, **13–17** and **18+**. **Any** remains first and selected by default. Stable internal values preserve the existing provider intent, cache identity and evidence-led eligibility semantics; no candidate, provider or engine boundary changed.
+
+Validation passed focused age/filter regressions **15/15**, a clean npm 10.9.3 install, typecheck, warning-free lint, the complete **552/552 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, database/provider state, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.2.3 — compact selected-pin preview
 

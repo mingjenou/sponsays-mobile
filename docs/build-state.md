@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.3` (`sponsays-mvp-v1.2.3`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.4` (`sponsays-mvp-v1.2.4`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -33,6 +33,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Neutral filter-default correction: `929541877275c24eb331bd2bdcb4c2927cbfbd8f` (`fix: lead filters with neutral defaults`)
 - Static modern-pin correction: `7dae7cfaf126dcc4b205a51ae079567f838bd1f2` (`fix: keep native map pins visually static`)
 - Compact selected-preview correction: `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a` (`fix: compact selected pin preview`)
+- Numerical Age-label correction: `141bcf2b82f775e1c12f18e390aef2a205caede0` (`style: label age filters numerically`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -84,12 +85,22 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
-- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party, a $10-step custom budget wheel and Age choices after Who. Optional rows lead with and initially select their neutral choice: `Flexible` for Available For/Budget and `Any` for Who/Age.
+- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party, a $10-step custom budget wheel and numerical `0–12`, `13–17`, `18+` Age choices after Who. Optional rows lead with and initially select their neutral choice: `Flexible` for Available For/Budget and `Any` for Who/Age.
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.4 — numerical Age filter groups — 2026-09-19 Adelaide
+
+- Exact implementation: `141bcf2b82f775e1c12f18e390aef2a205caede0`, based on clean, fetched, remote-equal `MVP-1.2.3` publication `0a4804f336dbfbb6346ff0be2f045535bd62f3d6`.
+- The Age row and committed filter summaries now display **Any**, **0–12**, **13–17** and **18+** instead of broad Kids, Teens and Adults wording. Any remains first and selected by default.
+- Existing internal cohort values, blank-query provider intent, candidate/cache identity and evidence-led eligibility remain unchanged. The two minor bands still exclude only provider-evidenced adult-oriented supply, while Any and 18+ retain otherwise-eligible candidates.
+- Node 22.23.2/npm 10.9.3 validation: focused age/filter regressions passed **15/15**; a clean install added 832 packages and audited 833 with the existing 14 moderate transitive advisories unchanged; typecheck passed; lint passed without warnings; the complete suite passed **552/552** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, provider request, candidate contract, eligibility rule, map, pin, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android numerical Age-label acceptance are **NOT TESTED** for `MVP-1.2.4`.
 
 ## MVP-1.2.3 — compact selected-pin preview — 2026-09-19 Adelaide
 

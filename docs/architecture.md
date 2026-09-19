@@ -282,9 +282,9 @@ The presentation boundary gains Expo Blur, but provider acquisition, `DiscoveryC
 
 **Decision**
 
-Add Age to the committed discovery filters after Who with `Any`, `Kids`, `Teens` and `Adults`. `Any` is the default. The selection belongs to the existing `DiscoveryContext`, cache identity, provider-only blank-query intent and central eligibility/Result Controls path; it does not create another provider or candidate pipeline.
+Add Age to the committed discovery filters after Who with the visible choices `Any`, `0–12`, `13–17` and `18+`. `Any` is the default. The existing internal kids, teens and adults cohort values remain stable compatibility identifiers beneath those numerical labels. The selection belongs to the existing `DiscoveryContext`, cache identity, provider-only blank-query intent and central eligibility/Result Controls path; it does not create another provider or candidate pipeline.
 
-For Kids and Teens, hard exclusion uses only provider classifications for adult-oriented place categories or explicit `18+`, `21+` and adults-only event classifications. Names, descriptions and marketing prose cannot establish an age restriction. Adults and Any retain otherwise-eligible candidates, while provider intent may favor the selected audience.
+For 0–12 and 13–17, hard exclusion uses only provider classifications for adult-oriented place categories or explicit `18+`, `21+` and adults-only event classifications. Names, descriptions and marketing prose cannot establish an age restriction. 18+ and Any retain otherwise-eligible candidates, while provider intent may favor the selected audience.
 
 **Reason**
 
