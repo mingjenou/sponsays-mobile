@@ -60,6 +60,7 @@ test('shell handles keyboards, recovery, and Android back without weakening live
   assert.match(doScreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(aroundMe, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(aroundMe, /Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined/);
+  assert.match(aroundMe, /Platform\.OS === 'ios' \? 'mutedStandard' : 'standard'/);
   assert.match(aroundMe, /Finding your current area…/);
   assert.match(planned, /Planned couldn’t refresh\.[\s\S]*TRY AGAIN/);
   assert.match(memories, /Memories couldn’t refresh\.[\s\S]*TRY AGAIN/);

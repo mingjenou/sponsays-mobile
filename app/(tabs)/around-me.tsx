@@ -420,7 +420,11 @@ function AroundMeContent({ user }: { user: User }) {
           style={styles.map}
           customMapStyle={Platform.OS === 'android' ? SPONSAYS_AROUND_ME_MAP_STYLE : undefined}
           initialRegion={initialRegion}
+          mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+          showsBuildings={false}
+          showsIndoors={false}
           showsPointsOfInterests={false}
+          showsTraffic={false}
           showsUserLocation={mapState.location?.source === 'device'}
           showsMyLocationButton={false}
           onPress={(event) => {

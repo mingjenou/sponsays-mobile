@@ -55,7 +55,11 @@ test('Around Me uses the platform-native map provider and fills the map stage', 
   assert.doesNotMatch(screen, /provider=\{PROVIDER_GOOGLE\}/);
   assert.doesNotMatch(screen, /import MapView, \{[^}]*PROVIDER_GOOGLE/);
   assert.match(screen, /customMapStyle=\{Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined\}/);
+  assert.match(screen, /mapType=\{Platform\.OS === 'ios' \? 'mutedStandard' : 'standard'\}/);
+  assert.match(screen, /showsBuildings=\{false\}/);
+  assert.match(screen, /showsIndoors=\{false\}/);
   assert.match(screen, /showsPointsOfInterests=\{false\}/);
+  assert.match(screen, /showsTraffic=\{false\}/);
   assert.match(screen, /map: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/);
 });
 
@@ -205,19 +209,28 @@ test('Around Me loads once automatically, then exposes explicit refresh for mate
   assert.doesNotMatch(screen, /Some nearby discoveries could not be refreshed/);
 });
 
-test('Around Me map style hides Google POI clutter while preserving navigation context', async () => {
+test('Explore map styling matches the quiet reference without changing native pins', async () => {
   const hidden = SPONSAYS_AROUND_ME_MAP_STYLE.filter((rule) =>
     rule.stylers.some((styler) => styler.visibility === 'off'));
   assert.ok(hidden.some((rule) => rule.featureType === 'poi' && rule.elementType === 'labels'));
   assert.ok(hidden.some((rule) => rule.featureType === 'poi.business'));
-  assert.ok(hidden.some((rule) => rule.featureType === 'transit.station' && rule.elementType === 'labels.icon'));
-  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'road' && rule.elementType === 'geometry'));
+  assert.ok(hidden.some((rule) => rule.featureType === 'transit' && rule.elementType === 'labels'));
+  assert.ok(hidden.some((rule) => rule.featureType === 'administrative.land_parcel'));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'landscape' && rule.stylers.some((styler) => styler.color === '#FFF6E6')));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'road' && rule.elementType === 'geometry.fill' && rule.stylers.some((styler) => styler.color === '#FFFFFF')));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'road' && rule.elementType === 'geometry.stroke' && rule.stylers.some((styler) => styler.color === '#E6E9EE')));
   assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'administrative.locality'));
-  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'water'));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'poi.park' && rule.stylers.some((styler) => styler.color === '#EAF2DE')));
+  assert.ok(SPONSAYS_AROUND_ME_MAP_STYLE.some((rule) => rule.featureType === 'water' && rule.stylers.some((styler) => styler.color === '#DCEEFF')));
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /customMapStyle=\{Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined\}/);
+  assert.match(screen, /mapType=\{Platform\.OS === 'ios' \? 'mutedStandard' : 'standard'\}/);
   assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
+  const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.match(marker, /key=\{identity\}/);
+  assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
+  assert.match(marker, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
 });
 
 test('native live-user location is controlled only by physical device authority', async () => {
