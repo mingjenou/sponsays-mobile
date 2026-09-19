@@ -590,7 +590,7 @@ function AroundMeContent({ user }: { user: User }) {
                 <Ionicons name="close" size={20} color={colors.charcoalSoft} />
               </Pressable>
             </View>
-            <CandidateSourceSummary candidate={selected} compact />
+            <CandidateSourceSummary candidate={selected} compact descriptionNumberOfLines={1} />
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={() => void openDirections(selected)} style={styles.secondaryAction}>
                 <Ionicons name="navigate-outline" size={17} color={colors.blueDark} />
@@ -690,15 +690,15 @@ const styles = StyleSheet.create({
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: MAP_ATTRIBUTION_OFFSET, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   decisionAction: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.sm },
-  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: MAP_DECISION_OFFSET, minHeight: 232, maxHeight: 264, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
+  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: MAP_DECISION_OFFSET, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
   previewHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   selectedIndicator: { width: 9, height: 9, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.coral },
   previewCopy: { flex: 1 },
-  previewName: { ...typography.heading2, color: colors.charcoal },
+  previewName: { ...typography.bodyStrong, color: colors.charcoal },
   previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs },
   eventTime: { ...typography.bodyStrong, color: colors.coralText, marginTop: spacing.xxs },
   close: { width: controlHeights.icon, height: controlHeights.icon, marginTop: -spacing.xs, marginRight: -spacing.xs, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
   secondaryAction: { flex: 1, minHeight: controlHeights.secondary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   secondaryActionText: { ...typography.caption, color: colors.blueDark },
   planAction: { minWidth: 94, minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },

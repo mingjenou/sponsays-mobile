@@ -127,10 +127,20 @@ test('provider IDs deduplicate while an event and its venue can coexist', () => 
 test('marker selection opens a sourced preview without immediate navigation', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /onPress=\{\(\) => selectMarker\(identity, \{/);
-  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact \/>/);
+  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{1\} \/>/);
   assert.match(screen, />Get Directions</);
   assert.match(screen, />I’M IN</);
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
+});
+
+test('selected preview stays compact below the centered pin', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const previewStyle = screen.match(/preview: \{[^\n]+/)?.[0] ?? '';
+  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{1\} \/>/);
+  assert.doesNotMatch(previewStyle, /minHeight|maxHeight/);
+  assert.match(previewStyle, /paddingHorizontal: spacing\.sm, paddingVertical: spacing\.xs/);
+  assert.match(screen, /previewName: \{ \.\.\.typography\.bodyStrong/);
+  assert.match(screen, /map\.current\.animateToRegion\(\{[\s\S]*\.\.\.mapState\.viewport,[\s\S]*\.\.\.coordinate/);
 });
 
 test('selected marker keeps stable identity and native pin geometry', async () => {
