@@ -116,9 +116,11 @@ export const aroundMeReducer = (
       return {
         ...state,
         viewport: action.viewport,
-        searchAreaDirty: action.live && !state.initializingMap && Boolean(
-          state.searchViewport && hasMeaningfulViewportChange(state.searchViewport, action.viewport),
-        ),
+        searchAreaDirty: action.live
+          ? !state.initializingMap && Boolean(
+            state.searchViewport && hasMeaningfulViewportChange(state.searchViewport, action.viewport),
+          )
+          : state.searchAreaDirty,
       };
     case 'select-candidate':
       return {

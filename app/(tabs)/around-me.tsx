@@ -86,6 +86,7 @@ function AroundMeContent({ user }: { user: User }) {
   const activeAuthIdentity = useRef<string | null>(authIdentity);
   const loadGeneration = useRef(0);
   const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
+  const selectedMarkerCenter = useRef<{ latitude: number; longitude: number } | undefined>(undefined);
   const [deviceTimeZone] = useState(() => getDeviceTimeZone());
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<DiscoveryFilters>(() => createDefaultDiscoveryFilters());
@@ -113,8 +114,21 @@ function AroundMeContent({ user }: { user: User }) {
     activeAuthIdentity.current = null;
   }, []);
 
-  const selectMarker = (candidateId?: string) =>
+  const selectMarker = useCallback((
+    candidateId?: string,
+    coordinate?: { latitude: number; longitude: number },
+  ) => {
     dispatchMap({ type: 'select-candidate', candidateId });
+    if (!candidateId || !coordinate || !map.current) {
+      selectedMarkerCenter.current = undefined;
+      return;
+    }
+    selectedMarkerCenter.current = coordinate;
+    map.current.animateToRegion({
+      ...mapState.viewport,
+      ...coordinate,
+    }, 350);
+  }, [mapState.viewport]);
 
   const launchDecision = (nextFilters: DiscoveryFilters = filters) => {
     Keyboard.dismiss();
@@ -235,7 +249,12 @@ function AroundMeContent({ user }: { user: User }) {
   }, [mapState.candidates, mapState.selectedCandidateId, mapState.timeZone, selected]);
 
   const onRegionSettled = (next: Region) => {
-    dispatchMap({ type: 'viewport-settled', viewport: next, live: true });
+    const centeredMarker = selectedMarkerCenter.current;
+    const settledOnSelection = Boolean(centeredMarker &&
+      Math.abs(next.latitude - centeredMarker.latitude) < 0.0005 &&
+      Math.abs(next.longitude - centeredMarker.longitude) < 0.0005);
+    selectedMarkerCenter.current = undefined;
+    dispatchMap({ type: 'viewport-settled', viewport: next, live: !settledOnSelection });
   };
 
   const refreshCurrentViewport = () => {
@@ -360,7 +379,7 @@ function AroundMeContent({ user }: { user: User }) {
         return false;
       });
       return () => subscription.remove();
-    }, [planningCandidate, savingPlan, selected]),
+    }, [planningCandidate, savingPlan, selectMarker, selected]),
   );
 
   const planningIsEvent = planningCandidate ? isEventCandidate(planningCandidate) : false;
@@ -444,7 +463,10 @@ function AroundMeContent({ user }: { user: User }) {
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 pinColor={mapState.selectedCandidateId === identity ? colors.coral : colors.blue}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
-                onPress={() => selectMarker(identity)}
+                onPress={() => selectMarker(identity, {
+                  latitude: candidate.latitude,
+                  longitude: candidate.longitude,
+                })}
               />
               );
             })}

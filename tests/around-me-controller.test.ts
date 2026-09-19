@@ -102,6 +102,26 @@ test('selecting every native pin preserves the stable candidate array and identi
   assert.equal(state.candidates, originalCandidates);
 });
 
+test('selection camera settlement preserves an existing manual-refresh prompt', () => {
+  const candidates = [candidate(1)];
+  const moved = { ...initialViewport, longitude: initialViewport.longitude + 0.05 };
+  let state = aroundMeReducer(createAroundMeState(initialViewport), {
+    type: 'load-committed',
+    viewport: initialViewport,
+    candidates,
+    timeZone: 'Australia/Adelaide',
+  });
+  state = aroundMeReducer(state, { type: 'viewport-settled', viewport: moved, live: true });
+  assert.equal(state.searchAreaDirty, true);
+
+  state = aroundMeReducer(state, {
+    type: 'viewport-settled',
+    viewport: { ...moved, latitude: candidates[0]!.latitude, longitude: candidates[0]!.longitude },
+    live: false,
+  });
+  assert.equal(state.searchAreaDirty, true);
+});
+
 test('device location survives selection, pan, refresh, failure, and provider messages', () => {
   const candidates = Array.from({ length: 3 }, (_, index) => candidate(index));
   const refreshed = Array.from({ length: 3 }, (_, index) => candidate(index + 10));

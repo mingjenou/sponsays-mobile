@@ -122,7 +122,7 @@ test('provider IDs deduplicate while an event and its venue can coexist', () => 
 
 test('marker selection opens a sourced preview without immediate navigation', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /onPress=\{\(\) => selectMarker\(identity\)\}/);
+  assert.match(screen, /onPress=\{\(\) => selectMarker\(identity, \{/);
   assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact \/>/);
   assert.match(screen, />Get Directions</);
   assert.match(screen, />I’M IN</);
@@ -134,7 +134,16 @@ test('selected marker keeps stable identity and native pin geometry', async () =
   assert.match(screen, /key=\{identity\}/);
   assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
-  assert.doesNotMatch(screen, /identifier=|zIndex=|accessibilityState=|anchor=|image=/);
+  const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.doesNotMatch(marker, /identifier=|zIndex=|accessibilityState=|anchor=|image=|style=|transform|scale/);
+});
+
+test('selecting a pin recenters it without treating camera motion as a new search area', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /selectedMarkerCenter\.current = coordinate/);
+  assert.match(screen, /map\.current\.animateToRegion\(\{[\s\S]*\.\.\.mapState\.viewport,[\s\S]*\.\.\.coordinate,[\s\S]*\}, 350\)/);
+  assert.match(screen, /Math\.abs\(next\.latitude - centeredMarker\.latitude\) < 0\.0005/);
+  assert.match(screen, /type: 'viewport-settled', viewport: next, live: !settledOnSelection/);
 });
 
 test('iOS markers use native pins without image snapshots or tracking hacks', async () => {
@@ -142,7 +151,7 @@ test('iOS markers use native pins without image snapshots or tracking hacks', as
   assert.match(screen, /<Marker[\s\S]*pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.doesNotMatch(screen, /tracksViewChanges|markerWrapper|getAroundMeMarkerSnapshotKey|selectedMarker:\s*\{/);
   assert.doesNotMatch(screen, /<Marker[^/]*>\s*<View/);
-  assert.match(screen, /const selectMarker = \(candidateId\?: string\)[\s\S]*type: 'select-candidate'/);
+  assert.match(screen, /const selectMarker = useCallback\(\([\s\S]*candidateId\?: string,[\s\S]*type: 'select-candidate'/);
   assert.match(screen, /mapState\.candidates\.find[\s\S]*mapState\.selectedCandidateId/);
 });
 
