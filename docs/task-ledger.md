@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.4` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.4 — simplified reference basemap
+
+Starting from clean, fetched, remote-equal `MVP-1.1.3` publication `ce3774744652eb5e214d4645c566b80ef4105726`, implementation `58ac3876d25dcd6b1ffe8b9ac1e3f52a1ae9a4e2` simplifies only the Explore basemap. iPhone uses MapKit `mutedStandard`; Android uses the revised warm-cream, white/Mist-road, pale-park/water Google style. POI, transit and parcel clutter plus building, indoor and traffic detail are suppressed. The native marker block and all pin behavior remain unchanged.
+
+Validation passed focused map/pin regressions **42/42**, typecheck, lint, the complete **541/541 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, database changes, provider changes, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.3 — exact reference coral restored
 
@@ -155,6 +161,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.1 white coral labels | `c39312a` | style: use white text on coral actions | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; accessible action-coral fill with white text, indicators and icons; no PR or deployment |
 | MVP-1.1.2 Explore result launch | `fb7fe20` | fix: launch recommendation from Explore | Founder-directed flow correction | branch-tested / physical-not-tested | — | — | 541/541; immediate deciding state then one result with I’M IN / Not this one; no PR or deployment |
 | MVP-1.1.3 exact coral restoration | `3680ea1` | fix: restore exact coral action color | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; exact #FF6B57 action fill with white content; darker substitute removed; no PR or deployment |
+| MVP-1.1.4 simplified basemap | `58ac387` | style: simplify Explore basemap | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 42/42 focused map/pin and 541/541 full; muted iOS/quiet Android basemap; native pins unchanged |
 
 ## Ledger rules
 

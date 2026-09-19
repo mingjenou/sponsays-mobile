@@ -81,6 +81,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Action Coral `#FF6B57` is the exact founder-reference fill for primary action moments such as **SponSays** and **I’M IN**. Coral primary buttons use that exact fill with white labels, indicators and inline icons. Do not substitute a darker derivative or otherwise change this pairing without explicit founder instruction.
 - Mist `#E6E9EE` is the neutral border and control colour.
 - Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
+- Explore basemap styling follows the founder reference: warm neutral land, pale water and parks, quiet white/Mist roads, restrained locality labels and no provider-POI clutter. Basemap presentation is independent from pins; do not change native marker identity, coordinates, blue/coral selection colours or press behavior unless the founder explicitly requests a pin change.
 - Explore is the authenticated landing surface and may expose selectable live pins. It must hand search/filter context to the canonical engine; the map must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.
 - Show one recommendation at a time. Never expose a numeric match score.
 - **I’M IN** is the primary acceptance action; **Not this one** is secondary.

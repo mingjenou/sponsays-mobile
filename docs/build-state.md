@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.3` (`sponsays-mvp-v1.1.3`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.4` (`sponsays-mvp-v1.1.4`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -17,6 +17,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - White-on-coral action implementation: `c39312a85b0bfb9c1bf965bcf038e723acd62f0c` (`style: use white text on coral actions`)
 - Explore-to-result launch correction: `fb7fe204a78fd30c82eef1fb9183fdfa0d8f81f7` (`fix: launch recommendation from Explore`)
 - Exact-coral action restoration: `3680ea13fd3ec435d58c5cf4fd42fc24116479fa` (`fix: restore exact coral action color`)
+- Simplified-reference basemap implementation: `58ac3876d25dcd6b1ffe8b9ac1e3f52a1ae9a4e2` (`style: simplify Explore basemap`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -74,6 +75,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.4 — simplified reference basemap — 2026-09-19 Adelaide
+
+- Exact implementation: `58ac3876d25dcd6b1ffe8b9ac1e3f52a1ae9a4e2`, based on clean, fetched, remote-equal `MVP-1.1.3` publication `ce3774744652eb5e214d4645c566b80ef4105726`.
+- Explore now uses a quieter reference-aligned basemap: warm cream land, white roads with Mist outlines, muted green parks, pale blue water, restrained locality/neighborhood/road labels and no provider POI, transit or parcel clutter.
+- iPhone keeps the platform-native MapKit renderer and uses its supported `mutedStandard` presentation. Android keeps Google Maps with the bounded custom visual style. Buildings, indoor detail and traffic overlays are disabled on both.
+- The entire native candidate-marker layer is unchanged: stable keys, coordinates, blue default pins, coral selected pins, press behavior, provider supply, filtering and current-device location authority remain intact.
+- Node 22/npm 10.9.3 validation: focused map/pin regressions passed **42/42**; typecheck passed; lint passed; the complete suite passed **541/541** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,522 modules and produced 62 files; Android bundled 1,648 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No candidate, engine, provider, Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android basemap acceptance are **NOT TESTED** for `MVP-1.1.4`.
 
 ## MVP-1.1.3 — exact reference coral restored — 2026-09-19 Adelaide
 
