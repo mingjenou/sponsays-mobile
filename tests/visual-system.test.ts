@@ -41,6 +41,23 @@ test('shared button variants use the common height tokens and preserve accessibi
   assert.match(secondary, /accessibilityRole="button"/);
 });
 
+test('solid coloured buttons use white labels and loading content throughout the shell', async () => {
+  const [primary, aroundMe, planned, moderation] = await Promise.all([
+    source('../src/components/buttons/PrimaryButton.tsx'),
+    source('../app/(tabs)/around-me.tsx'),
+    source('../app/planned/[id].tsx'),
+    source('../src/features/recommendations/RecommendationModerationActions.tsx'),
+  ]);
+  assert.match(primary, /ActivityIndicator color=\{colors\.surface\}/);
+  assert.match(primary, /label: \{ \.\.\.typography\.button, color: colors\.surface \}/);
+  assert.match(primary, /charcoalLabel: \{ color: colors\.surface \}/);
+  assert.match(aroundMe, /viewPlannedText: \{ \.\.\.typography\.caption, color: colors\.surface \}/);
+  assert.match(aroundMe, /planActionText: \{ \.\.\.typography\.button, color: colors\.surface/);
+  assert.match(aroundMe, /confirmPlanText: \{ \.\.\.typography\.button, color: colors\.surface \}/);
+  assert.match(planned, /optionTextSelected: \{ color: colors\.surface \}/);
+  assert.match(moderation, /reportButtonText: \{ \.\.\.typography\.button, color: colors\.surface \}/);
+});
+
 test('shared input and icon sizing reaches the audited screens without removing labels', async () => {
   const [root, signIn, settings, doScreen, filters, tabs] = await Promise.all([
     source('../app/_layout.tsx'),

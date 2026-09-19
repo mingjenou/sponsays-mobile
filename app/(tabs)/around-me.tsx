@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   confirmationName: { ...typography.caption, color: colors.charcoalSoft },
   confirmationPersistence: { ...typography.caption, color: colors.charcoalMuted },
   viewPlannedButton: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.blue },
-  viewPlannedText: { ...typography.caption, color: colors.brandForeground },
+  viewPlannedText: { ...typography.caption, color: colors.surface },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: MAP_ATTRIBUTION_OFFSET, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
   decisionAction: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.sm },

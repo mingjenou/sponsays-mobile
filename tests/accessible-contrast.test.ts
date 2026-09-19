@@ -17,7 +17,7 @@ const contrastRatio = (foreground: string, background: string) => (
   (Math.min(luminance(foreground), luminance(background)) + 0.05)
 );
 
-test('active blue controls retain an Ink foreground meeting WCAG AA', () => {
+test('non-button blue brand marks retain an Ink foreground meeting WCAG AA', () => {
   assert.ok(contrastRatio(colors.brandForeground, colors.blue) >= 4.5);
 });
 
