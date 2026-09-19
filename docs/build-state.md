@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.10` (`sponsays-mvp-v1.1.10`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.11` (`sponsays-mvp-v1.1.11`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -24,6 +24,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Selected-pin centering implementation: `8e5e004929f31a999f19b85e9be6ca2cde252a1d` (`fix: center selected map pins`)
 - Simplified Picks implementation: `69652137afec9490ffb93aabd03998603a790d2e` (`style: simplify Picks empty state`)
 - Current-location 3 km view implementation: `95d40b5b69ca73004ecf4fd035c9e2742388abae` (`fix: tighten current-location map view`)
+- Custom dollar-budget wheel implementation: `ba40106d086f3e25bec96c8b433fde3c991caffb` (`feat: add custom dollar budget wheel`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -75,12 +76,24 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
 - Global location validation harness, platform market/language/unit/budget seams and vendor-neutral portability boundaries.
-- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party and semantic relative budget.
+- Low-friction filters: one-tap presets, one focused custom editor, removable category-owned pills, exact duration/party and a $10-step custom budget wheel with consistent blue selection state.
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.11 — custom dollar-budget wheel and visible selection — 2026-09-19 Adelaide
+
+- Exact implementation: `ba40106d086f3e25bec96c8b433fde3c991caffb`, based on clean, fetched, remote-equal `MVP-1.1.10` publication `a3454656e5007b8da3121491591bb8fc572fb08f`.
+- Custom Budget now expands the shared accessible three-row wheel with `$10` through `$200` choices in exact $10 increments, defaults to `$50`, and shows the committed cap as an **Up to $…** pill and summary.
+- The exact custom amount participates in discovery-session cache identity and maps through a bounded compatibility tier because live place providers expose relative price levels rather than exact menu or ticket prices.
+- Budget chips in Filters, onboarding and Settings now use the same Location Blue selected border/background treatment as every other filter category; the previous low-contrast warm/Mist selected state is removed.
+- Date/time, availability, location, party, provider calls, candidate contracts, eligibility authority, persistence and recommendation behavior outside the existing price-level boundary remain unchanged.
+- Node 22/npm 10.9.3 validation: focused filter/stabilisation regressions passed **15/15**; typecheck passed; lint passed without warnings; the complete suite passed **546/546** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,522 modules and produced 62 files; Android bundled 1,648 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android budget-wheel visual acceptance are **NOT TESTED** for `MVP-1.1.11`.
 
 ## MVP-1.1.10 — 3 km current-location map view — 2026-09-19 Adelaide
 

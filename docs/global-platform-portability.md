@@ -39,7 +39,7 @@ The destination autocomplete Edge adapter and Google Text/Nearby request transla
 
 Provider/routing distances remain canonical metres, and existing recommendation/domain calculations remain kilometres. `formatPlatformDistance` converts only at presentation time between METRIC and IMPERIAL. No automatic miles switch is active.
 
-Persisted/session `DiscoveryBudget` values remain `free`, `$`, `$$`, `$$$`, `flexible`. The semantic compatibility seam maps them to `FREE`, `LOW`, `MODERATE`, `HIGH`, `FLEXIBLE` without a migration or UI change.
+Persisted/session `DiscoveryBudget` values remain `free`, `$`, `$$`, `$$$`, `flexible`. The semantic compatibility seam maps them to `FREE`, `LOW`, `MODERATE`, `HIGH`, `FLEXIBLE` without a migration. Custom Budget is a transient `$10`–`$200` user choice in $10 steps; it participates in filter display and cache identity and maps into the existing relative provider tiers without changing persisted compatibility values.
 
 Currency is independent from symbolic budget. Only a provider-supplied valid three-letter currency code can enter `formatPlatformCurrency`. A dollar sign does not imply AUD, USD or any other currency; missing currency remains unknown.
 
