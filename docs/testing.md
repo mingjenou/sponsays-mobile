@@ -44,7 +44,7 @@ The checked-in Maestro flows are authenticated live-flow descriptions, not crede
 
 Complete [Google Places setup](google-places-setup.md), sign in, and then:
 
-1. Confirm successful sign-in opens Explore directly, with no onboarding selection screen. During the initial location fix, confirm the calm loading surface remains visible and no zoomed-out Earth or `(0,0)` map appears; the first rendered map view must already be centered on the phone's current location.
+1. Confirm successful sign-in opens Explore directly, with no onboarding selection screen. During the initial location fix, confirm the calm loading surface remains visible and no zoomed-out Earth or `(0,0)` map appears; the first rendered map view must already be centered on the phone's current location at an approximately 1 km radius.
 2. Search **Hike** from Explore and verify one real hiking/trail/nature recommendation on the decision screen. Reject it and verify a different relevant provider ID where the pool allows.
 3. Search **Vegetarian Food**, then repeat with a future local date/time / $$ / 2 people. Confirm the exact datetime reaches the request pipeline without unsupported future-opening guarantee copy.
    - In Filters, confirm the paired date/time wheel is always visible with exactly three rows, the selected date/time stays on the centre row, and the full-width selected-location card can switch between Current location and a resolved city.
@@ -54,7 +54,7 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
 8. Restore permission and retry. Confirm real base-map tiles render (MapKit on iPhone, Google Maps on Android), the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
    - Select multiple live pins. Confirm each selected pin changes only from blue to coral, recentres at the current zoom and remains visibly above the compact description card with a clear gap; the previously selected pin must return to blue.
-   - Pan or zoom away, move the phone if practical, then tap the current-location control. Confirm Explore reacquires the device position, reloads the live pins and frames approximately a 2 km radius; it must not return to the wider prior view.
+   - Pan or zoom away, move the phone if practical, then tap the current-location control. Confirm Explore reacquires the device position, reloads the live pins and returns to the same approximately 1 km radius used at startup; it must not retain the wider prior view.
    - With blank Explore input and the same current location/time, confirm at least one visible opportunity can participate in repeated one-at-a-time recommendations when it passes the shared hard filters. The decision route must never expose a multi-result list or numeric match score.
    - Move the map materially and confirm a centered **Refresh this area** button appears below search. Confirm no new area request starts until it is tapped.
 9. Move the map materially and refresh. Confirm map interaction does not bypass the one-recommendation engine and a recoverable provider failure retains existing pins.

@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.4` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.5` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.5 — unified 1 km current-location viewport
+
+Starting from clean, fetched, remote-equal `MVP-1.2.4` publication `334b4a34d972e083f93e4df4f49dcf930a64266f`, implementation `d2333f0957d6794ac1ac7a38df696cf17ede5b56` routes both initial Explore location resolution and explicit Current Location reload through the existing latitude-adjusted viewport helper and changes its single radius authority from 2 km to 1 km. The corresponding live viewport request is 1,000 metres. Manual map refresh, selected-pin current-zoom centering, native pin behavior, authenticated providers and the one-result engine are unchanged.
+
+Validation passed focused map/controller/home regressions **38/38**, a clean npm 10.9.3 install, typecheck, warning-free lint, the complete **552/552 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, database/provider configuration, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.2.4 — numerical Age filter groups
 

@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.4` (`sponsays-mvp-v1.2.4`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.5` (`sponsays-mvp-v1.2.5`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -34,6 +34,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Static modern-pin correction: `7dae7cfaf126dcc4b205a51ae079567f838bd1f2` (`fix: keep native map pins visually static`)
 - Compact selected-preview correction: `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a` (`fix: compact selected pin preview`)
 - Numerical Age-label correction: `141bcf2b82f775e1c12f18e390aef2a205caede0` (`style: label age filters numerically`)
+- Unified 1 km current-location viewport: `d2333f0957d6794ac1ac7a38df696cf17ede5b56` (`fix: tighten current location to one kilometre`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -91,6 +92,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.5 — unified 1 km current-location viewport — 2026-09-19 Adelaide
+
+- Exact implementation: `d2333f0957d6794ac1ac7a38df696cf17ede5b56`, based on clean, fetched, remote-equal `MVP-1.2.4` publication `334b4a34d972e083f93e4df4f49dcf930a64266f`.
+- Explore startup and the explicit Current Location control now both use the same latitude-adjusted approximately 1 km-radius viewport. Startup no longer uses the wider fixed `0.08 × 0.08` region, and Current Location no longer uses the previous 2 km radius.
+- The current-device coordinate remains authoritative. The matching viewport provider request is bounded to 1,000 metres; manual movement still requires explicit area refresh, while selected-pin centering retains the active zoom without another provider request.
+- Native pin artwork/geometry, blue-to-coral selection, basemap styling, provider sources/authentication, candidate normalization, recommendation, persistence and recovery behavior remain unchanged.
+- Node 22.23.2/npm 10.9.3 validation: focused map/controller/home regressions passed **38/38**; a clean install added 832 packages and audited 833 with the existing 14 moderate transitive advisories unchanged; typecheck passed; lint passed without warnings; the complete suite passed **552/552** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, credential, Supabase, Edge Function, migration, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android 1 km viewport acceptance are **NOT TESTED** for `MVP-1.2.5`.
 
 ## MVP-1.2.4 — numerical Age filter groups — 2026-09-19 Adelaide
 
