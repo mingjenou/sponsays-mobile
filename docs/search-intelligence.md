@@ -124,7 +124,7 @@ DECISION POLICY CHOOSES THE EXPERIENCE.
 
 ## UX/UI impact assessment
 
-4F.1C changes no normal-user screen. The extra evidence is optional, bounded intelligence and currently appears only in an authenticated `__DEV__` diagnostic. For 4F.1D, the user-facing contract should remain one calm recommendation with category, title, short action, factual description, verified event date/time when needed, legitimate image, Read More, Show Location, I’M IN and Not this one. Confidence numbers, source counts, Brave/schema.org terminology, temporal states and provider-health internals should remain hidden unless research proves they materially improve trust.
+4F.1C changes no normal-user screen. The extra evidence is optional, bounded intelligence and currently appears only in an authenticated `__DEV__` diagnostic. For 4F.1D, the user-facing contract should remain one calm recommendation with category, title, short action, factual description, verified event date/time when needed, legitimate image, Read More, Show Location, View Experience and Show me another. Confidence numbers, source counts, Brave/schema.org terminology, temporal states and provider-health internals should remain hidden unless research proves they materially improve trust.
 
 The three-source/six-second-per-source limits and aggregate latency diagnostics preserve a future choice between parallel verification, high-value-intent verification and recovery-only verification. Product integration must avoid a visible serial waterfall, retain clear loading/error recovery, preserve the existing primary-action hierarchy and accessibility, and translate technical failures into simple product states.
 

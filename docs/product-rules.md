@@ -11,7 +11,7 @@ SponSays makes a decision instead of asking users to browse. The default flow is
 - Treat spontaneity as the product behaviour, not a level the user configures.
 - Use search intent and compact session filters to shape one recommendation without creating a result list.
 - Use a short deciding moment before revealing the result.
-- Offer **I’M IN** as the primary acceptance action.
+- Offer **View Experience** as the primary recommendation-reveal action and **Show me another** as the bounded replacement action.
 - Limit easy replacements; after repeated rejection, ask for a context change.
 - Around Me supports the decision engine and must not become the dominant browsing surface.
 - Memories remain private and lightweight in the MVP.

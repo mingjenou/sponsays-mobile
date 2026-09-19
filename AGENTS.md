@@ -26,7 +26,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-`codex/mvp-controlled-rebuild` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal `codex/live-build-soft-coral` baseline `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. It keeps the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while presenting one coherent authenticated live product shell. Its current founder direction is a map-first Explore home with in-place search/filters, an explicit moved-map refresh action and one coral SponSays action that immediately starts exactly one governed recommendation and reveals **I’M IN** / **Not this one** actions. Picks is a simple list of activities the authenticated user has already chosen; it is not a discovery/search surface. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. `codex/live-build-soft-coral` is the reviewed baseline, and historical branches remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
+`codex/mvp-controlled-rebuild` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal `codex/live-build-soft-coral` baseline `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. It keeps the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while presenting one coherent authenticated live product shell. Its current founder direction is a map-first Explore home with in-place search/filters, an explicit moved-map refresh action and one coral SponSays action that immediately starts exactly one governed recommendation and reveals **View Experience** / **Show me another** actions. Picks is a simple list of activities the authenticated user has already chosen; it is not a discovery/search surface. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. `codex/live-build-soft-coral` is the reviewed baseline, and historical branches remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
 
 ## Stack and architecture
 
@@ -68,7 +68,7 @@ Test the founder journey after navigation or recommendation changes:
 
 ```text
 splash → welcome → sign in/create account → Do → idea/filters → SponSays
-→ one recommendation → replacement or I’M IN → action
+→ one recommendation → Show me another or View Experience → action
 ```
 
 ## Design rules
@@ -78,7 +78,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Location Blue `#5BA7FF` is the primary brand and navigation colour.
 - Warm Cream `#FFF6E6` is the soft supporting surface.
 - Ink `#1F1F23` is primary text and the accessible foreground on light blue brand controls.
-- Action Coral `#FF6B57` is the exact founder-reference fill for primary action moments such as **SponSays** and **I’M IN**. Coral primary buttons use that exact fill with white labels, indicators and inline icons. Do not substitute a darker derivative or otherwise change this pairing without explicit founder instruction.
+- Action Coral `#FF6B57` is the exact founder-reference fill for primary action moments such as **SponSays** and **View Experience**. Coral primary buttons use that exact fill with white labels, indicators and inline icons. Do not substitute a darker derivative or otherwise change this pairing without explicit founder instruction.
 - Every solid coloured button—coral, blue, charcoal or another saturated action fill—uses white labels, loading indicators and inline icons. Pale tinted selection chips, informational pills, white/cream controls and outline-only controls are supporting surfaces rather than solid buttons and retain their legible semantic foregrounds.
 - Mist `#E6E9EE` is the neutral border and control colour.
 - Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
@@ -86,7 +86,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Explore must not mount a world-scale native map while current location is unresolved. Keep the calm loading surface visible, then mount the platform map directly at the authoritative device-location viewport; permission and acquisition failures remain recoverable and never substitute a fallback city.
 - Explore is the authenticated landing surface and may expose selectable live pins. It must hand search/filter context to the canonical engine; the map must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.
 - Show one recommendation at a time. Never expose a numeric match score.
-- **I’M IN** is the primary acceptance action; **Not this one** is secondary.
+- **View Experience** is the primary recommendation-reveal action; **Show me another** is the secondary replacement action.
 - Keep screens warm, clear, confident and uncluttered.
 - Maintain accessible labels, contrast and touch targets.
 

@@ -29,9 +29,9 @@ Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results 
 6. Confirm map PLACE/ACTIVITY pins represent confirmed-open candidates and current/near-now events only. Tap a blue pin and confirm it becomes coral while the sourced preview opens; dismiss it and confirm normal pin state returns.
 7. Enter **Hike** in the map search field. Open Filters, use the paired vertical wheels to choose a future local date and time plus $$ / 2 people and confirm current/city location selection. Tap the coral **SponSays** action inside the sheet.
 8. Confirm the deciding state is followed by exactly one sourced live recommendation and no numeric match score; the decision screen must not be directly selectable as a tab.
-9. Tap **Not this one** and confirm the rejected place is not immediately repeated.
+9. Tap **Show me another** and confirm the rejected place is not immediately repeated.
 10. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
-11. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
+11. Tap **View Experience**, confirm **YOU’RE GOING.**, then open the planned-detail view.
 12. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
 13. Visit Explore, Picks, Saved and Me. Confirm Picks is a list of chosen upcoming activities with no search field or filters, then restart Expo and confirm the authenticated session and chosen activity restore without a fatal error.
 14. Confirm every solid coral, blue or charcoal button uses white text and white inline/loading content. Pale tinted selection chips and white/cream or outline-only controls should retain their darker semantic text.
@@ -49,7 +49,7 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 3. Search **Vegetarian Food**, then repeat with a future local date/time / $$ / 2 people. Confirm the exact datetime reaches the request pipeline without unsupported future-opening guarantee copy.
    - In Filters, confirm the paired date/time wheel is always visible with exactly three rows, the selected date/time stays on the centre row, and the full-width selected-location card can switch between Current location and a resolved city.
 4. Search **Live Music** and verify a relevant venue. The app must not claim a live performance is happening at that moment.
-5. On a real recommendation, tap **I’M IN**, confirm **YOU’RE GOING.**, and open directions to the real coordinates.
+5. On a real recommendation, tap **View Experience**, confirm **YOU’RE GOING.**, and open directions to the real coordinates.
 6. While signed in, test Save for Later, feedback and Memories.
 7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
 8. Restore permission and retry. Confirm real base-map tiles render (MapKit on iPhone, Google Maps on Android), the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
@@ -62,4 +62,4 @@ Development logs identify provider health and source identity without exposing s
 
 ## Scope note
 
-The two checked-in Maestro flows describe the actual **configured sign-in → SponSays → one result → Not this one or I’M IN → YOU’RE GOING. action → Planned → GET DIRECTIONS → MARK AS DONE → feedback** journey for the `com.sponsays.preview` development-build identifier. Passing Maestro or a simulator remains automated evidence, not physical iPhone or Android evidence.
+The two checked-in Maestro flows describe the actual **configured sign-in → SponSays → one result → Show me another or View Experience → YOU’RE GOING. action → Planned → GET DIRECTIONS → MARK AS DONE → feedback** journey for the `com.sponsays.preview` development-build identifier. Passing Maestro or a simulator remains automated evidence, not physical iPhone or Android evidence.

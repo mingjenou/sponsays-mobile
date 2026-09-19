@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.6` (`sponsays-mvp-v1.1.6`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.7` (`sponsays-mvp-v1.1.7`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -20,6 +20,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Simplified-reference basemap implementation: `58ac3876d25dcd6b1ffe8b9ac1e3f52a1ae9a4e2` (`style: simplify Explore basemap`)
 - Current-location-first map implementation: `6c2c75def228d0ec9498ff830843927bcc2df254` (`fix: initialize Explore at current location`)
 - White solid-button text implementation: `5a1e2e239bf7308960fda82c4d3cc02524002a53` (`style: use white text on solid buttons`)
+- Reference recommendation-action implementation: `0fc73c7d3399a986edfd586ffac6c73a024ba181` (`style: align recommendation reveal actions`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -77,6 +78,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.7 — reference recommendation actions — 2026-09-19 Adelaide
+
+- Exact implementation: `0fc73c7d3399a986edfd586ffac6c73a024ba181`, based on clean, fetched, remote-equal `MVP-1.1.6` publication `6613bf96250a628c880b51bb0b116833a3910718`.
+- The canonical one-result reveal and reusable recommendation card now match the middle founder-reference phone: the coral primary action reads **View Experience** and the secondary replacement action reads **Show me another**.
+- Existing action-view navigation, accepted-plan creation, bounded replacement, rejected-place exclusion and replacement-limit behavior remain unchanged. Around Me pin-preview acceptance remains **I’M IN** because it is a separate direct-acceptance surface.
+- Neutral Picks and Planned empty-state guidance no longer instructs users to find the superseded reveal label. Recommendation/card tests and both authenticated Maestro journey descriptions now assert the reference pair.
+- Node 22/npm 10.9.3 validation: focused reveal/card regressions passed **42/42**; typecheck passed; lint passed; the complete suite passed **543/543** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,522 modules and produced 62 files; Android bundled 1,648 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No map, pin, candidate, engine, provider, Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android visual acceptance are **NOT TESTED** for `MVP-1.1.7`.
 
 ## MVP-1.1.6 — white text on every solid coloured button — 2026-09-19 Adelaide
 

@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.6` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.7` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.7 — reference recommendation actions
+
+Starting from clean, fetched, remote-equal `MVP-1.1.6` publication `6613bf96250a628c880b51bb0b116833a3910718`, implementation `0fc73c7d3399a986edfd586ffac6c73a024ba181` changes the single recommendation reveal and shared recommendation card from **I’M IN** / **Not this one** to the founder-reference pair **View Experience** / **Show me another**. The existing action-view and bounded replacement handlers remain unchanged; the Around Me pin-preview acceptance control, recommendation engine, persistence and provider contracts are untouched.
+
+Validation passed focused reveal/card regressions **42/42**, typecheck, lint, the complete **543/543 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.6 — white text on every solid coloured button
 
@@ -176,6 +182,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.4 simplified basemap | `58ac387` | style: simplify Explore basemap | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 42/42 focused map/pin and 541/541 full; muted iOS/quiet Android basemap; native pins unchanged |
 | MVP-1.1.5 current-location startup | `6c2c75d` | fix: initialize Explore at current location | Founder-reported physical correction | branch-tested / physical-not-tested | — | — | 27/27 focused and 542/542 full; first native map frame uses resolved device viewport; marker block unchanged |
 | MVP-1.1.6 white solid-button labels | `5a1e2e2` | style: use white text on solid buttons | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 9/9 focused and 543/543 full; all solid blue/coral/charcoal buttons use white content; fills unchanged |
+| MVP-1.1.7 reference recommendation actions | `0fc73c7` | style: align recommendation reveal actions | Founder-directed copy alignment | branch-tested / physical-not-tested | — | — | 42/42 focused and 543/543 full; View Experience / Show me another; handlers unchanged |
 
 ## Ledger rules
 
