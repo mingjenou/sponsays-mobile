@@ -81,6 +81,7 @@ export default function AroundMeScreen() {
 function AroundMeContent({ user }: { user: User }) {
   const authIdentity = user.id;
   const map = useRef<MapView>(null);
+  const markerRefs = useRef(new Map<string, InstanceType<typeof Marker>>());
   const saveInFlight = useRef(false);
   const planningPlanId = useRef<string | undefined>(undefined);
   const authGeneration = useRef(0);
@@ -464,10 +465,16 @@ function AroundMeContent({ user }: { user: User }) {
               return (
               <Marker
                 key={identity}
+                ref={(marker) => {
+                  if (marker) markerRefs.current.set(identity, marker);
+                  else markerRefs.current.delete(identity);
+                }}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 pinColor={mapState.selectedCandidateId === identity ? colors.coral : colors.blue}
-                useLegacyPinView
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
+                onSelect={() => {
+                  if (Platform.OS === 'ios') markerRefs.current.get(identity)?.hideCallout();
+                }}
                 onPress={() => selectMarker(identity, {
                   latitude: candidate.latitude,
                   longitude: candidate.longitude,

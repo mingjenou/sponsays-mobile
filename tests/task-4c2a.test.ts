@@ -231,7 +231,8 @@ test('selected native pin changes only pinColor while key and coordinates remain
   assert.match(marker, /key=\{identity\}/);
   assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.match(marker, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
-  assert.match(marker, /useLegacyPinView/);
+  assert.doesNotMatch(marker, /useLegacyPinView/);
+  assert.match(marker, /onSelect=\{\(\) => \{[\s\S]*Platform\.OS === 'ios'[\s\S]*hideCallout\(\)/);
   assert.doesNotMatch(marker, /tracksViewChanges|image=|identifier=|anchor=|zIndex=/);
 });
 
