@@ -63,7 +63,7 @@ export const AGE_OPTIONS: readonly {
   label: string;
 }[] = [
   { value: 'any', label: 'Any' },
-  { value: 'kids', label: 'Kids' },
-  { value: 'teens', label: 'Teens' },
-  { value: 'adults', label: 'Adults' },
+  { value: 'kids', label: '0–12' },
+  { value: 'teens', label: '13–17' },
+  { value: 'adults', label: '18+' },
 ];

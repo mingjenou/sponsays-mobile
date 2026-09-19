@@ -3,7 +3,7 @@ import test from 'node:test';
 import { isCandidateAgeAppropriate } from '../src/features/discovery/ageSuitability';
 import { createDoDiscoveryContext } from '../src/features/discovery/context';
 import { formatDiscoveryFilterSummary } from '../src/features/discovery/intent';
-import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
+import { AGE_OPTIONS, createDefaultDiscoveryFilters } from '../src/features/discovery/options';
 import { buildSurpriseProviderIntent } from '../src/features/discovery/surpriseDiscovery';
 import { evaluateCandidateEligibility, type EligibilityContext } from '../src/features/recommendations/eligibility';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
@@ -63,11 +63,15 @@ const context = (age: EligibilityContext['age']): EligibilityContext => ({
   now,
 });
 
-test('Age defaults to Any and non-default selections appear in filter summary copy', () => {
+test('Age defaults to Any and presents numerical age groups in UI copy', () => {
   const filters = createDefaultDiscoveryFilters(now);
   assert.equal(filters.age, 'any');
+  assert.deepEqual(AGE_OPTIONS.map(({ label }) => label), ['Any', '0–12', '13–17', '18+']);
+  assert.doesNotMatch(AGE_OPTIONS.map(({ label }) => label).join(' '), /Kids|Teens|Adults/);
   assert.equal(formatDiscoveryFilterSummary(filters, now).match(/\bAny\b/g)?.length, 1);
-  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'kids' }, now), /Any · Kids$/);
+  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'kids' }, now), /Any · 0–12$/);
+  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'teens' }, now), /Any · 13–17$/);
+  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'adults' }, now), /Any · 18\+$/);
 });
 
 test('minor age selections hard-exclude provider-evidenced adult-only places and events', () => {
@@ -79,7 +83,7 @@ test('minor age selections hard-exclude provider-evidenced adult-only places and
   }
 });
 
-test('Any and Adults retain the otherwise-eligible supply', () => {
+test('Any and 18+ retain the otherwise-eligible supply', () => {
   for (const age of ['any', 'adults'] as const) {
     const decision = evaluateCandidateEligibility(place('bar'), context(age));
     assert.equal(decision.eligible, true);
