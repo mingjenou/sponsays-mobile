@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: controlHeights.primary,
     borderRadius: radius.pill,
-    backgroundColor: colors.actionCoral,
+    backgroundColor: colors.coral,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,

@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
-    backgroundColor: colors.actionCoral,
+    backgroundColor: colors.coral,
   },
   reportButtonText: { ...typography.button, color: colors.surface },
 });
