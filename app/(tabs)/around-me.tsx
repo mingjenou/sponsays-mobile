@@ -11,6 +11,7 @@ import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicke
 import { useAuth } from '@/src/features/auth/useAuth';
 import { DiscoveryFilterModal } from '@/src/features/discovery/DiscoveryFilterModal';
 import {
+  createCurrentLocationViewport,
   mapMarkerClass,
 } from '@/src/features/discovery/aroundMeViewport';
 import { acquireAroundMeViewport } from '@/src/features/discovery/aroundMeAcquisition';
@@ -276,12 +277,10 @@ function AroundMeContent({ user }: { user: User }) {
       void retryPhysicalLocation(token);
       return;
     }
-    const nextRegion = {
-      latitude: mapState.location.latitude,
-      longitude: mapState.location.longitude,
-      latitudeDelta: 0.08,
-      longitudeDelta: 0.08,
-    };
+    const nextRegion = createCurrentLocationViewport(
+      mapState.location.latitude,
+      mapState.location.longitude,
+    );
     map.current?.animateToRegion(nextRegion, 350);
   };
 

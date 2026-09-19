@@ -31,12 +31,29 @@ export interface ViewportCacheEntry {
 export const AROUND_ME_CACHE_TTL_MS = 10 * 60_000;
 export const AROUND_ME_EVENT_HORIZON_MINUTES = DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes;
 export const MAX_AROUND_ME_VISIBLE_CANDIDATES = 40;
+export const CURRENT_LOCATION_VIEW_RADIUS_KM = 3;
 export const AROUND_ME_MARKER_ANCHOR = {
   x: 0.5,
   y: 0.84375,
 };
 export const getAroundMeMarkerAnchor = (): { x: number; y: number } => AROUND_ME_MARKER_ANCHOR;
 export const getAroundMeMarkerZIndex = (selected: boolean): number => selected ? 3 : 1;
+
+const KM_PER_LATITUDE_DEGREE = 111.32;
+
+export const createCurrentLocationViewport = (
+  latitude: number,
+  longitude: number,
+): MapViewport => {
+  const diameterKm = CURRENT_LOCATION_VIEW_RADIUS_KM * 2;
+  const longitudeScale = Math.max(0.01, Math.abs(Math.cos(latitude * Math.PI / 180)));
+  return {
+    latitude,
+    longitude,
+    latitudeDelta: diameterKm / KM_PER_LATITUDE_DEGREE,
+    longitudeDelta: Math.min(360, diameterKm / (KM_PER_LATITUDE_DEGREE * longitudeScale)),
+  };
+};
 
 const viewportRadiusMeters = (viewport: MapViewport): number => {
   const latitudeRadius = Math.abs(viewport.latitudeDelta) * 111_320 / 2;

@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  createCurrentLocationViewport,
   createAroundMeOpportunityDiagnostics,
+  CURRENT_LOCATION_VIEW_RADIUS_KM,
   hasMeaningfulViewportChange,
   mapMarkerClass,
   mergeAroundMeCandidates,
@@ -269,6 +271,25 @@ test('native live-user location is controlled only by physical device authority'
   const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
   assert.doesNotMatch(settledHandler, /set-location|animateToRegion|setCamera/);
   assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo|ADELAIDE_DEMO_LOCATION/);
+});
+
+test('current-location control recenters on a three-kilometre radius without changing initial load zoom', async () => {
+  const focused = createCurrentLocationViewport(viewport.latitude, viewport.longitude);
+  const latitudeRadiusKm = focused.latitudeDelta * 111.32 / 2;
+  const longitudeRadiusKm = focused.longitudeDelta * 111.32 *
+    Math.cos(focused.latitude * Math.PI / 180) / 2;
+  assert.ok(Math.abs(latitudeRadiusKm - CURRENT_LOCATION_VIEW_RADIUS_KM) < 0.001);
+  assert.ok(Math.abs(longitudeRadiusKm - CURRENT_LOCATION_VIEW_RADIUS_KM) < 0.001);
+  assert.equal(focused.latitude, viewport.latitude);
+  assert.equal(focused.longitude, viewport.longitude);
+
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const recenterHandler = screen.match(/const recenterOnCurrentLocation = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.match(recenterHandler, /createCurrentLocationViewport\(/);
+  assert.doesNotMatch(recenterHandler, /latitudeDelta: 0\.08|longitudeDelta: 0\.08/);
+  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?return loadViewport\(nextRegion, nextLocation, 'initial', token\);/)?.[0] ?? '';
+  assert.match(locationSuccess, /latitudeDelta: 0\.08/);
+  assert.match(locationSuccess, /longitudeDelta: 0\.08/);
 });
 
 test('place planning requires the shared wheel while events retain verified time', async () => {
