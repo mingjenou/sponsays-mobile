@@ -7,7 +7,7 @@ import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
 const TAB_ICONS = {
   'around-me': ['location', 'location-outline'],
-  picks: ['heart', 'heart-outline'],
+  picks: ['sparkles', 'sparkles-outline'],
   do: ['sparkles', 'sparkles-outline'],
   memories: ['bookmark', 'bookmark-outline'],
   me: ['person-circle', 'person-circle-outline'],

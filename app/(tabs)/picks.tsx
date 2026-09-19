@@ -72,9 +72,8 @@ export default function PicksScreen() {
       ) : picks.length === 0 ? (
         <View style={styles.empty}>
           <EmptyState
-            icon="heart-outline"
+            icon="sparkles-outline"
             title="Nothing picked yet."
-            message="Choose an experience and it will appear here."
           />
           <PrimaryButton label="EXPLORE" onPress={() => router.push('/(tabs)/around-me')} />
         </View>

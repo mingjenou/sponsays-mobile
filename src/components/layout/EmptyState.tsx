@@ -5,7 +5,7 @@ import { colors, radius, spacing, typography } from '@/src/theme';
 interface EmptyStateProps {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
-  message: string;
+  message?: string;
 }
 
 export function EmptyState({ icon, title, message }: EmptyStateProps) {
@@ -15,7 +15,7 @@ export function EmptyState({ icon, title, message }: EmptyStateProps) {
         <Ionicons name={icon} size={26} color={colors.blueDark} />
       </View>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.message}>{message}</Text>
+      {message ? <Text style={styles.message}>{message}</Text> : null}
     </View>
   );
 }

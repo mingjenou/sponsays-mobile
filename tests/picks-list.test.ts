@@ -26,10 +26,13 @@ test('Picks is a chosen-activity list and not another discovery surface', async 
   ]);
 
   assert.match(tabs, /name="picks" options=\{\{ title: 'Picks' \}\}/);
+  assert.match(tabs, /picks: \['sparkles', 'sparkles-outline'\]/);
   assert.match(tabs, /name="do" options=\{\{ href: null \}\}/);
   assert.match(picks, /getMyPlannedExperiences\(\)/);
   assert.match(picks, /listCachedPlannedExperiences\(user\.id\)/);
   assert.match(picks, /Places and activities you’ve decided to do\./);
+  assert.match(picks, /icon="sparkles-outline"[\s\S]*title="Nothing picked yet\."/);
+  assert.doesNotMatch(picks, /Choose I.?M IN|Choose an experience|it will appear here/);
   assert.doesNotMatch(picks, /DiscoveryFilterModal|stageMapHomeDecision|TextInput|Show me another/);
   assert.match(map, /pathname: '\/\(tabs\)\/do'/);
 });
