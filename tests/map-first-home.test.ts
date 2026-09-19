@@ -25,10 +25,19 @@ test('map home keeps search, filters, coral decision action, and native selected
   assert.match(mapHome, /Explore Nearby/);
   assert.match(mapHome, /placeholder="What feels good right now\?"/);
   assert.match(mapHome, /accessibilityLabel="Open filters"/);
-  assert.match(mapHome, /applyLabel="SPONSAYS"/);
-  assert.match(mapHome, /label="SPONSAYS"/);
+  assert.match(mapHome, /applyLabel="SponSays"/);
+  assert.match(mapHome, /presentation="map-overlay"/);
+  assert.match(mapHome, /label="SponSays"/);
   assert.match(mapHome, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(mapHome, /stageMapHomeDecision\(query, nextFilters\)/);
+});
+
+test('map home follows the reference composition without legacy overlay clutter', async () => {
+  const mapHome = await source('app/(tabs)/around-me.tsx');
+  assert.match(mapHome, /<ScreenContainer keyboardAware scroll=\{false\}/);
+  assert.ok(mapHome.indexOf('<View style={styles.homeHeader}>') < mapHome.indexOf('<View style={styles.mapStage}>'));
+  assert.match(mapHome, /accessibilityLabel="Center map on my location"/);
+  assert.doesNotMatch(mapHome, /filterSummary|Tap a pin to explore|headerOverlay|Open or happening now/);
 });
 
 test('map decision handoff clones filters and remains idempotent during development renders', () => {

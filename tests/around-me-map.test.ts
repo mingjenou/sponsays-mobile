@@ -34,7 +34,7 @@ const event: EventCandidate = {
 
 test('Explore is map-first with in-place search and filters but no category directory or Search this area action', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /<ScreenContainer scroll=\{false\}/);
+  assert.match(screen, /<ScreenContainer keyboardAware scroll=\{false\}/);
   assert.match(screen, /<MapView/);
   assert.match(screen, /<TextInput/);
   assert.match(screen, /<DiscoveryFilterModal/);
@@ -214,7 +214,8 @@ test('Around Me map style hides Google POI clutter while preserving navigation c
 test('native live-user location is controlled only by physical device authority', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
-  assert.match(screen, /showsMyLocationButton=\{mapState\.location\?\.source === 'device'\}/);
+  assert.match(screen, /showsMyLocationButton=\{false\}/);
+  assert.match(screen, /accessibilityLabel="Center map on my location"/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*selectedCandidateId/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*candidates/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*providerHealth/);

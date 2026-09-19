@@ -66,6 +66,7 @@ interface DiscoveryFilterModalProps {
   applyLabel?: string;
   onApply: (filters: DiscoveryFilters) => void;
   onClose: () => void;
+  presentation?: 'page' | 'map-overlay';
   visible: boolean;
 }
 
@@ -84,6 +85,7 @@ export function DiscoveryFilterModal({
   applyLabel = 'APPLY',
   onApply,
   onClose,
+  presentation = 'page',
   visible,
 }: DiscoveryFilterModalProps) {
   const [optionAnchor] = useState(() => new Date());
@@ -296,10 +298,18 @@ export function DiscoveryFilterModal({
     <Modal
       animationType="slide"
       onRequestClose={onClose}
-      presentationStyle="pageSheet"
+      presentationStyle={presentation === 'map-overlay' ? 'overFullScreen' : 'pageSheet'}
+      transparent={presentation === 'map-overlay'}
       visible={visible}
     >
-      <SafeAreaView accessibilityViewIsModal style={styles.safeArea}>
+      <View
+        accessibilityViewIsModal
+        style={presentation === 'map-overlay' ? styles.overlayBackdrop : styles.pageBackdrop}
+      >
+      <SafeAreaView
+        edges={presentation === 'map-overlay' ? ['bottom'] : undefined}
+        style={presentation === 'map-overlay' ? styles.overlaySheet : styles.safeArea}
+      >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboardView}
@@ -547,6 +557,7 @@ export function DiscoveryFilterModal({
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -567,7 +578,10 @@ function FilterGroup({
 }
 
 const styles = StyleSheet.create({
+  pageBackdrop: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: colors.cream },
+  overlayBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.modalBackdrop },
+  overlaySheet: { height: '86%', overflow: 'hidden', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.cream, ...shadows.card },
   keyboardView: { flex: 1 },
   header: {
     flexDirection: 'row',
