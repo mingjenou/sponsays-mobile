@@ -33,7 +33,7 @@ Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results 
 10. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
 11. Tap **View Experience**, confirm **YOU’RE GOING.**, then open the planned-detail view.
 12. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
-13. Visit Explore, Picks, Saved and Me. Confirm Picks is a list of chosen upcoming activities with no search field or filters, then restart Expo and confirm the authenticated session and chosen activity restore without a fatal error.
+13. Visit Explore, Picks, Saved and Me. Confirm Picks uses the sparkle tab icon and is a list of chosen upcoming activities with no search field or filters. With no Picks, confirm the empty state has no “Choose I’M IN” or replacement instructional sentence. Restart Expo and confirm the authenticated session and chosen activity restore without a fatal error.
 14. Confirm every solid coral, blue or charcoal button uses white text and white inline/loading content. Pale tinted selection chips and white/cream or outline-only controls should retain their darker semantic text.
 
 Repeat the Explore-to-recommendation test with **Vegetarian Food** and **Live Music**.

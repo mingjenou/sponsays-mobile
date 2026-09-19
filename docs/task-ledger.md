@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.8` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.9` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.9 — simplified Picks identity and empty state
+
+Starting from clean, fetched, remote-equal `MVP-1.1.8` publication `6e964d463b3d6f768eac7518103a94a8499319c6`, implementation `69652137afec9490ffb93aabd03998603a790d2e` replaces the Picks heart with the existing sparkle icon family in both the tab bar and genuine-empty state. It removes the empty-state acceptance instruction entirely while retaining **Nothing picked yet.** and the Explore action. `EmptyState` now omits its message node when no message is supplied; error and other informative empty states remain unchanged.
+
+Validation passed focused Picks/navigation/shell regressions **12/12**, typecheck, warning-free lint, the complete **545/545 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, persistence, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.8 — selected-pin centering
 
@@ -190,6 +196,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.6 white solid-button labels | `5a1e2e2` | style: use white text on solid buttons | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 9/9 focused and 543/543 full; all solid blue/coral/charcoal buttons use white content; fills unchanged |
 | MVP-1.1.7 reference recommendation actions | `0fc73c7` | style: align recommendation reveal actions | Founder-directed copy alignment | branch-tested / physical-not-tested | — | — | 42/42 focused and 543/543 full; View Experience / Show me another; handlers unchanged |
 | MVP-1.1.8 selected-pin centering | `8e5e004` | fix: center selected map pins | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 45/45 focused and 545/545 full; colour-only selection geometry; current-zoom recenter |
+| MVP-1.1.9 simplified Picks empty state | `6965213` | style: simplify Picks empty state | Founder-directed navigation/copy correction | branch-tested / physical-not-tested | — | — | 12/12 focused and 545/545 full; sparkle icon; no empty acceptance instruction |
 
 ## Ledger rules
 
