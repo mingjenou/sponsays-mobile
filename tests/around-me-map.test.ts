@@ -63,6 +63,17 @@ test('Around Me uses the platform-native map provider and fills the map stage', 
   assert.match(screen, /map: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/);
 });
 
+test('Explore waits for device location and mounts the native map at that resolved viewport', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /\{mapState\.location \? \(\s*<MapView/);
+  assert.match(screen, /initialRegion=\{mapState\.viewport\}/);
+  assert.match(screen, /accessibilityLabel="Waiting for current location"/);
+  assert.doesNotMatch(screen, /initialRegion=\{initialRegion\}/);
+  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?return loadViewport\(nextRegion, nextLocation, 'initial', token\);/)?.[0] ?? '';
+  assert.match(locationSuccess, /type: 'location-resolved'/);
+  assert.doesNotMatch(locationSuccess, /animateToRegion/);
+});
+
 test('Around Me loads authenticated places and events with no runtime demo branch', async () => {
   const [screen, acquisition] = await Promise.all([
     readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
@@ -226,7 +237,7 @@ test('Explore map styling matches the quiet reference without changing native pi
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /customMapStyle=\{Platform\.OS === 'android' \? SPONSAYS_AROUND_ME_MAP_STYLE : undefined\}/);
   assert.match(screen, /mapType=\{Platform\.OS === 'ios' \? 'mutedStandard' : 'standard'\}/);
-  assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
+  assert.match(screen, /showsUserLocation=\{mapState\.location\.source === 'device'\}/);
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
   assert.match(marker, /key=\{identity\}/);
   assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
@@ -235,7 +246,7 @@ test('Explore map styling matches the quiet reference without changing native pi
 
 test('native live-user location is controlled only by physical device authority', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /showsUserLocation=\{mapState\.location\?\.source === 'device'\}/);
+  assert.match(screen, /showsUserLocation=\{mapState\.location\.source === 'device'\}/);
   assert.match(screen, /showsMyLocationButton=\{false\}/);
   assert.match(screen, /accessibilityLabel="Center map on my location"/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*selectedCandidateId/);

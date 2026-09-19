@@ -193,7 +193,6 @@ function AroundMeContent({ user }: { user: User }) {
           longitudeDelta: 0.08,
         };
         dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
-        map.current?.animateToRegion(nextRegion, 350);
         return loadViewport(nextRegion, nextLocation, 'initial', token);
       },
     });
@@ -415,30 +414,31 @@ function AroundMeContent({ user }: { user: User }) {
       </View>
 
       <View style={styles.mapStage}>
-        <MapView
-          ref={map}
-          style={styles.map}
-          customMapStyle={Platform.OS === 'android' ? SPONSAYS_AROUND_ME_MAP_STYLE : undefined}
-          initialRegion={initialRegion}
-          mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-          showsBuildings={false}
-          showsIndoors={false}
-          showsPointsOfInterests={false}
-          showsTraffic={false}
-          showsUserLocation={mapState.location?.source === 'device'}
-          showsMyLocationButton={false}
-          onPress={(event) => {
-            if (event.nativeEvent.action !== 'marker-press') {
-              Keyboard.dismiss();
-              selectMarker();
-            }
-          }}
-          onRegionChangeComplete={onRegionSettled}
-        >
-          {mapState.candidates.map((candidate) => {
-            const identity = identityFor(candidate);
-            const markerClass = mapMarkerClass(candidate);
-            return (
+        {mapState.location ? (
+          <MapView
+            ref={map}
+            style={styles.map}
+            customMapStyle={Platform.OS === 'android' ? SPONSAYS_AROUND_ME_MAP_STYLE : undefined}
+            initialRegion={mapState.viewport}
+            mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+            showsBuildings={false}
+            showsIndoors={false}
+            showsPointsOfInterests={false}
+            showsTraffic={false}
+            showsUserLocation={mapState.location.source === 'device'}
+            showsMyLocationButton={false}
+            onPress={(event) => {
+              if (event.nativeEvent.action !== 'marker-press') {
+                Keyboard.dismiss();
+                selectMarker();
+              }
+            }}
+            onRegionChangeComplete={onRegionSettled}
+          >
+            {mapState.candidates.map((candidate) => {
+              const identity = identityFor(candidate);
+              const markerClass = mapMarkerClass(candidate);
+              return (
               <Marker
                 key={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
@@ -446,9 +446,12 @@ function AroundMeContent({ user }: { user: User }) {
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 onPress={() => selectMarker(identity)}
               />
-            );
-          })}
-        </MapView>
+              );
+            })}
+          </MapView>
+        ) : (
+          <View accessibilityLabel="Waiting for current location" style={[styles.map, styles.mapPlaceholder]} />
+        )}
 
         {mapState.searchAreaDirty || refreshFailed ? (
           <Pressable
@@ -610,6 +613,7 @@ const styles = StyleSheet.create({
   homeHeader: { zIndex: 2, gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: colors.cream },
   mapStage: { flex: 1, overflow: 'hidden', backgroundColor: colors.creamDeep },
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  mapPlaceholder: { backgroundColor: colors.creamDeep },
   exploreHeader: { minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   headerIconButton: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
   profileButton: { backgroundColor: colors.mistSoft },
