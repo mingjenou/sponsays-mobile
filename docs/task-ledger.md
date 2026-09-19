@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.14` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.15` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.15 — modern pin restoration
+
+Starting from clean, fetched, remote-equal `MVP-1.1.14` publication `b5e52988dd15fd265be504a35a74e6fb6775c336`, implementation `1c279fdf37e043e038cdac0b9c49f3b818952881` removes the legacy MapKit pin override and restores the prior modern native pin artwork. iPhone's native annotation selection is immediately cleared while SponSays retains its colour-only selected state, stable geometry, current-zoom centering and preview. Android remains unchanged.
+
+Validation passed focused map/provider regressions **40/40**, typecheck, warning-free lint, the complete **546/546 tests**, Expo Doctor **21/21**, iOS export at 1,527 modules/62 files and Android export at 1,653 modules/66 files. Temporary outputs were removed from the workspace; no native projects, engine, candidate, persistence, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.14 — 2 km current-location reload
 
@@ -232,6 +238,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.12 over-map recommendation reveal | `b8557ec` | feat: reveal recommendation over explore map | Founder-directed result presentation | branch-tested / physical-not-tested | — | — | 5/5 focused and 546/546 full; blurred preserved map, dismissible one-result window |
 | MVP-1.1.13 static selected map pins | `d566f33` | fix: keep selected map pins static | Founder-reported map correction | branch-tested / physical-not-tested | — | — | 48/48 focused and 546/546 full; no MapKit selection growth; colour change and centering preserved |
 | MVP-1.1.14 2 km current-location reload | `5f4c402` | fix: reload current location at two kilometres | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 29/29 focused and 546/546 full; fresh device position, 2 km viewport and live supply reload |
+| MVP-1.1.15 modern pin restoration | `1c279fd` | fix: restore modern map pins | Founder-reported visual regression correction | branch-tested / physical-not-tested | — | — | 40/40 focused and 546/546 full; legacy override removed; colour, centering and preview preserved |
 
 ## Ledger rules
 
