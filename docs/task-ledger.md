@@ -4,6 +4,14 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## Unpublished successor — broad classified discovery and completed-history novelty
+
+Starting from the clean, fetched, remote-equal `MVP-1.3.0` publication `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`, implementation `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` broadens the single bounded coarse-locality web request beyond the Adelaide allowlist without adding crawling. Every safe returned page becomes a non-recommendable four-tier `ActivityCandidate`; only authoritative approved structured facts or two independent matching approved corroborated sources can project into the existing entity/temporal/Result Controls/Decision Policy/finalist path. Discovery-only pages establish no event facts and signal-only pages never create events.
+
+The same commit reads completed plans through the existing authenticated/RLS-scoped table, centrally excludes exact provider identities and opens at most one deterministic revisit identity on approximately one in ten user/locality/date contexts. It adds no dependency or migration. It does not deploy either function, change a secret, weaken authentication/RLS, create a version tag or claim production readiness. The separate release gates remain open in `docs/production-readiness-gates.md`.
+
+Validation under the repository Node/npm environment passed typecheck, warning-free lint, focused web/classification/corroboration/history/Result Controls/environmental regressions **51/51**, and the complete suite **571/571** with 0 failed, cancelled, skipped or todo.
+
 ## MVP-1.3.0 — approved web and environmental safety
 
 Starting from clean, fetched, remote-equal `MVP-1.2.6` publication `a1667b4b9853286c55cc226e1cd60c8e24e0297f`, implementation `d379bbcb668bec55a958e01f228ebf3278ac7003` adds a location-aware Adelaide registry of three official domains, server-enforced domain filtering, one capped structured-event evidence acquisition, projection through the canonical `ActivityCandidate`/entity/temporal/Result Controls/Decision Policy/finalist path, authenticated commercial weather, deterministic solar-light classification and fail-closed outdoor rain/darkness controls. Raw leads remain non-candidates and arbitrary crawling remains prohibited.

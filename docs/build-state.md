@@ -37,6 +37,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Unified 1 km current-location viewport: `d2333f0957d6794ac1ac7a38df696cf17ede5b56` (`fix: tighten current location to one kilometre`)
 - Selected live-map finalist validation: `05aebdfe6f18ba9edde346465f7f33605d53f93c` (`fix: validate selected live map finalists`)
 - Approved web and environmental-safety implementation: `d379bbcb668bec55a958e01f228ebf3278ac7003` (`feat: add approved web and environmental safety`)
+- Unpublished broad classified-discovery candidate: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` (`feat: broaden classified activity discovery`), based on published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`; not pushed, tagged, deployed, migrated or release-approved
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -84,7 +85,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Central hard eligibility, future opening-hours validation, event timing, temporal suitability, overnight/outdoor invariants and final recommendation validation.
 - Multi-source `ActivityCandidate`, provider registry, source evidence, entity resolution, field authority and temporal consistency foundations.
 - Search Intelligence planning, bounded budgets/recovery and a server-only Brave Search gateway using coarse locality only.
-- Bounded web evidence inspection and schema.org Event extraction foundation. `MVP-1.3.0` activates only repository-approved, server-allowlisted Adelaide official sources through the canonical `ActivityCandidate` pipeline; raw leads remain excluded.
+- Bounded web evidence inspection and schema.org Event extraction foundation. The unpublished `6c0b47e` successor broadens one coarse-locality-grounded search globally while keeping the eight-lead/three-inspection caps: every accepted page becomes a non-recommendable four-tier `ActivityCandidate`; only authoritative or independently corroborated approved structured evidence may project into the canonical result path.
 - Server-side commercial weather and deterministic solar-light suitability in `MVP-1.3.0`. Result Controls and selected-finalist validation fail closed for exposed outdoor activities in rain, severe weather, unsafe darkness or missing evidence unless structured authoritative lighting/shelter evidence applies.
 - Route/arrival feasibility foundation through a bounded server adapter; no user-authoritative travel mode is currently selected, so route hard exclusion remains constrained.
 - Central Result Controls plus reporting, personal blocks and moderation suppression.
@@ -93,6 +94,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
+- Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility in the unpublished `6c0b47e` candidate. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
 
@@ -105,6 +107,15 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Preserves the published approximately 1 km Explore viewport, native pin identity/geometry, one-result output, authentication/RLS and existing migration set.
 - Publication validation under Node 22.23.0/npm 10.9.3: clean install added 832 packages and audited 833 with 14 moderate transitive advisories unchanged; typecheck and warning-free lint passed; complete suite passed **564/564**; Expo Doctor passed **21/21**; credential-free iOS export bundled 1,547 modules/62 files and Android bundled 1,673 modules/66 files. Deno CLI was unavailable for a separate function typecheck; shared parsers/contracts and source boundaries are covered by Node regressions.
 - No function was deployed, no secret changed and no migration was applied. Physical devices, live provider/deployment parity, privacy/security, Google compliance, route authority, monitoring and founder release approval remain open in `docs/production-readiness-gates.md`.
+
+## Unpublished successor — broad classified discovery and completed-history novelty — 2026-09-20 Adelaide
+
+- Exact implementation: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6`, based on clean, fetched, remote-equal published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`.
+- `discover-web` retains authenticated provider-selected URLs, one request, at most eight leads, at most three inspections, HTTPS/SSRF/DNS/redirect/time/size caps and no pagination or crawl. It no longer limits discovery to registered Adelaide domains.
+- Every accepted search page becomes a non-recommendable `ActivityCandidate` classified `AUTHORITATIVE`, `CORROBORATED`, `DISCOVERY_ONLY` or `SIGNAL_ONLY`. Discovery-only and signal-only pages cannot establish event facts. One corroborated source is insufficient; two independent matching approved sources may verify a resolved event.
+- Completed exact provider identities from the existing authenticated/RLS-scoped `planned_experiences` table are excluded centrally. At most one deterministic identity is revisit-eligible on approximately one in ten user/locality/date contexts; no other hard constraint is relaxed.
+- Preserves the published approximately 1 km viewport, one-result contract, live-discovery finalist correction, environmental hard exclusions, authentication/RLS and existing migration set.
+- Local validation: typecheck and warning-free lint passed; complete suite passed **571/571** with 0 failed, cancelled, skipped or todo. No function was deployed, no secret changed, no migration was applied, and no version/tag was created.
 
 ## MVP-1.2.6 — selected live-map finalist validation — 2026-09-20 Adelaide
 

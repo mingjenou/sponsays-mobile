@@ -24,6 +24,8 @@ The active branch combines Expo SDK 57, the current results engine, authenticate
 
 `MVP-1.3.0` implementation `d379bbcb668bec55a958e01f228ebf3278ac7003` preserves the published approximately 1 km Explore viewport and selected live-finalist identity path while adding three initial approved Adelaide/SA official web sources, one bounded verified structured-event acquisition, authenticated commercial weather and deterministic solar-light Result Controls. Raw leads remain non-candidates; rain, severe weather and unsafe darkness fail closed for exposed outdoor activities unless the matching retained authoritative shelter or lighting evidence applies. Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typecheck, warning-free lint, 564/564 complete tests, Expo Doctor 21/21, iOS export at 1,547 modules/62 files and Android export at 1,673 modules/66 files. Exact temporary export output was removed and no native project was generated. No function was deployed, no secret changed and no migration was applied. Physical devices, live provider/deployment parity and the separate production-readiness gates remain unverified.
 
+The branch also contains unpublished successor implementation `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6`, one local implementation commit beyond the remote-equal publication SHA plus a documentation evidence commit. It broadens the same one-request/eight-lead/three-inspection web boundary to any verified coarse locality, classifies every safe page as authoritative/corroborated/discovery-only/signal-only, requires two independent approved corroborated sources when no authoritative source verifies the event, and keeps discovery-only/signal-only pages non-factual and non-recommendable. Existing completed-plan identities now drive central novelty exclusion with one bounded deterministic revisit exception. Typecheck, warning-free lint and the complete **571/571** suite pass locally. This candidate is not pushed, tagged, deployed, migrated, physically accepted or production-ready.
+
 ## Product purpose
 
 SponSays reduces decision fatigue. A user gives a little context and receives one realistic real-world recommendation. It is not a directory, marketplace, social feed, map clone or infinite swipe product.
@@ -47,7 +49,7 @@ SponSays is a global platform physically validated first in Adelaide. Adelaide i
 - Low-friction preset/custom filter UX with staged Apply/Cancel; neutral choices lead and default Available For, Budget, Who and Age.
 - One immutable request clock plus stale-request/auth cancellation, ordered non-blocking persistence and local-first Around Me acceptance.
 - Retained live `ActivityCandidate` identity through selection; only the chosen finalist is validated, with no extra provider request, no substitution and fail-closed mismatch handling. Mock candidates are test-only.
-- `MVP-1.3.0` adds a server-owned Adelaide official-source allowlist, one bounded structured-event evidence request, canonical web-event participation, commercial server weather and deterministic daylight hard gates. Read `docs/source-and-environmental-policy.md`; do not describe it as deployed, globally comprehensive or production-ready.
+- `MVP-1.3.0` adds a server-owned Adelaide official-source allowlist, one bounded structured-event evidence request, canonical web-event participation, commercial server weather and deterministic daylight hard gates. Unpublished `6c0b47e` broadens discovery while preserving classified factual authority and adds completed-history novelty. Read `docs/source-and-environmental-policy.md`; do not describe either state as deployed, globally authoritative or production-ready.
 - Publication evidence: clean Node 22.23.0/npm 10.9.3 install, typecheck, warning-free lint, 564/564 tests, Expo Doctor 21/21, iOS export 1,547 modules/62 files and Android export 1,673 modules/66 files. Deno CLI was unavailable. These are checkout checks only.
 
 ## Stable systems
@@ -75,7 +77,7 @@ Extend existing contracts through explicit adapters and review gates.
 - The obsolete `202608210001_milestone_2_accounts.sql` is recovery evidence only and must never be applied.
 - Current tracked migration history and generated database types are authoritative.
 - Never expose service-role, Google, Ticketmaster, Brave or Routes keys in Expo/public environment variables.
-- Raw web leads remain outside recommendations. Only reviewed structured facts from the server allowlist may participate after source, entity, temporal, Result Controls, Decision Policy and finalist gates.
+- Every safe raw web lead becomes a classified but non-recommendable `ActivityCandidate`. Only approved authoritative facts or two independent matching approved corroborated sources may participate after source, entity, temporal, Result Controls, Decision Policy and finalist gates.
 - Read `docs/production-readiness-gates.md`. Every physical, deployment, migration, privacy/security, Google, route-authority, monitoring and founder-release gate remains separately open until evidenced.
 
 ## Privacy and provider rules
