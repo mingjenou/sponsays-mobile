@@ -4,6 +4,10 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## Founder-reviewable version control
+
+`MVP-1.0.0` is the first numbered founder-reviewable build. Its immutable tag is `sponsays-mvp-v1.0.0`; the product implementation is `d83c7e9045254d552522bdddc7c97446024a2ebc`, and its preceding evidence baseline is `e8a0b9efa7cbaebca95146c9b1b282a86c773dc7`. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
 ## Map-first Explore home
 
 Founder direction superseded the earlier supporting-map layout after clean, fetched, remote-equal preflight of `codex/mvp-controlled-rebuild` at `fe467b850822bb1ed245c62903492d17a5e1c829`. Implementation commit `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` makes the existing live map the authenticated Explore landing surface, adds in-place query/shared filters, keeps blue-to-coral native pin selection, and stages one map query/filter draft into the existing one-result Picks engine. Follow-up `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` routes restored sessions, successful sign-in and all home-return actions to Explore.

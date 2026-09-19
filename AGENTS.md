@@ -14,6 +14,8 @@ Read, in order, before every engineering task:
 
 Before any write task, run `git fetch origin`, confirm the expected branch and SHA, confirm its upstream SHA, and require a clean working tree. Use `npm run context:report` and the task's exact `npm run task:preflight -- --branch <branch> --sha <sha>` command. On any newer, older, wrong-branch, upstream, remote or dirty-tree mismatch: **STOP**. Never silently reset, restore, merge, rebase or continue.
 
+Every founder-reviewable build must receive the next immutable version defined by `VERSION` and `docs/version-history.md`. Publish one annotated `sponsays-mvp-v<major>.<minor>.<patch>` tag and include the version, implementation SHA, evidence/publication SHA and physical-acceptance state in the handoff. Never reuse, move or delete a published version tag. If the founder asks to return to a prior version, resolve its tag first and use a new controlled branch or forward revert commit; never reset or rewrite shared history.
+
 Only one active Codex write task may target a branch at a time. Research and review may run concurrently, but repository writes may not. `codex/real-location-discovery` is a temporary legacy integration branch and is ready to be frozen after its engineering-state stabilisation is reviewed; unrelated feature work must move to a scoped branch and Pull Request.
 
 ## Product

@@ -1,0 +1,20 @@
+# SponSays version history
+
+This register maps founder-reviewable product versions to immutable Git evidence. `VERSION` contains the current human-readable label. A published version also has an annotated Git tag named `sponsays-mvp-v<major>.<minor>.<patch>`.
+
+## Version rules
+
+- Every build published for founder review receives a new version. Never reuse, move or delete a published version tag.
+- Increment the patch number for a correction or UX/UI iteration, the minor number for a coherent new milestone, and the major number only for an explicitly approved foundational product change.
+- Documentation-only evidence commits belong to the product version they describe and do not independently increment the version.
+- Every handoff must state the version, implementation SHA, evidence/publication SHA and physical-acceptance state.
+- A request to return to a prior version means start controlled work from that immutable tag or create a new forward revert commit. Never reset, rewrite or force-push shared history.
+- Before changing the repository, verify the current label against `VERSION`, this register, the Git tag and the clean remote-equal branch SHA. Stop on any mismatch.
+
+## Published versions
+
+| Version | Immutable tag | Product implementation | Evidence baseline | Founder acceptance | Summary |
+| --- | --- | --- | --- | --- | --- |
+| `MVP-1.0.0` | `sponsays-mvp-v1.0.0` | `d83c7e9045254d552522bdddc7c97446024a2ebc` | `e8a0b9efa7cbaebca95146c9b1b282a86c773dc7` | Physical iPhone **NOT TESTED** | First numbered map-reference Explore build: fixed cream header, map-edge search, live selectable pins, over-map filters and coral SponSays action. |
+
+The immutable tag resolves the complete version record, including this file. The implementation and evidence columns retain the exact product and validation commits that preceded the version-label publication.
