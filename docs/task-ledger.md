@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.12` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.13` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.13 — static selected map pins
+
+Starting from clean, fetched, remote-equal `MVP-1.1.12` publication `0cf61656fdc9daa07d5ca99b71fe4c17b9e5e19f`, implementation `d566f33d7810a61b033f583a755e2eedc78a074e` opts iPhone markers into MapKit's static legacy native pin view, preventing the modern native selected-state enlargement/bounce. Stable marker identity, coordinates and geometry remain; selection changes only blue to coral and retains current-zoom map centering. Android remains on its unchanged native marker behavior.
+
+Validation passed focused map regressions **48/48**, typecheck, warning-free lint, the complete **546/546 tests**, Expo Doctor **21/21**, iOS export at 1,527 modules/62 files and Android export at 1,653 modules/66 files. Temporary outputs were removed from the workspace; no native projects, engine, provider, persistence, database, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.12 — over-map recommendation reveal
 
@@ -218,6 +224,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.10 3 km current-location view | `95d40b5` | fix: tighten current-location map view | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 24/24 focused and 546/546 full; latitude-adjusted 3 km recenter; startup/pins/providers unchanged |
 | MVP-1.1.11 custom dollar-budget wheel | `ba40106` | feat: add custom dollar budget wheel | Founder-directed filter correction | branch-tested / physical-not-tested | — | — | 15/15 focused and 546/546 full; $10–$200 wheel; consistent blue selection state |
 | MVP-1.1.12 over-map recommendation reveal | `b8557ec` | feat: reveal recommendation over explore map | Founder-directed result presentation | branch-tested / physical-not-tested | — | — | 5/5 focused and 546/546 full; blurred preserved map, dismissible one-result window |
+| MVP-1.1.13 static selected map pins | `d566f33` | fix: keep selected map pins static | Founder-reported map correction | branch-tested / physical-not-tested | — | — | 48/48 focused and 546/546 full; no MapKit selection growth; colour change and centering preserved |
 
 ## Ledger rules
 

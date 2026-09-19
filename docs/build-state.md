@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.12` (`sponsays-mvp-v1.1.12`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.13` (`sponsays-mvp-v1.1.13`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -26,6 +26,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Current-location 3 km view implementation: `95d40b5b69ca73004ecf4fd035c9e2742388abae` (`fix: tighten current-location map view`)
 - Custom dollar-budget wheel implementation: `ba40106d086f3e25bec96c8b433fde3c991caffb` (`feat: add custom dollar budget wheel`)
 - Over-map recommendation reveal implementation: `b8557ec9946c821706167d48057eefbb3ba7c207` (`feat: reveal recommendation over explore map`)
+- Static selected-pin implementation: `d566f33d7810a61b033f583a755e2eedc78a074e` (`fix: keep selected map pins static`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -83,6 +84,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.13 — static selected map pins — 2026-09-19 Adelaide
+
+- Exact implementation: `d566f33d7810a61b033f583a755e2eedc78a074e`, based on clean, fetched, remote-equal `MVP-1.1.12` publication `0cf61656fdc9daa07d5ca99b71fe4c17b9e5e19f`.
+- Explore's native marker now requests MapKit's static legacy pin view on iPhone, removing the newer native marker's selected-state enlargement/bounce. Android ignores this Apple-only marker option and retains its existing native pin behavior.
+- Marker key, coordinate, count, accessibility label and press target remain stable. Selection still changes only from Location Blue to Action Coral and the map still recentres the selected coordinate at the existing zoom over 350 ms.
+- No custom image, animated marker, transform, scale, tracking workaround or pin asset was introduced. Selection-driven camera settlement still avoids a false **Refresh this area** prompt.
+- Node 22.23.0/npm 10.9.3 validation: focused map regressions passed **48/48**; typecheck passed; lint passed without warnings; the complete suite passed **546/546** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,527 modules and produced 62 files; Android bundled 1,653 modules and produced 66 files. Exact temporary output was removed from the workspace and no `ios/` or `android/` directory was generated.
+- No engine, provider, candidate, persistence, Supabase, Edge Function, credential, deployment, Pull Request, merge or release state changed.
+- Physical iPhone and Android pin-motion acceptance are **NOT TESTED** for `MVP-1.1.13`.
 
 ## MVP-1.1.12 — over-map recommendation reveal — 2026-09-19 Adelaide
 
