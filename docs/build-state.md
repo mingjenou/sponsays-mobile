@@ -10,10 +10,11 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
+- Map/filter/shared-supply implementation commit: `99026e5bdd2581471945fda430181b7de7471abf` (`fix: restore live map and shared discovery supply`)
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed live-only implementation; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for the committed live map/filter/shared-supply implementation; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -63,6 +64,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## Around Me map, filter and shared-supply recovery — 2026-09-19 Adelaide
+
+- Exact implementation: `99026e5bdd2581471945fda430181b7de7471abf` on `codex/live-build-soft-coral`, based on clean, fetched, remote-equal `083b49cca000a5e8c1d021d7a83f1029f9160021`.
+- The Filters sheet restores the paired date/time wheel as an always-visible three-row control and presents the selected current location or destination as one full-width card with a separate city action.
+- Around Me no longer forces the Google renderer on iOS. Expo Go uses MapKit on iPhone and Google Maps on Android; Android retains the optional Google map style, while both platforms retain live provider pins and device-location behavior.
+- Blank current-location Do and Around Me now use one shared broad Nearby profile plus the live event source. Do reserves that bounded map-source supply before semantic extras, then keeps the existing hard eligibility, decision policy and exactly-one-recommendation contract. Typed queries remain intent-specific.
+- Node 22.23.2/npm 10.9.3 validation: typecheck passed; dotenv-disabled lint passed; **527/527 tests passed** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21** checks.
+- Credential-free export smoke passed: iOS bundled 1,520 modules and produced 62 files; Android bundled 1,646 modules and produced 66 files. Exact paths `.expo/around-me-smoke-ios` and `.expo/around-me-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
+- No Supabase row, schema, migration, secret, provider configuration, function, deployment, release or Pull Request was accessed or changed.
+- Physical iPhone and Android map-tile, live-result and founder-journey acceptance remain **NOT TESTED** for this exact commit. Automated and export evidence do not establish physical acceptance.
 
 ## Live-only MVP consolidation — 2026-09-19 Adelaide
 

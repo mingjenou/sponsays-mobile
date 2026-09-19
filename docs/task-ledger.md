@@ -14,6 +14,14 @@ Build Control 6 tested exact publication baseline `c2ca683bfe975ebf0d11faed54cad
 
 Physical iPhone and physical Android acceptance are separately **BLOCKED** because no physical device connected or was interacted with; device model, OS and Expo Go version therefore remain unobserved. Every manual founder-journey, persistence, directions, permission, Around Me, recovery and platform-UX row remains blocked, and the overall verdict is **PHYSICAL_ACCEPTANCE_BLOCKED**, not a pass. No product code, live service, Supabase state, migration, deployment, release or PR state was changed.
 
+## Around Me map, filter and shared-supply recovery
+
+The task started from clean, fetched, remote-equal `083b49cca000a5e8c1d021d7a83f1029f9160021` on `codex/live-build-soft-coral` and produced implementation commit `99026e5bdd2581471945fda430181b7de7471abf`. It restores the always-visible paired date/time control with exactly three rows, restores the full-width selected-location presentation, removes the forced Google map renderer that could leave Expo Go blank on iOS, and retains Android's Google map styling.
+
+Around Me and blank current-location Do now share the broad bounded Nearby profile and event source. The Do raw universe reserves those map-source candidates before semantic extras, while hard filters, Result Controls, Decision Policy and finalist validation still expose exactly one recommendation. Typed intent remains distinct.
+
+Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **527/527 tests**, Expo Doctor **21/21**, an iOS credential-free export at 1,520 modules/62 files and Android credential-free export at 1,646 modules/66 files. The two exact smoke directories were removed and no native project directory was generated. No Supabase, provider configuration, credential, migration, function, deployment, release or Pull Request state changed. Physical iPhone and Android acceptance remains not tested for this commit.
+
 ## Live build and soft-coral successor
 
 `codex/live-build-soft-coral` starts from clean, remote-equal candidate evidence commit `47f83afa013c2b74375dbcb350e76f01283d3ba1`. Commit `57f8069f5d517aaabca04b6b82b3bd5db6c94b70` makes configured live sign-in the primary entry, restores a live sign-in path from Me, gives Around Me honest healthy-empty/provider-failure copy, restores the archived Option 1B soft-coral palette through shared tokens and advances compatible SDK 57 patches. Node 22.23.2/npm 10.9.3 validation passed 525/525 tests, typecheck, lint, Expo Doctor 21/21 and configured iOS/Android exports. This is repository/build evidence only; authenticated physical provider behavior, deployment parity, migrations, merge and release remain open.
