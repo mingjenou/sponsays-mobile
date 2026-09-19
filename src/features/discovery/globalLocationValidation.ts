@@ -187,6 +187,7 @@ const filtersForDestination = (
   availability: 'flexible',
   budget: 'flexible',
   partySize: 'two',
+  age: 'any',
 });
 
 const destinationContext = async (

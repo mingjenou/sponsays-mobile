@@ -24,6 +24,7 @@ export type ResultControlReason =
   | 'TOO_FAR_FOR_AVAILABLE_TIME'
   | 'ALREADY_SHOWN'
   | 'FILTER_MISMATCH'
+  | 'AGE_INAPPROPRIATE'
   | 'PROVIDER_UNVERIFIED'
   | 'UNSAFE'
   | 'BLOCKED'

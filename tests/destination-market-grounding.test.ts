@@ -78,6 +78,7 @@ const executeProductionPath = async (fixture: DestinationFixture): Promise<Produ
     availability: 'flexible',
     budget: 'flexible',
     partySize: 'two',
+    age: 'any',
   };
   const discoveryContext = createDoDiscoveryContext(searchContext, 'live music tonight', filters);
   assert.ok(discoveryContext);

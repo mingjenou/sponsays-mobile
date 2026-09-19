@@ -37,6 +37,7 @@ export const createEligibilityContextFromRecommendation = (
         context.hardMaximumDistanceKm ?? context.maximumDistanceKm,
       ),
       maximumPriceLevel: context.maximumPriceLevel,
+      age: context.discoveryIntent.filters.age,
       query: context.discoveryIntent.normalizedQuery,
       rejectedPlaceIds: context.rejectedPlaceIds,
       recentRecommendations: context.recentRecommendations ?? [],

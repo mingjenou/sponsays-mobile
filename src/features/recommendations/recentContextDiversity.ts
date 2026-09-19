@@ -38,6 +38,7 @@ export const buildRecentDiversityContextKey = (
       : null,
     budget: filters?.budget ?? null,
     who: filters?.partySize ?? null,
+    age: filters?.age ?? 'any',
     availableFor: filters?.availability ?? null,
   });
 };

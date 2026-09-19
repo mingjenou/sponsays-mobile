@@ -40,6 +40,7 @@ export const buildDiscoveryCacheKey = ({
   customMaximumBudgetDollars: filters.customMaximumBudgetDollars ?? null,
   partySize: filters.partySize,
   customPartyCount: filters.customPartyCount ?? null,
+  age: filters.age,
   radiusKm,
   latitude: location ? Number(location.latitude.toFixed(5)) : null,
   longitude: location ? Number(location.longitude.toFixed(5)) : null,

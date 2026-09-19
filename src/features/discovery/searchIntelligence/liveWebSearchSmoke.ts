@@ -145,6 +145,7 @@ const filtersFor = (destination: ResolvedDestination, now: Date): DiscoveryFilte
   availability: 'flexible',
   budget: 'flexible',
   partySize: 'two',
+  age: 'any',
 });
 
 const contextFor = async (

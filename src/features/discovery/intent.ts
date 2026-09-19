@@ -1,4 +1,4 @@
-import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
+import { AGE_OPTIONS, AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import type { DiscoveryContext } from './context';
 import type { DiscoverySearchContext } from './destination';
 import { formatZonedRequestedDateTime } from './zonedWhen';
@@ -45,6 +45,7 @@ export const mapDiscoveryFiltersToConstraints = (
     partySize: filters.customPartyCount === undefined
       ? filters.partySize
       : mapExactPartyCount(filters.customPartyCount),
+    age: filters.age,
   };
 };
 
@@ -65,7 +66,10 @@ export const formatDiscoveryFilterSummary = (
   const party = filters.customPartyCount === undefined
     ? PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label
     : formatPartyCount(filters.customPartyCount);
-  return [when, where, availability, budget, party].filter(Boolean).join(' · ');
+  const age = filters.age === 'any'
+    ? undefined
+    : AGE_OPTIONS.find((option) => option.value === filters.age)?.label;
+  return [when, where, availability, budget, party, age].filter(Boolean).join(' · ');
 };
 
 export const mapDiscoveryFiltersToSessionFields = (

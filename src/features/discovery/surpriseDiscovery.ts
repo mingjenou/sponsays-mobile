@@ -86,6 +86,15 @@ const durationIntent = (context: DiscoveryContext): string => {
   }
 };
 
+const ageIntent = (context: DiscoveryContext): string => {
+  switch (context.filters?.age) {
+    case 'kids': return 'family friendly and suitable for children';
+    case 'teens': return 'teen friendly';
+    case 'adults': return 'adult friendly';
+    default: return '';
+  }
+};
+
 /** Builds provider-only semantic intent. This string is never presented as user-entered copy. */
 export const buildSurpriseProviderIntent = (context: DiscoveryContext): string => {
   const band = getTemporalTimeBand(context.requestedDateTime, context.timeZone) ?? 'DAY';
@@ -99,7 +108,7 @@ export const buildSurpriseProviderIntent = (context: DiscoveryContext): string =
         : band === 'EARLY_MORNING'
           ? 'early morning activities, interesting places, breakfast and experiences'
           : 'fun things to do, interesting places, activities, culture and food';
-  return [base, partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
+  return [base, ageIntent(context), partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
 };
 
 /** One optional provider-only query, used only when initial eligible breadth is genuinely constrained. */
@@ -110,7 +119,7 @@ export const buildSurpriseDiversityExpansionIntent = (context: DiscoveryContext)
     : band === 'LATE_NIGHT'
       ? 'interesting late night activities, live entertainment and unusual local experiences'
       : 'interesting local experiences, active recreation, entertainment and unusual things to do';
-  return [base, partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
+  return [base, ageIntent(context), partyIntent(context), durationIntent(context)].filter(Boolean).join(', ').slice(0, 120);
 };
 
 export const getCandidateProviderIdentity = (candidate: DiscoveryCandidate): string =>

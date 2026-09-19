@@ -20,7 +20,7 @@ import { CustomFilterPill } from '@/src/components/chips/CustomFilterPill';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { ValueWheelPicker } from '@/src/components/pickers/ValueWheelPicker';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
-import { AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
+import { AGE_OPTIONS, AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
 import {
   createDestinationUiState,
@@ -541,6 +541,19 @@ export function DiscoveryFilterModal({
                 <TextButton label="Done" onPress={() => setExpandedEditor(undefined)} />
               </View>
             ) : null}
+          </FilterGroup>
+
+          <FilterGroup label="AGE">
+            <View style={styles.presetRow}>
+              {AGE_OPTIONS.map((option) => (
+                <ContextChip
+                  key={option.value}
+                  label={option.label}
+                  selected={draft.age === option.value}
+                  onPress={() => setDraft((current) => ({ ...current, age: option.value }))}
+                />
+              ))}
+            </View>
           </FilterGroup>
           </ScrollView>
 

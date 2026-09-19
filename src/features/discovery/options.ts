@@ -1,6 +1,7 @@
 import type {
   DiscoveryBudget,
   DiscoveryAvailability,
+  DiscoveryAge,
   DiscoveryFilters,
   DiscoveryPartySize,
 } from './types';
@@ -18,6 +19,7 @@ export const createDefaultDiscoveryFilters = (now: Date = new Date()): Discovery
   availability: 'flexible',
   budget: 'flexible',
   partySize: 'two',
+  age: 'any',
 });
 };
 
@@ -53,4 +55,14 @@ export const PARTY_SIZE_OPTIONS: readonly {
   { value: 'two', label: '2 people' },
   { value: 'small_group', label: '3–4 people' },
   { value: 'large_group', label: '5+ people' },
+];
+
+export const AGE_OPTIONS: readonly {
+  value: DiscoveryAge;
+  label: string;
+}[] = [
+  { value: 'any', label: 'Any' },
+  { value: 'kids', label: 'Kids' },
+  { value: 'teens', label: 'Teens' },
+  { value: 'adults', label: 'Adults' },
 ];

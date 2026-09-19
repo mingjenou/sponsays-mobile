@@ -1,5 +1,6 @@
 export type DiscoveryBudget = 'free' | '$' | '$$' | '$$$' | 'flexible';
 export type DiscoveryPartySize = 'solo' | 'two' | 'small_group' | 'large_group';
+export type DiscoveryAge = 'any' | 'kids' | 'teens' | 'adults';
 export type DiscoveryAvailability = '60' | '120' | '180' | '240' | 'flexible';
 export type DiscoveryTimeMode = 'NOW' | 'FUTURE';
 
@@ -46,6 +47,7 @@ export interface DiscoveryFilters {
   availability: DiscoveryAvailability;
   budget: DiscoveryBudget;
   partySize: DiscoveryPartySize;
+  age: DiscoveryAge;
   customAvailabilityMinutes?: number;
   customMaximumBudgetDollars?: number;
   customPartyCount?: number;
@@ -62,6 +64,7 @@ export interface DiscoveryConstraints {
   availableMinutes?: number;
   maximumPriceLevel?: number;
   partySize: DiscoveryPartySize;
+  age: DiscoveryAge;
 }
 
 export interface DiscoverySessionFields {

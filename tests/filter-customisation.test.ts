@@ -62,6 +62,7 @@ const cacheKey = (filters: DiscoveryFilters) => buildDiscoveryCacheKey({
 
 test('preset selections create no custom pill state', () => {
   const defaults = createDefaultDiscoveryFilters(now);
+  assert.equal(defaults.age, 'any');
   assert.deepEqual(getCustomFilterPills(defaults), {});
   const preset = selectPresetAvailability(setCustomAvailability(defaults, 45), '120');
   assert.equal(preset.customAvailabilityMinutes, undefined);
@@ -216,4 +217,8 @@ test('filter UI uses progressive single editors, category-owned pills and access
   assert.match(budgetGroup, /options=\{CUSTOM_BUDGET_OPTIONS\}/);
   assert.doesNotMatch(budgetGroup, /accent="warm"|relative budget|Low|Moderate|Very high/);
   assert.match(modal, /customMaximumBudgetDollars/);
+  const whoPosition = modal.indexOf('<FilterGroup label="WHO">');
+  const agePosition = modal.indexOf('<FilterGroup label="AGE">');
+  assert.ok(whoPosition >= 0 && agePosition > whoPosition);
+  assert.match(modal, /AGE_OPTIONS\.map/);
 });

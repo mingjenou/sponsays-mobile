@@ -113,6 +113,7 @@ test('When, Budget and Who filters map to typed constraints and summary copy', (
     requestedDateTime,
     maximumPriceLevel: 2,
     partySize: 'two',
+    age: 'any',
   });
   assert.equal(
     formatDiscoveryFilterSummary(filters, new Date(2026, 7, 22, 12)),
@@ -248,6 +249,7 @@ test('material discovery inputs produce distinct candidate-pool cache keys', () 
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, filters: { ...flexibleFilters, requestedDateTime: '2026-08-24T10:00:00.000Z' } }));
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, filters: { ...flexibleFilters, budget: '$$' } }));
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, filters: { ...flexibleFilters, partySize: 'solo' } }));
+  assert.notEqual(key, buildDiscoveryCacheKey({ ...base, filters: { ...flexibleFilters, age: 'kids' } }));
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, radiusKm: 10 }));
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, authIdentity: null }));
   assert.notEqual(key, buildDiscoveryCacheKey({ ...base, location: { latitude: -35, longitude: 138.6 } }));

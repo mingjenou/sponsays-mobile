@@ -12,7 +12,8 @@ import {
   assessDistanceOnlyArrivalFeasibility,
   type ArrivalFeasibility,
 } from '@/src/features/discovery/routeIntelligence';
-import type { DiscoveryTimeMode } from '@/src/features/discovery/types';
+import { isCandidateAgeAppropriate } from '@/src/features/discovery/ageSuitability';
+import type { DiscoveryAge, DiscoveryTimeMode } from '@/src/features/discovery/types';
 import { isValidIanaTimeZone } from '@/src/features/discovery/zonedWhen';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { countExperienceFamilies } from './experienceFamily';
@@ -37,6 +38,7 @@ export type EligibilityReason =
   | 'TOO_FAR_FOR_AVAILABLE_TIME'
   | 'ALREADY_SHOWN'
   | 'FILTER_MISMATCH'
+  | 'AGE_INAPPROPRIATE'
   | 'OUTSIDE_LOCATION_CONTEXT'
   | 'PROVIDER_UNVERIFIED';
 
@@ -66,6 +68,7 @@ export interface EligibilityContext {
   availabilityMinutes?: number;
   maximumDistanceKm: number;
   maximumPriceLevel?: number;
+  age?: DiscoveryAge;
   query: string;
   rejectedPlaceIds: readonly string[];
   recentRecommendations: readonly RecommendationHistoryEntry[];
@@ -260,6 +263,9 @@ export const evaluateCandidateEligibility = (
     (candidate.priceLevel === undefined || candidate.priceLevel > context.maximumPriceLevel)) {
     addReason(reasons, 'FILTER_MISMATCH');
   }
+  if (!isCandidateAgeAppropriate(candidate, context.age ?? 'any')) {
+    addReason(reasons, 'AGE_INAPPROPRIATE');
+  }
 
   const rejectedIdentity = context.rejectedPlaceIds.includes(candidate.id) ||
     context.rejectedPlaceIds.includes(candidate.providerId);
@@ -314,6 +320,7 @@ export const createEligibilityContextFromDiscovery = (
   availabilityMinutes: options.availabilityMinutes,
   maximumDistanceKm: options.maximumDistanceKm,
   maximumPriceLevel: options.maximumPriceLevel,
+  age: discoveryContext.filters?.age ?? 'any',
   query: discoveryContext.query,
   rejectedPlaceIds: options.rejectedPlaceIds ?? [],
   recentRecommendations: options.recentRecommendations ?? [],
