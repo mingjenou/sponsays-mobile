@@ -77,8 +77,8 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Use the shared typography and control-size tokens in `src/theme/`; preserve the compact 30/27/20 px heading hierarchy and 54 px primary controls unless a documented accessibility need requires more.
 - Location Blue `#5BA7FF` is the primary brand and navigation colour.
 - Warm Cream `#FFF6E6` is the soft supporting surface.
-- Ink `#1F1F23` is primary text and the accessible foreground on light brand controls.
-- Action Coral `#FF6B57` is reserved for primary action moments such as **SponSays** and **I’M IN**.
+- Ink `#1F1F23` is primary text and the accessible foreground on light blue brand controls.
+- Action Coral `#FF6B57` is reserved for primary action moments such as **SponSays** and **I’M IN**. Coral primary buttons use the shared accessible darker action-coral derivative with white labels, indicators and inline icons.
 - Mist `#E6E9EE` is the neutral border and control colour.
 - Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
 - Explore is the authenticated landing surface and may expose selectable live pins. It must hand search/filter context to the canonical engine; the map must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.

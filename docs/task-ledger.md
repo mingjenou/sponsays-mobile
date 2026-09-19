@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.1 — white-on-coral primary actions
+
+Starting from clean, fetched, remote-equal `MVP-1.1.0` publication `5570003b80ffc8f0df79f0de92e67770077dab01`, implementation `c39312a85b0bfb9c1bf965bcf038e723acd62f0c` replaces Ink content inside coral primary actions with white labels, loading indicators and inline icons. The approved bright coral remains unchanged for accents; button fills use the accessible darker shared action-coral derivative so white retains WCAG AA contrast. No behavior or data contract changed.
+
+Validation passed typecheck, lint, **541/541 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, database changes, provider changes, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.0 — chosen Picks and explicit map refresh
 
@@ -134,6 +140,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | Map-first entry correction | `a0b0fb1` | fix: route authenticated entry to Explore | Navigation correction | branch-tested / physical-not-tested | — | — | Sign-in/session restoration and home-return paths now open Explore |
 | Map-reference visual correction | `d83c7e9` | fix: align Explore with map reference | Visual correction | branch-tested / physical-not-tested | — | — | 537/537; fixed cream header, map-edge search, over-map filters and coral CTA; no PR or deployment |
 | MVP-1.1.0 Picks + refresh | `43fda6e` | feat: make Picks a chosen activity list | Founder-directed product iteration | branch-tested / physical-not-tested | Existing authenticated planned contract only | — | 541/541; Picks list, hidden decision route, centered moved-map refresh; no PR or deployment |
+| MVP-1.1.1 white coral labels | `c39312a` | style: use white text on coral actions | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; accessible action-coral fill with white text, indicators and icons; no PR or deployment |
 
 ## Ledger rules
 
