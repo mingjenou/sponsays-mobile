@@ -31,7 +31,7 @@ export interface ViewportCacheEntry {
 export const AROUND_ME_CACHE_TTL_MS = 10 * 60_000;
 export const AROUND_ME_EVENT_HORIZON_MINUTES = DEFAULT_WHATS_ON_NOW_CONTROLS.nowWindowMinutes;
 export const MAX_AROUND_ME_VISIBLE_CANDIDATES = 40;
-export const CURRENT_LOCATION_VIEW_RADIUS_KM = 2;
+export const CURRENT_LOCATION_VIEW_RADIUS_KM = 1;
 export const AROUND_ME_MARKER_ANCHOR = {
   x: 0.5,
   y: 0.84375,

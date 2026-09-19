@@ -223,14 +223,10 @@ function AroundMeContent({ user }: { user: User }) {
       }),
       onSuccess: async (nextLocation) => {
         if (token !== authGeneration.current) return;
-        const nextRegion = mode === 'initial'
-          ? {
-              latitude: nextLocation.latitude,
-              longitude: nextLocation.longitude,
-              latitudeDelta: 0.08,
-              longitudeDelta: 0.08,
-            }
-          : createCurrentLocationViewport(nextLocation.latitude, nextLocation.longitude);
+        const nextRegion = createCurrentLocationViewport(
+          nextLocation.latitude,
+          nextLocation.longitude,
+        );
         dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
         if (mode === 'focused-refresh') map.current?.animateToRegion(nextRegion, 350);
         return loadViewport(

@@ -73,7 +73,8 @@ test('Explore waits for device location and mounts the native map at that resolv
   assert.doesNotMatch(screen, /initialRegion=\{initialRegion\}/);
   const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?\n      \},/)?.[0] ?? '';
   assert.match(locationSuccess, /type: 'location-resolved'/);
-  assert.match(locationSuccess, /mode === 'initial'[\s\S]*latitudeDelta: 0\.08/);
+  assert.match(locationSuccess, /const nextRegion = createCurrentLocationViewport\([\s\S]*nextLocation\.latitude,[\s\S]*nextLocation\.longitude/);
+  assert.doesNotMatch(locationSuccess, /latitudeDelta: 0\.08|longitudeDelta: 0\.08/);
   assert.match(locationSuccess, /if \(mode === 'focused-refresh'\) map\.current\?\.animateToRegion/);
   assert.match(locationSuccess, /mode === 'initial' \? 'initial' : 'refresh'/);
 });
@@ -294,7 +295,7 @@ test('native live-user location is controlled only by physical device authority'
   assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo|ADELAIDE_DEMO_LOCATION/);
 });
 
-test('current-location control reacquires and reloads a two-kilometre radius without changing initial load zoom', async () => {
+test('initial load and current-location control both use a one-kilometre radius', async () => {
   const focused = createCurrentLocationViewport(viewport.latitude, viewport.longitude);
   const latitudeRadiusKm = focused.latitudeDelta * 111.32 / 2;
   const longitudeRadiusKm = focused.longitudeDelta * 111.32 *
@@ -303,18 +304,18 @@ test('current-location control reacquires and reloads a two-kilometre radius wit
   assert.ok(Math.abs(longitudeRadiusKm - CURRENT_LOCATION_VIEW_RADIUS_KM) < 0.001);
   assert.equal(focused.latitude, viewport.latitude);
   assert.equal(focused.longitude, viewport.longitude);
+  assert.equal(toNearbyViewportRequest(focused).radiusMeters, 1_000);
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.equal(CURRENT_LOCATION_VIEW_RADIUS_KM, 2);
+  assert.equal(CURRENT_LOCATION_VIEW_RADIUS_KM, 1);
   const reloadHandler = screen.match(/const reloadCurrentLocation = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
   assert.match(reloadHandler, /retryPhysicalLocation\(token, false, 'focused-refresh'\)/);
   assert.doesNotMatch(reloadHandler, /mapState\.location\.latitude|mapState\.location\.longitude/);
   const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?\n      \},/)?.[0] ?? '';
-  assert.match(locationSuccess, /createCurrentLocationViewport\(nextLocation\.latitude, nextLocation\.longitude\)/);
+  assert.match(locationSuccess, /createCurrentLocationViewport\([\s\S]*nextLocation\.latitude,[\s\S]*nextLocation\.longitude/);
   assert.match(locationSuccess, /map\.current\?\.animateToRegion\(nextRegion, 350\)/);
   assert.match(locationSuccess, /mode === 'initial' \? 'initial' : 'refresh'/);
-  assert.match(locationSuccess, /latitudeDelta: 0\.08/);
-  assert.match(locationSuccess, /longitudeDelta: 0\.08/);
+  assert.doesNotMatch(locationSuccess, /latitudeDelta: 0\.08|longitudeDelta: 0\.08/);
 });
 
 test('place planning requires the shared wheel while events retain verified time', async () => {
