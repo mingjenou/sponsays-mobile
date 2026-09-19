@@ -25,7 +25,7 @@ export const buildDiscoveryProviderRequests = ({
   events: EventProviderRequest;
 } => {
   const budget = context.filters?.budget ?? 'flexible';
-  const partySize = context.filters?.partySize ?? 'two';
+  const partySize = context.filters?.partySize ?? 'any';
   return {
     nearby: {
       latitude: context.searchCenter.latitude,
@@ -43,7 +43,7 @@ export const buildDiscoveryProviderRequests = ({
       requestedDateTime: context.requestedDateTime,
       timeMode: context.temporalMode,
       budget,
-      partySize,
+      ...(partySize === 'any' ? {} : { partySize }),
       maxCandidates,
     },
     events: {

@@ -1,5 +1,5 @@
 export type DiscoveryBudget = 'free' | '$' | '$$' | '$$$' | 'flexible';
-export type DiscoveryPartySize = 'solo' | 'two' | 'small_group' | 'large_group';
+export type DiscoveryPartySize = 'any' | 'solo' | 'two' | 'small_group' | 'large_group';
 export type DiscoveryAge = 'any' | 'kids' | 'teens' | 'adults';
 export type DiscoveryAvailability = '60' | '120' | '180' | '240' | 'flexible';
 export type DiscoveryTimeMode = 'NOW' | 'FUTURE';

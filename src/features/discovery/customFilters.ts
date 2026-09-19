@@ -140,7 +140,7 @@ export const setCustomPartyCount = (filters: DiscoveryFilters, count: number): D
 };
 
 export const removeCustomPartyCount = (filters: DiscoveryFilters): DiscoveryFilters =>
-  selectPresetPartySize(filters, 'two');
+  selectPresetPartySize(filters, 'any');
 
 export const selectPresetBudget = (
   filters: DiscoveryFilters,

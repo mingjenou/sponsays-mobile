@@ -24,7 +24,7 @@ export interface DiscoveryProviderRequest {
   requestedDateTime: string;
   timeMode?: DiscoveryTimeMode;
   budget?: DiscoveryBudget;
-  partySize?: DiscoveryPartySize;
+  partySize?: Exclude<DiscoveryPartySize, 'any'>;
   maxCandidates?: number;
 }
 

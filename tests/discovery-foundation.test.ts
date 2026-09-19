@@ -47,6 +47,7 @@ test('one Melbourne DiscoveryContext drives providers, recommendation controls, 
   }
   assert.equal(requests.events.destinationTimeZone, 'Australia/Melbourne');
   assert.equal(requests.events.requestedDateTime, '2030-08-20T09:00:00.000Z');
+  assert.equal('partySize' in requests.places, false);
 
   const recommendation = createRecommendationContext({
     discoveryContext: context,

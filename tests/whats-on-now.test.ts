@@ -85,7 +85,7 @@ test('empty query and untouched default time materialize as NOW', () => {
   assert.equal(filters.timeMode, 'NOW');
   assert.equal(materialized.timeMode, 'NOW');
   assert.equal(materialized.requestedDateTime, now.toISOString());
-  assert.equal(formatDiscoveryFilterSummary(materialized), 'Now · Nearby · Flexible · Flexible · 2 people');
+  assert.equal(formatDiscoveryFilterSummary(materialized), 'Now · Nearby · Flexible · Flexible · Any');
   assert.deepEqual(getDiscoveryAnalyticsDimensions(materialized.timeMode, ''), {
     discovery_time_mode: 'NOW',
     discovery_intent_mode: 'EMPTY_SURPRISE',

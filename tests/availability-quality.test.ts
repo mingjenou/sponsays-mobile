@@ -240,7 +240,7 @@ test('airport infrastructure is excluded by verified type while an Airport-named
 });
 
 test('Available For contains duration-only values, defaults Flexible, and maps legacy Evening safely', () => {
-  assert.deepEqual(AVAILABILITY_OPTIONS.map(({ label }) => label), ['1 hr', '2 hrs', '3 hrs', '4+ hrs', 'Flexible']);
+  assert.deepEqual(AVAILABILITY_OPTIONS.map(({ label }) => label), ['Flexible', '1 hr', '2 hrs', '3 hrs', '4+ hrs']);
   assert.equal(AVAILABILITY_OPTIONS.some(({ label }) => label === 'Evening'), false);
   assert.equal(createDefaultDiscoveryFilters().availability, 'flexible');
   assert.equal(normalizeDiscoveryAvailability('evening'), 'flexible');

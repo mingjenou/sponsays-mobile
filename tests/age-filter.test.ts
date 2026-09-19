@@ -66,8 +66,8 @@ const context = (age: EligibilityContext['age']): EligibilityContext => ({
 test('Age defaults to Any and non-default selections appear in filter summary copy', () => {
   const filters = createDefaultDiscoveryFilters(now);
   assert.equal(filters.age, 'any');
-  assert.doesNotMatch(formatDiscoveryFilterSummary(filters, now), /Any/);
-  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'kids' }, now), /Kids$/);
+  assert.equal(formatDiscoveryFilterSummary(filters, now).match(/\bAny\b/g)?.length, 1);
+  assert.match(formatDiscoveryFilterSummary({ ...filters, age: 'kids' }, now), /Any · Kids$/);
 });
 
 test('minor age selections hard-exclude provider-evidenced adult-only places and events', () => {

@@ -18,7 +18,7 @@ export const createDefaultDiscoveryFilters = (now: Date = new Date()): Discovery
   requestedDateTime: selection.requestedDateTime,
   availability: 'flexible',
   budget: 'flexible',
-  partySize: 'two',
+  partySize: 'any',
   age: 'any',
 });
 };
@@ -26,19 +26,19 @@ export const createDefaultDiscoveryFilters = (now: Date = new Date()): Discovery
 export const DEFAULT_DISCOVERY_FILTERS: DiscoveryFilters = createDefaultDiscoveryFilters();
 
 export const BUDGET_OPTIONS: readonly { value: DiscoveryBudget; label: string }[] = [
+  { value: 'flexible', label: 'Flexible' },
   { value: 'free', label: 'Free' },
   { value: '$', label: '$' },
   { value: '$$', label: '$$' },
   { value: '$$$', label: '$$$' },
-  { value: 'flexible', label: 'Flexible' },
 ];
 
 export const AVAILABILITY_OPTIONS: readonly { value: DiscoveryAvailability; label: string; minutes?: number }[] = [
+  { value: 'flexible', label: 'Flexible' },
   { value: '60', label: '1 hr', minutes: 60 },
   { value: '120', label: '2 hrs', minutes: 120 },
   { value: '180', label: '3 hrs', minutes: 180 },
   { value: '240', label: '4+ hrs', minutes: 240 },
-  { value: 'flexible', label: 'Flexible' },
 ];
 
 /** Older sessions used a time-of-day value here; duration is now independent from When. */
@@ -51,6 +51,7 @@ export const PARTY_SIZE_OPTIONS: readonly {
   value: DiscoveryPartySize;
   label: string;
 }[] = [
+  { value: 'any', label: 'Any' },
   { value: 'solo', label: 'Solo' },
   { value: 'two', label: '2 people' },
   { value: 'small_group', label: '3–4 people' },

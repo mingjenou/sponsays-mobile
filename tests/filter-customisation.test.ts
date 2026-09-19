@@ -26,7 +26,13 @@ import {
   formatDiscoveryFilterSummary,
   mapDiscoveryFiltersToConstraints,
 } from '../src/features/discovery/intent';
-import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
+import {
+  AGE_OPTIONS,
+  AVAILABILITY_OPTIONS,
+  BUDGET_OPTIONS,
+  createDefaultDiscoveryFilters,
+  PARTY_SIZE_OPTIONS,
+} from '../src/features/discovery/options';
 import type { DiscoveryFilters, DiscoveryLocationSelection } from '../src/features/discovery/types';
 import { getEffectiveAvailabilityMinutes } from '../src/features/discovery/whatsOnNow';
 
@@ -62,7 +68,14 @@ const cacheKey = (filters: DiscoveryFilters) => buildDiscoveryCacheKey({
 
 test('preset selections create no custom pill state', () => {
   const defaults = createDefaultDiscoveryFilters(now);
+  assert.equal(defaults.availability, 'flexible');
+  assert.equal(defaults.budget, 'flexible');
+  assert.equal(defaults.partySize, 'any');
   assert.equal(defaults.age, 'any');
+  assert.deepEqual(
+    [AVAILABILITY_OPTIONS[0]?.label, BUDGET_OPTIONS[0]?.label, PARTY_SIZE_OPTIONS[0]?.label, AGE_OPTIONS[0]?.label],
+    ['Flexible', 'Flexible', 'Any', 'Any'],
+  );
   assert.deepEqual(getCustomFilterPills(defaults), {});
   const preset = selectPresetAvailability(setCustomAvailability(defaults, 45), '120');
   assert.equal(preset.customAvailabilityMinutes, undefined);
@@ -104,14 +117,14 @@ test('custom 45-minute availability is authoritative and removal restores Flexib
   assert.equal(removed.customAvailabilityMinutes, undefined);
 });
 
-test('custom party six maps to the large-group bucket and removal restores two people', () => {
+test('custom party six maps to the large-group bucket and removal restores Any', () => {
   const custom = setCustomPartyCount(createDefaultDiscoveryFilters(now), 6);
   assert.equal(custom.partySize, 'large_group');
   assert.equal(custom.customPartyCount, 6);
   assert.equal(mapDiscoveryFiltersToConstraints(custom).partySize, 'large_group');
   assert.equal(getCustomFilterPills(custom).party, '6 people');
   const removed = removeCustomPartyCount(custom);
-  assert.equal(removed.partySize, 'two');
+  assert.equal(removed.partySize, 'any');
   assert.equal(removed.customPartyCount, undefined);
 });
 
