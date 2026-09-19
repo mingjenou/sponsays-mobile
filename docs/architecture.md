@@ -2,9 +2,23 @@
 
 SponSays is a global platform physically validated first in Adelaide. Global differences belong in derived platform context, presentation, source capability and replaceable policy—not duplicate discovery or candidate models. See [global-platform-portability.md](global-platform-portability.md), [technical-asset-register.md](technical-asset-register.md), and [repository-governance.md](repository-governance.md).
 
+## ADR-019 — One authenticated live product shell
+
+**Decision**
+
+Present the existing SDK 57 live foundations as one authenticated shell: splash and configured sign-in, decision-first Do, staged filters, exactly one result, an acceptance action surface, Planned/completion/feedback, and the supporting Around Me map. Acceptance creates the existing local-first planned record and then crosses the action surface before Planned; it does not create another persistence model. Provider and global-validation diagnostics stay in their manual test modules rather than the founder-facing Me tab.
+
+**Interaction contract**
+
+The canonical prompt is “SponSays, what should I do?”. The paired date/time wheel and selected-location card remain the filter authority. Do and Around Me continue to share eligible live place/event supply while keeping one-result recommendation and map exploration separate. Transient recommendation, planning and selected-pin states consume Android back before leaving their owning surface. Shared containers own safe-area, scrolling and keyboard behavior; loading, empty, permission and recoverable provider/persistence states remain explicit.
+
+**Preserved authority**
+
+This is a shell rebuild, not a discovery rewrite. `DiscoveryContext`, `ActivityCandidate`, provider adapters, central eligibility, Result Controls, Decision Policy, finalist validation, the immutable decision clock, exact-place/negation/rejected-place handling, and authenticated persistence retain their existing authority. No database, migration, Edge Function, deployment or credential boundary changes with this decision.
+
 ## ADR-000 — Live-only MVP supersedes runtime demo decisions
 
-`codex/live-build-soft-coral` is the sole active MVP product line. Supabase configuration and an authenticated session are required to enter product routes, and provider discovery stays behind authenticated Edge Functions. Missing configuration, signed-out state, location denial and provider failure must produce honest blocking or recoverable states; none may substitute Adelaide mock candidates.
+`codex/mvp-controlled-rebuild` is the current scoped candidate from the reviewed `codex/live-build-soft-coral` baseline. Supabase configuration and an authenticated session are required to enter product routes, and provider discovery stays behind authenticated Edge Functions. Missing configuration, signed-out state, location denial and provider failure must produce honest blocking or recoverable states; none may substitute Adelaide mock candidates.
 
 The SDK 54 Gate 2 branch remains historical evidence. Its proven location recovery, local-first acceptance and one decision clock are already represented in the SDK 57 line, so it is not merged wholesale. `src/mocks/` remains deterministic engine test data, not a runtime data source. Older ADR passages below that describe optional authentication, signed-out demo operation, demo route keys or demo map pins are historical and superseded by this decision.
 

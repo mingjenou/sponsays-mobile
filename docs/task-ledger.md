@@ -4,6 +4,14 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP Controlled Rebuild 1 — canonical live product shell
+
+The milestone started only after clean, fetched, remote-equal preflight of `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. The scoped `codex/mvp-controlled-rebuild` branch produced implementation commit `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` without a merge or cherry-pick.
+
+The implementation keeps the SDK 57 engine, authenticated persistence, server-side Google/Ticketmaster boundaries, `DiscoveryContext`, `ActivityCandidate`, eligibility, Result Controls, Decision Policy, finalist validation, one decision clock and test-only mocks. It rebuilds the founder-facing shell around the canonical question, staged three-row date/time and full-width location filters, exactly one result, action-before-Planned acceptance, completion/feedback/directions, native Around Me renderers, shared live supply, explicit recovery states, safe areas, keyboard behavior and transient Android back handling. Manual provider/global diagnostics remain available as test harnesses but no longer appear in Me.
+
+Validation at the implementation SHA passed typecheck, warning-free lint, **532/532 tests**, Expo Doctor **21/21**, credential-free public config, iOS export at 1,520 modules/62 files and Android export at 1,646 modules/66 files. Exact smoke directories were removed and no native project was generated. No Supabase, migration, secret, provider configuration, Edge Function, deployment, release or Pull Request state changed. Physical iPhone and Android acceptance remains **NOT TESTED**.
+
 ## Build Control 5 candidate
 
 `codex/sdk57-mvp-candidate` was created from reviewed PR #15 head `c5e75bd60c19164dbe8800e8d6c115eb2dd203df`. Commit `bbba45f8dbc269d4a276135cbb28791f110a94f3` consolidates Expo SDK 57, stale-request/auth cancellation, ordered non-blocking persistence, one-clock selection/final validation, retained `ActivityCandidate` finalist identity, exact-name/negation matching, Around Me retry/local-first acceptance, accessible foreground tokens and current founder-journey flows. Validation is 523/523 tests, typecheck, lint, Expo Doctor 21/21 and both credential-free platform exports. Branch publication is authorized; physical iPhone, physical Android, live service, deployment, merge and release remain independent evidence states.
@@ -103,6 +111,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | Build Control 6 acceptance baseline | `c2ca683` | docs: record SDK 57 candidate publication | Acceptance evidence baseline | automated-pass / physical-blocked | — | — | Exact tested SHA; neither physical platform was available |
 | Live build + soft coral | `57f8069` | feat: prioritize live build and restore soft coral palette | Successor implementation | local-validated / physical-live-not-tested | — | — | 525/525; configured live entry, honest Around Me states, current SDK 57 patches and founder Option 1B palette |
 | Option 1 palette restoration | `2b24006` | style: restore Option 1 brand palette | Visual authority correction | local-validated / physical-not-tested | — | — | Exact five-colour palette; 525/525, Expo Doctor 21/21 and both platform exports |
+| MVP Controlled Rebuild 1 | `0d0e8a9` | feat: rebuild canonical live product shell | Integrated authenticated shell | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 532/532; action-before-Planned flow, recovery, keyboard/safe-area/back behavior; no PR or deployment |
 
 ## Ledger rules
 

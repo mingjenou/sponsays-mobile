@@ -6,7 +6,9 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Sole active MVP branch: `codex/live-build-soft-coral`
+- Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
+- Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
+- Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -14,7 +16,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed live map/filter/shared-supply implementation; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for the committed controlled-rebuild shell; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -64,6 +66,21 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP Controlled Rebuild 1 — canonical live product shell — 2026-09-19 Adelaide
+
+- Exact baseline: clean, fetched and remote-equal `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7` on `codex/live-build-soft-coral`. The scoped branch `codex/mvp-controlled-rebuild` was created only after the exact task preflight passed.
+- Exact implementation: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` on `codex/mvp-controlled-rebuild`.
+- The shell now uses the canonical “SponSays, what should I do?” question; authenticated acceptance crosses the existing action surface before Planned; directions, Planned, completion and feedback remain one reachable journey. No numeric match score or multi-result Do surface was added.
+- The existing three-row paired date/time wheel and full-width location selection remain authoritative. Do and the filter modal are keyboard-safe; stack surfaces include bottom safe-area handling; Do and Around Me dismiss transient result, planning and selected-pin states predictably with Android hardware back.
+- Around Me retains MapKit on iPhone and Google Maps on Android, keeps the same eligible live place/event supply as blank current-location Do, and adds an explicit calm initial-location/loading surface without changing provider acquisition or selection authority.
+- Planned and Memories expose recoverable retry states. The founder-facing Me tab no longer embeds provider smoke/global validation controls; the manual diagnostic modules and their automated coverage remain available outside the product shell.
+- The two Maestro journeys now describe authenticated live entry and the action-to-Planned transition; they require founder-controlled `SPONSAYS_TEST_EMAIL` and `SPONSAYS_TEST_PASSWORD` inputs and do not establish physical acceptance by themselves.
+- Node 22/npm 10.9.3 validation: typecheck passed; dotenv-disabled warning-free lint passed; **532/532 tests passed** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21** checks; credential-free public config reported SDK 57.0.0.
+- Credential-free export smoke passed: iOS bundled 1,520 modules and produced 62 export files; Android bundled 1,646 modules and produced 66 export files. Exact paths `.expo/rebuild-smoke-ios` and `.expo/rebuild-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
+- The full-suite temporary Git fixtures now remove their exact `sponsays-preflight-*` directories after each test; 231 stale generated fixtures were removed after they exhausted the temporary filesystem during an initial validation attempt.
+- No Supabase row, schema, migration, secret, provider configuration, Edge Function or deployment changed. No historical branch was merged or cherry-picked; no Pull Request was opened or merged; no release action occurred.
+- Physical iPhone and Android acceptance are **NOT TESTED** for this exact implementation. Automated checks and exports do not establish physical behavior or live deployment parity.
 
 ## Around Me map, filter and shared-supply recovery — 2026-09-19 Adelaide
 

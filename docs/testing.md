@@ -37,6 +37,8 @@ Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results 
 
 Repeat the Do test with **Vegetarian Food** and **Live Music**.
 
+The checked-in Maestro flows are authenticated live-flow descriptions, not credential-free demo flows. Supply founder-controlled test credentials at invocation time as `SPONSAYS_TEST_EMAIL` and `SPONSAYS_TEST_PASSWORD`; never commit them. Passing either flow does not replace physical-device acceptance.
+
 ## Live provider and Around Me acceptance
 
 Complete [Google Places setup](google-places-setup.md), sign in, and then:
@@ -58,4 +60,4 @@ Development logs identify provider health and source identity without exposing s
 
 ## Scope note
 
-The two checked-in Maestro flows describe the actual **SponSays → one result → Not this one or I’M IN → YOU’RE GOING. → planned detail → GET DIRECTIONS → MARK AS DONE → feedback** journey for the `com.sponsays.preview` development-build identifier. Passing Maestro or a simulator remains automated evidence, not physical Android evidence.
+The two checked-in Maestro flows describe the actual **configured sign-in → SponSays → one result → Not this one or I’M IN → YOU’RE GOING. action → Planned → GET DIRECTIONS → MARK AS DONE → feedback** journey for the `com.sponsays.preview` development-build identifier. Passing Maestro or a simulator remains automated evidence, not physical iPhone or Android evidence.

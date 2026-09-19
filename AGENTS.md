@@ -24,7 +24,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-`codex/live-build-soft-coral` is the sole active MVP build branch. It retains the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while requiring configured Supabase authentication and live server-side providers. Runtime demo entry, Adelaide fallback candidates and signed-out product operation are removed. Historical branches remain read-only recovery evidence and must not be treated as competing product versions or merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
+`codex/mvp-controlled-rebuild` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal `codex/live-build-soft-coral` baseline `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. It keeps the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while presenting one coherent authenticated live product shell. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. `codex/live-build-soft-coral` is the reviewed baseline, and historical branches remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
 
 ## Stack and architecture
 
