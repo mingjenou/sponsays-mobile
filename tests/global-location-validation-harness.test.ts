@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { acquireAroundMeViewport } from '../src/features/discovery/aroundMeAcquisition';
+import { retainActivityCandidates } from '../src/features/discovery/activityCandidate';
 import {
   citiesForGlobalValidationMode,
   evaluateAroundMeStability,
@@ -94,6 +95,7 @@ const makeDependencies = (audit: DependencyAudit): GlobalLocationValidationDepen
     ));
     return {
       candidates,
+      canonicalCandidates: retainActivityCandidates([], candidates, now.toISOString()),
       rawCandidates: candidates,
       providerHealth: 'HEALTHY',
       timeZone: deviceTimeZone,
@@ -279,8 +281,14 @@ test('shared production Around Me acquisition deduplicates and hides closed or u
     eventProvider: { provider: 'ticketmaster', discover: async (context) => { contexts.push(context); return { candidates: [], health: 'HEALTHY' }; } },
   });
   assert.deepEqual(acquisition.candidates.map(({ providerId }) => providerId), ['open']);
+  assert.equal(acquisition.decisionInstantIso, now.toISOString());
+  assert.equal(acquisition.discoveryContext?.requestedDateTime, now.toISOString());
+  assert.equal(acquisition.canonicalCandidates.length, acquisition.rawCandidates.length);
+  assert.ok(acquisition.canonicalCandidates.every(({ freshness }) => freshness.retrievedAt === now.toISOString()));
   assert.equal(acquisition.timeZone, 'Europe/London');
-  assert.ok(contexts.every(({ locationMode, searchCenter, timeZone }) => locationMode === 'MAP_VIEWPORT' && searchCenter.source === 'map_viewport' && timeZone === 'Europe/London'));
+  assert.ok(contexts.every(({ locationMode, searchCenter, timeZone, requestedDateTime }) =>
+    locationMode === 'MAP_VIEWPORT' && searchCenter.source === 'map_viewport' &&
+    timeZone === 'Europe/London' && requestedDateTime === now.toISOString()));
 });
 
 test('optional regions and Unicode names remain valid while privacy and product modes stay separated', async () => {

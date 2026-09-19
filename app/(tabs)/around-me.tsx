@@ -15,6 +15,16 @@ import {
   mapMarkerClass,
 } from '@/src/features/discovery/aroundMeViewport';
 import { acquireAroundMeViewport } from '@/src/features/discovery/aroundMeAcquisition';
+import {
+  findActivityCandidate,
+  type ActivityCandidate,
+} from '@/src/features/discovery/activityCandidate';
+import type { DiscoveryContext } from '@/src/features/discovery/context';
+import {
+  captureFinalistIdentitySnapshot,
+  localFinalRecommendationValidator,
+} from '@/src/features/discovery/finalValidation';
+import { multiSourceDiscoveryPipeline } from '@/src/features/discovery/multiSourcePipeline';
 import { createAroundMeLocationRetryController } from '@/src/features/discovery/aroundMeLocationRetry';
 import {
   aroundMeReducer,
@@ -87,6 +97,13 @@ function AroundMeContent({ user }: { user: User }) {
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
   const loadGeneration = useRef(0);
+  const finalistValidationInFlight = useRef(false);
+  const selectedCandidateIdentity = useRef<string | undefined>(undefined);
+  const mapFinalistEvidence = useRef<{
+    context: DiscoveryContext;
+    candidates: readonly ActivityCandidate[];
+    decisionInstantIso: string;
+  } | undefined>(undefined);
   const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
   const selectedMarkerCenter = useRef<{ latitude: number; longitude: number } | undefined>(undefined);
   const [deviceTimeZone] = useState(() => getDeviceTimeZone());
@@ -114,6 +131,7 @@ function AroundMeContent({ user }: { user: User }) {
     authGeneration.current += 1;
     loadGeneration.current += 1;
     activeAuthIdentity.current = null;
+    mapFinalistEvidence.current = undefined;
   }, []);
 
   const suppressNativeMarkerSelection = useCallback((candidateId?: string) => {
@@ -136,6 +154,7 @@ function AroundMeContent({ user }: { user: User }) {
     coordinate?: { latitude: number; longitude: number },
   ) => {
     suppressNativeMarkerSelection();
+    selectedCandidateIdentity.current = candidateId;
     dispatchMap({ type: 'select-candidate', candidateId });
     if (!candidateId || !coordinate || !map.current) {
       selectedMarkerCenter.current = undefined;
@@ -181,6 +200,13 @@ function AroundMeContent({ user }: { user: User }) {
       console.info(`[SponSays discovery] ${JSON.stringify(acquisition.diagnostics)}`);
     }
     if (acquisition.candidates.length) {
+      mapFinalistEvidence.current = acquisition.discoveryContext && acquisition.decisionInstantIso
+        ? {
+            context: acquisition.discoveryContext,
+            candidates: acquisition.canonicalCandidates,
+            decisionInstantIso: acquisition.decisionInstantIso,
+          }
+        : undefined;
       dispatchMap({
         type: 'load-committed',
         viewport,
@@ -188,6 +214,7 @@ function AroundMeContent({ user }: { user: User }) {
         timeZone: acquisition.timeZone,
       });
     } else if (acquisition.providerHealth === 'HEALTHY') {
+      mapFinalistEvidence.current = undefined;
       dispatchMap({
         type: 'load-committed',
         viewport,
@@ -247,6 +274,8 @@ function AroundMeContent({ user }: { user: User }) {
     authGeneration.current += 1;
     loadGeneration.current += 1;
     activeAuthIdentity.current = authIdentity;
+    mapFinalistEvidence.current = undefined;
+    selectedCandidateIdentity.current = undefined;
     const token = authGeneration.current;
 
     dispatchMap({ type: 'reset-live', viewport: initialRegion, timeZone: deviceTimeZone });
@@ -359,8 +388,45 @@ function AroundMeContent({ user }: { user: User }) {
     }
   };
 
-  const planSelected = () => {
-    if (!selected) return;
+  const planSelected = async () => {
+    if (!selected || finalistValidationInFlight.current) return;
+    const selectedIdentity = identityFor(selected);
+    const authToken = authGeneration.current;
+    const loadToken = loadGeneration.current;
+    const evidence = mapFinalistEvidence.current;
+    const canonical = evidence
+      ? findActivityCandidate(evidence.candidates, selected)
+      : undefined;
+    const expected = canonical ? captureFinalistIdentitySnapshot(canonical) : undefined;
+    if (!canonical || !expected?.valid || !evidence) {
+      dispatchMap({ type: 'set-message', message: "We couldn't safely verify this place. Refresh this area and try again." });
+      return;
+    }
+    finalistValidationInFlight.current = true;
+    let validation: { readonly valid: boolean };
+    try {
+      validation = await multiSourceDiscoveryPipeline.finalValidate(
+        canonical,
+        evidence.context,
+        localFinalRecommendationValidator,
+        expected.snapshot,
+        new Date(evidence.decisionInstantIso),
+      );
+    } catch {
+      if (authToken === authGeneration.current && loadToken === loadGeneration.current &&
+        activeAuthIdentity.current === authIdentity && selectedCandidateIdentity.current === selectedIdentity) {
+        dispatchMap({ type: 'set-message', message: "We couldn't verify this place. Refresh this area and try again." });
+      }
+      return;
+    } finally {
+      finalistValidationInFlight.current = false;
+    }
+    if (authToken !== authGeneration.current || loadToken !== loadGeneration.current ||
+      activeAuthIdentity.current !== authIdentity || selectedCandidateIdentity.current !== selectedIdentity) return;
+    if (!validation.valid) {
+      dispatchMap({ type: 'set-message', message: "That place is no longer available to plan. Refresh this area and try again." });
+      return;
+    }
     const nextTimeZone = isEventCandidate(selected) && selected.timeZone
       ? selected.timeZone
       : mapState.timeZone;
@@ -592,7 +658,7 @@ function AroundMeContent({ user }: { user: User }) {
                 <Ionicons name="navigate-outline" size={17} color={colors.blueDark} />
                 <Text style={styles.secondaryActionText}>Get Directions</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" disabled={savingPlan} onPress={planSelected} style={styles.planAction}>
+              <Pressable accessibilityRole="button" disabled={savingPlan} onPress={() => void planSelected()} style={styles.planAction}>
                 {savingPlan ? <ActivityIndicator size="small" color={colors.surface} /> : <Text style={styles.planActionText}>I’M IN</Text>}
               </Pressable>
             </View>

@@ -339,3 +339,26 @@ test('provider credentials remain server-only and both affected functions requir
   assert.match(nearbyFunction, /authClient\.auth\.getUser\(\)/);
   assert.match(eventFunction, /authClient\.auth\.getUser\(\)/);
 });
+
+test('Around Me captures one immutable decision clock for context and eligibility', async () => {
+  const acquisition = await readFile(
+    resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'),
+    'utf8',
+  );
+  assert.equal((acquisition.match(/requestedAt \?\? new Date\(\)/g) ?? []).length, 1);
+  assert.doesNotMatch(acquisition, /const evaluatedAt = requestedAt \?\? new Date\(\)/);
+});
+
+test('selected map pins retain canonical evidence and cross finalist validation before planning', async () => {
+  const [screen, acquisition] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/features/discovery/aroundMeAcquisition.ts'), 'utf8'),
+  ]);
+  assert.match(acquisition, /canonicalCandidates/);
+  assert.match(acquisition, /retainActivityCandidates/);
+  assert.match(screen, /captureFinalistIdentitySnapshot/);
+  assert.match(screen, /multiSourceDiscoveryPipeline\.finalValidate/);
+  const planSelected = screen.match(/const planSelected = async \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.match(planSelected, /findActivityCandidate/);
+  assert.match(planSelected, /finalValidate/);
+});

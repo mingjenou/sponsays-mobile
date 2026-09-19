@@ -1,10 +1,14 @@
 import type { DiscoveryCandidate } from '@/src/types/place';
 import {
-  buildEligibleCandidatePool,
   createEligibilityContextFromDiscovery,
-  type EligibleCandidatePoolDiagnostics,
 } from '@/src/features/recommendations/eligibility';
-import { createMapViewportDiscoveryContext } from './context';
+import { buildResultControlledPool } from '@/src/features/recommendations/resultControls';
+import {
+  findActivityCandidate,
+  retainActivityCandidates,
+  type ActivityCandidate,
+} from './activityCandidate';
+import { createMapViewportDiscoveryContext, type DiscoveryContext } from './context';
 import {
   createMapViewportSearchContext,
   selectMapViewportTimeZone,
@@ -43,8 +47,11 @@ export interface AroundMeAcquisitionDependencies {
 
 export interface AroundMeAcquisitionResult {
   readonly candidates: readonly DiscoveryCandidate[];
+  readonly canonicalCandidates: readonly ActivityCandidate[];
   readonly rawCandidates: readonly DiscoveryCandidate[];
   readonly providerHealth: ProviderHealth;
+  readonly discoveryContext?: DiscoveryContext;
+  readonly decisionInstantIso?: string;
   readonly timeZone?: string;
   readonly semanticGrounding: SemanticGroundingStatus;
   readonly diagnostics: Readonly<Record<string, unknown>>;
@@ -88,14 +95,19 @@ export const acquireAroundMeViewport = async (
   dependencies?: AroundMeAcquisitionDependencies,
 ): Promise<AroundMeAcquisitionResult> => {
   const activeDependencies = dependencies ?? await loadProductionDependencies();
-  const contextRequestedAt = requestedAt ?? new Date();
+  const contextRequestedAt = new Date((requestedAt ?? new Date()).getTime());
+  const decisionInstantIso = Number.isFinite(contextRequestedAt.getTime())
+    ? contextRequestedAt.toISOString()
+    : undefined;
   const nearbyRequest = toNearbyViewportRequest(viewport);
   const serverTimeZone = await activeDependencies.resolveTimeZone(viewport.latitude, viewport.longitude);
   if (isCancelled?.()) {
     return {
       candidates: [],
+      canonicalCandidates: [],
       rawCandidates: [],
       providerHealth: 'UNAVAILABLE',
+      ...(decisionInstantIso ? { decisionInstantIso } : {}),
       semanticGrounding: 'disabled',
       diagnostics: { cancelled: true },
       providerMessages: [],
@@ -116,7 +128,8 @@ export const acquireAroundMeViewport = async (
     ? createMapViewportSearchContext(viewport.latitude, viewport.longitude, resolvedTimeZone)
     : undefined;
   const discoveryContext = searchContext
-    ? createMapViewportDiscoveryContext(searchContext, contextRequestedAt.toISOString())
+    && decisionInstantIso
+    ? createMapViewportDiscoveryContext(searchContext, decisionInstantIso)
     : undefined;
   const intelligenceOptions = {
     radiusMeters: nearbyRequest.radiusMeters!,
@@ -147,9 +160,12 @@ export const acquireAroundMeViewport = async (
         message: "Couldn't confirm the map's local time.",
       }];
   const rawCandidates: DiscoveryCandidate[] = [...places.candidates, ...events.candidates];
-  const evaluatedAt = requestedAt ?? new Date();
-  const eligiblePool = discoveryContext
-    ? buildEligibleCandidatePool(
+  const evaluatedAt = new Date(contextRequestedAt.getTime());
+  const canonicalCandidates = decisionInstantIso
+    ? retainActivityCandidates([], rawCandidates, decisionInstantIso)
+    : [];
+  const controlledPool = discoveryContext
+    ? buildResultControlledPool(
         rawCandidates,
         createEligibilityContextFromDiscovery(discoveryContext, {
           availabilityMinutes: AROUND_ME_EVENT_HORIZON_MINUTES,
@@ -157,14 +173,22 @@ export const acquireAroundMeViewport = async (
           evidenceObservedAt: evaluatedAt.toISOString(),
           now: evaluatedAt,
         }),
+        {
+          evidenceFor: (candidate) => ({
+            activityCandidate: findActivityCandidate(canonicalCandidates, candidate),
+          }),
+        },
       )
     : undefined;
   const providerHealth = combinedProviderHealth(places.health, events.health);
-  const eligibilityDiagnostics: Partial<EligibleCandidatePoolDiagnostics> = eligiblePool?.diagnostics ?? {};
+  const eligibilityDiagnostics = controlledPool?.diagnostics ?? {};
   return {
-    candidates: eligiblePool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [],
+    candidates: controlledPool?.eligibleCandidates.slice(0, MAX_AROUND_ME_VISIBLE_CANDIDATES) ?? [],
+    canonicalCandidates,
     rawCandidates,
     providerHealth,
+    ...(discoveryContext ? { discoveryContext } : {}),
+    ...(decisionInstantIso ? { decisionInstantIso } : {}),
     ...(resolvedTimeZone ? { timeZone: resolvedTimeZone } : {}),
     semanticGrounding: places.semanticGrounding,
     diagnostics: {
