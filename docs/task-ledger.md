@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.9` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.10` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.10 — 3 km current-location map view
+
+Starting from clean, fetched, remote-equal `MVP-1.1.9` publication `5510d342b2462af9d20d90c94b182368966836ee`, implementation `95d40b5b69ca73004ecf4fd035c9e2742388abae` replaces only the current-location control's fixed `0.08 × 0.08` region with a deterministic approximately 3 km radius viewport. Longitude span is adjusted for latitude. Initial mounting, manual movement, selected-pin centering, explicit area refresh, live providers and pins remain unchanged.
+
+Validation passed focused map regressions **24/24**, typecheck, warning-free lint, the complete **546/546 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, persistence, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.9 — simplified Picks identity and empty state
 
@@ -197,6 +203,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.7 reference recommendation actions | `0fc73c7` | style: align recommendation reveal actions | Founder-directed copy alignment | branch-tested / physical-not-tested | — | — | 42/42 focused and 543/543 full; View Experience / Show me another; handlers unchanged |
 | MVP-1.1.8 selected-pin centering | `8e5e004` | fix: center selected map pins | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 45/45 focused and 545/545 full; colour-only selection geometry; current-zoom recenter |
 | MVP-1.1.9 simplified Picks empty state | `6965213` | style: simplify Picks empty state | Founder-directed navigation/copy correction | branch-tested / physical-not-tested | — | — | 12/12 focused and 545/545 full; sparkle icon; no empty acceptance instruction |
+| MVP-1.1.10 3 km current-location view | `95d40b5` | fix: tighten current-location map view | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 24/24 focused and 546/546 full; latitude-adjusted 3 km recenter; startup/pins/providers unchanged |
 
 ## Ledger rules
 
