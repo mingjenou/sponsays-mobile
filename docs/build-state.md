@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.11` (`sponsays-mvp-v1.1.11`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.12` (`sponsays-mvp-v1.1.12`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -25,6 +25,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Simplified Picks implementation: `69652137afec9490ffb93aabd03998603a790d2e` (`style: simplify Picks empty state`)
 - Current-location 3 km view implementation: `95d40b5b69ca73004ecf4fd035c9e2742388abae` (`fix: tighten current-location map view`)
 - Custom dollar-budget wheel implementation: `ba40106d086f3e25bec96c8b433fde3c991caffb` (`feat: add custom dollar budget wheel`)
+- Over-map recommendation reveal implementation: `b8557ec9946c821706167d48057eefbb3ba7c207` (`feat: reveal recommendation over explore map`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -82,6 +83,18 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.12 — over-map recommendation reveal — 2026-09-19 Adelaide
+
+- Exact implementation: `b8557ec9946c821706167d48057eefbb3ba7c207`, based on clean, fetched, remote-equal `MVP-1.1.11` publication `c3091f05b818bb859cd5175f6d1f5b37b299df40`.
+- Explore now opens its staged SponSays decision on a transparent modal route. The existing map remains mounted underneath a native blur and restrained Ink scrim while deciding, result, empty and recoverable-error content stays in one accessible cream window.
+- The window retains exactly one sourced recommendation, **View Experience**, **Show me another**, bounded replacements, provider failure handling and the existing canonical decision engine. No numeric match score or result list was added.
+- Closing with **×** or Android back invalidates the active request and pops the modal, restoring the same Explore viewport, query, filters, pins and selected-pin state. Accepting replaces the modal with the existing experience route so back navigation returns to Explore rather than an emptied decision route.
+- Expo Blur `~57.0.3` is the only dependency addition and was resolved with npm 10.9.3. Provider acquisition, `DiscoveryContext`, `ActivityCandidate`, hard eligibility, Decision Policy, finalist validation, immutable clock and persistence contracts are unchanged.
+- Node 22.23.0/npm 10.9.3 validation: focused map/reveal regressions passed **5/5**; typecheck passed; lint passed without warnings; the complete suite passed **546/546** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,527 modules and produced 62 files; Android bundled 1,653 modules and produced 66 files. Exact temporary output was removed from the workspace and no `ios/` or `android/` directory was generated.
+- No Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android overlay, blur, dismissal and map-state acceptance are **NOT TESTED** for `MVP-1.1.12`.
 
 ## MVP-1.1.11 — custom dollar-budget wheel and visible selection — 2026-09-19 Adelaide
 

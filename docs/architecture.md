@@ -263,3 +263,17 @@ Multiple clocks can disagree at an opening or event boundary. Reacquiring a fina
 **Consequences**
 
 Final validation makes zero provider calls in the mobile pipeline, never substitutes another candidate and fails closed on identity mismatch or malformed guards. Mock candidates remain test-only and never cross the live finalist-validation boundary or claim verified/approved evidence. Request generations and auth-keyed screen lifetimes discard stale results. Authenticated persistence is ordered session → shown → reject/accept, validates the expected user at execution time and does not block reveal. Around Me commits acceptance locally before remote persistence and retains map state across location/provider failures.
+
+## ADR-019 — Preserve Explore beneath the one-result reveal
+
+**Decision**
+
+Launch Explore's staged SponSays request on a top-level transparent modal route that reuses the canonical decision screen and engine. Keep the Explore tab mounted underneath, blur and lightly dim it, and contain deciding, one-result, empty and recoverable-error states in one accessible cream window. Closing or Android back invalidates the active request and pops the modal. Acceptance replaces the modal with the existing experience route.
+
+**Reason**
+
+The founder reference calls for the recommendation to remain visually anchored to the map rather than appearing as an unrelated full-screen destination. Preserving the mounted route also restores the exact viewport, query, filters, pins and selection on dismissal without duplicating map or discovery state.
+
+**Consequences**
+
+The presentation boundary gains Expo Blur, but provider acquisition, `DiscoveryContext`, `ActivityCandidate`, eligibility, Result Controls, Decision Policy, finalist validation, the immutable clock, replacement limits and persistence remain unchanged. The result is still exactly one recommendation with no numeric score or browseable list. Physical blur quality, window fit and dismissal behavior remain a founder-device acceptance gate.

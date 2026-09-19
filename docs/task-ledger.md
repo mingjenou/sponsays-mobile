@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.11` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.12` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.12 — over-map recommendation reveal
+
+Starting from clean, fetched, remote-equal `MVP-1.1.11` publication `c3091f05b818bb859cd5175f6d1f5b37b299df40`, implementation `b8557ec9946c821706167d48057eefbb3ba7c207` routes Explore's staged decision through a transparent modal. The mounted Explore map remains visible under native blur while one accessible result window retains deciding, result, empty and recoverable-error states. **×** and Android back pop the modal to the unchanged map; acceptance replaces it with the existing experience route. The canonical engine and provider/persistence contracts remain unchanged.
+
+Validation passed focused map/reveal regressions **5/5**, typecheck, warning-free lint, the complete **546/546 tests**, Expo Doctor **21/21**, iOS export at 1,527 modules/62 files and Android export at 1,653 modules/66 files. Temporary outputs were removed from the workspace; no native projects, persistence, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.11 — custom dollar-budget wheel and visible selection
 
@@ -211,6 +217,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.9 simplified Picks empty state | `6965213` | style: simplify Picks empty state | Founder-directed navigation/copy correction | branch-tested / physical-not-tested | — | — | 12/12 focused and 545/545 full; sparkle icon; no empty acceptance instruction |
 | MVP-1.1.10 3 km current-location view | `95d40b5` | fix: tighten current-location map view | Founder-directed map interaction correction | branch-tested / physical-not-tested | — | — | 24/24 focused and 546/546 full; latitude-adjusted 3 km recenter; startup/pins/providers unchanged |
 | MVP-1.1.11 custom dollar-budget wheel | `ba40106` | feat: add custom dollar budget wheel | Founder-directed filter correction | branch-tested / physical-not-tested | — | — | 15/15 focused and 546/546 full; $10–$200 wheel; consistent blue selection state |
+| MVP-1.1.12 over-map recommendation reveal | `b8557ec` | feat: reveal recommendation over explore map | Founder-directed result presentation | branch-tested / physical-not-tested | — | — | 5/5 focused and 546/546 full; blurred preserved map, dismissible one-result window |
 
 ## Ledger rules
 
