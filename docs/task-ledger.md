@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.15` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.0 — age-aware discovery filter
+
+Starting from clean, fetched, remote-equal `MVP-1.1.15` publication `5cbf6043c2809db0bec2e41c7d1b728a482f0f25`, implementation `1579a92019b820c5e7f814368fc9a80970ab442c` adds Age after Who with **Any** selected by default plus **Kids**, **Teens** and **Adults**. The committed selection changes provider-only Surprise intent, candidate/cache identity and central hard eligibility. Minor selections exclude provider-classified adult-oriented places and explicit adult-only event classifications without inferring restrictions from names or prose; Any and Adults preserve otherwise-eligible supply.
+
+Validation passed focused age regressions **5/5**, typecheck, warning-free lint, the complete **551/551 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, persistence schemas, Supabase/Edge state, credentials, deployment, PR, merge or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.15 — modern pin restoration
 

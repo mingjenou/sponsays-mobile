@@ -10,7 +10,7 @@ Present the existing SDK 57 live foundations as one authenticated shell: splash 
 
 **Interaction contract**
 
-Explore opens first and shows only the existing confirmed-open places and current/near-now events. It keeps a calm non-map loading surface until authoritative device location resolves, then mounts the native map directly at that viewport; it never exposes a world-scale `(0,0)` fallback while waiting. The basemap uses the reference's quiet warm land, pale parks/water, simplified roads and restrained labels through MapKit `mutedStandard` on iPhone and the bounded custom Google style on Android. Pins are a separate interaction layer: they remain blue until selected and coral while selected, with unchanged identity and geometry. Selection recenters the existing viewport on the pin without zooming, resizing the marker, fetching providers or creating a false area-refresh prompt, keeping the sourced preview visually below it. Search and filter editing remain on the Explore route; the paired date/time wheel, selected-location card and Custom Budget's bounded `$10`–`$200` wheel retain filter authority. Material user map movement exposes an explicit centered area-refresh control. The persistent coral SponSays action stages that query/filter draft, enters the deciding state immediately and invokes the hidden decision route, which reveals exactly one result with **View Experience** and **Show me another** actions without another search-screen confirmation. Picks uses the sparkle icon, separately lists accepted upcoming plans and performs no discovery; its genuine-empty state retains the title and Explore action without redundant acceptance instructions. Transient recommendation, planning and selected-pin states consume Android back before leaving their owning surface. Shared containers own safe-area, scrolling and keyboard behavior; loading, empty, permission and recoverable provider/persistence states remain explicit.
+Explore opens first and shows only the existing confirmed-open places and current/near-now events. It keeps a calm non-map loading surface until authoritative device location resolves, then mounts the native map directly at that viewport; it never exposes a world-scale `(0,0)` fallback while waiting. The basemap uses the reference's quiet warm land, pale parks/water, simplified roads and restrained labels through MapKit `mutedStandard` on iPhone and the bounded custom Google style on Android. Pins are a separate interaction layer: they remain blue until selected and coral while selected, with unchanged identity and geometry. Selection recenters the existing viewport on the pin without zooming, resizing the marker, fetching providers or creating a false area-refresh prompt, keeping the sourced preview visually below it. Search and filter editing remain on the Explore route; the paired date/time wheel, selected-location card, Custom Budget's bounded `$10`–`$200` wheel and Age choices after Who retain filter authority. Age defaults to Any. Material user map movement exposes an explicit centered area-refresh control. The persistent coral SponSays action stages that query/filter draft, enters the deciding state immediately and invokes the hidden decision route, which reveals exactly one result with **View Experience** and **Show me another** actions without another search-screen confirmation. Picks uses the sparkle icon, separately lists accepted upcoming plans and performs no discovery; its genuine-empty state retains the title and Explore action without redundant acceptance instructions. Transient recommendation, planning and selected-pin states consume Android back before leaving their owning surface. Shared containers own safe-area, scrolling and keyboard behavior; loading, empty, permission and recoverable provider/persistence states remain explicit.
 
 **Preserved authority**
 
@@ -68,7 +68,7 @@ Real history and feedback can be added as scoring inputs without putting ranking
 
 **Decision**
 
-Represent the Do input as a typed `DiscoveryIntent` containing the raw query and committed When/Budget/Who session filters. Match supported keywords only against existing mock metadata in Task 4A.
+Represent the Do input as a typed `DiscoveryIntent` containing the raw query and committed When/Budget/Who/Age session filters. Match supported keywords only against existing mock metadata in Task 4A.
 
 **Reason**
 
@@ -277,3 +277,19 @@ The founder reference calls for the recommendation to remain visually anchored t
 **Consequences**
 
 The presentation boundary gains Expo Blur, but provider acquisition, `DiscoveryContext`, `ActivityCandidate`, eligibility, Result Controls, Decision Policy, finalist validation, the immutable clock, replacement limits and persistence remain unchanged. The result is still exactly one recommendation with no numeric score or browseable list. Physical blur quality, window fit and dismissal behavior remain a founder-device acceptance gate.
+
+## ADR-020 — Evidence-led age suitability
+
+**Decision**
+
+Add Age to the committed discovery filters after Who with `Any`, `Kids`, `Teens` and `Adults`. `Any` is the default. The selection belongs to the existing `DiscoveryContext`, cache identity, provider-only blank-query intent and central eligibility/Result Controls path; it does not create another provider or candidate pipeline.
+
+For Kids and Teens, hard exclusion uses only provider classifications for adult-oriented place categories or explicit `18+`, `21+` and adults-only event classifications. Names, descriptions and marketing prose cannot establish an age restriction. Adults and Any retain otherwise-eligible candidates, while provider intent may favor the selected audience.
+
+**Reason**
+
+Age should materially affect one-result discovery without inventing legal admission rules or presenting unsourced safety claims. Conservative evidence-led filtering keeps unknown facts unknown and preserves usable live supply.
+
+**Consequences**
+
+Changing Age invalidates candidate and recent-context identity. No persistence schema, Edge Function request contract, provider-call budget or credential boundary changes. Physical-device testing must confirm the new controls, default and representative live results.
