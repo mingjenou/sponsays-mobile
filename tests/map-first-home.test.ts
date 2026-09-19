@@ -15,7 +15,8 @@ test('authenticated tabs land on the map-first Explore surface', async () => {
   ]);
   assert.match(tabs, /initialRouteName="around-me"/);
   assert.match(tabs, /name="around-me" options=\{\{ title: 'Explore' \}\}/);
-  assert.match(tabs, /name="do" options=\{\{ title: 'Picks' \}\}/);
+  assert.match(tabs, /name="picks" options=\{\{ title: 'Picks' \}\}/);
+  assert.match(tabs, /name="do" options=\{\{ href: null \}\}/);
   assert.match(signIn, /router\.replace\('\/\(tabs\)\/around-me'\)/);
   assert.match(entryRoute, /hasAuthenticatedUser \? '\/\(tabs\)\/around-me'/);
 });
@@ -52,7 +53,7 @@ test('map decision handoff clones filters and remains idempotent during developm
   assert.deepEqual(readMapHomeDecision(id), consumed);
 });
 
-test('Picks consumes a staged map decision and starts the existing one-result engine', async () => {
+test('the hidden decision route consumes a staged map decision and starts the existing one-result engine', async () => {
   const doScreen = await source('app/(tabs)/do.tsx');
   assert.match(doScreen, /readMapHomeDecision\(mapDecisionId\)/);
   assert.match(doScreen, /if \(!initialDecision \|\| initialDecisionStarted\.current\) return;/);

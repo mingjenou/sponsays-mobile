@@ -446,21 +446,24 @@ function AroundMeContent({ user }: { user: User }) {
           })}
         </MapView>
 
-        {mapLoading || mapState.searchAreaDirty || refreshFailed ? (
+        {mapState.searchAreaDirty || refreshFailed ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={retryNeedsLocation ? 'Retry current location' : refreshFailed ? 'Retry refreshing this map area' : 'Refresh this map area'}
             disabled={mapLoading}
             onPress={refreshCurrentViewport}
-            style={[styles.mapControl, selected && styles.mapControlWithPreview, styles.refreshButton, refreshFailed && styles.refreshButtonRetry]}
+            style={[styles.searchAreaButton, refreshFailed && styles.searchAreaButtonRetry]}
           >
             {mapLoading
               ? <ActivityIndicator size="small" color={colors.blueDark} />
               : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coralText : colors.blueDark} />}
+            <Text style={[styles.searchAreaButtonText, refreshFailed && styles.searchAreaButtonTextRetry]}>
+              {mapLoading ? 'Refreshing area…' : refreshFailed ? 'Try this area again' : 'Refresh this area'}
+            </Text>
           </Pressable>
         ) : null}
 
-        {!mapLoading && !mapState.searchAreaDirty && !refreshFailed ? (
+        {!mapLoading && mapState.location ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Center map on my location"
@@ -496,7 +499,7 @@ function AroundMeContent({ user }: { user: User }) {
             </Pressable>
           </View>
         ) : mapState.message ? (
-          <View style={styles.messageBar}>
+          <View style={[styles.messageBar, (mapState.searchAreaDirty || refreshFailed) && styles.messageBarBelowRefresh]}>
             <Text accessibilityLiveRegion="polite" style={styles.message}>{mapState.message}</Text>
           </View>
         ) : null}
@@ -609,14 +612,17 @@ const styles = StyleSheet.create({
   title: { ...typography.heading2, color: colors.charcoal, textAlign: 'center' },
   searchBar: { zIndex: 3, minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: -spacing.lg, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
   searchInput: { ...typography.body, flex: 1, color: colors.charcoal, paddingVertical: 0 },
+  searchAreaButton: { position: 'absolute', top: spacing.xl, alignSelf: 'center', minHeight: controlHeights.compact, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.blue, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
+  searchAreaButtonRetry: { borderColor: colors.coral },
+  searchAreaButtonText: { ...typography.caption, color: colors.blueDark },
+  searchAreaButtonTextRetry: { color: colors.coralText },
   mapControl: { position: 'absolute', right: spacing.md, bottom: MAP_DECISION_OFFSET + spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
   mapControlWithPreview: { bottom: MAP_ATTRIBUTION_OFFSET },
-  refreshButton: { borderColor: colors.blue },
-  refreshButtonRetry: { borderColor: colors.coral },
   loadingPanel: { position: 'absolute', top: '38%', left: spacing.xl, right: spacing.xl, alignItems: 'center', gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   loadingTitle: { ...typography.bodyStrong, color: colors.charcoal, textAlign: 'center' },
   loadingCopy: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'center' },
   messageBar: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  messageBarBelowRefresh: { top: spacing.giant + spacing.sm },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
   confirmationBar: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   confirmationCopy: { flex: 1 },

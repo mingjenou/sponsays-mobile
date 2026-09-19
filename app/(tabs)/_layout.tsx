@@ -7,6 +7,7 @@ import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
 const TAB_ICONS = {
   'around-me': ['location', 'location-outline'],
+  picks: ['heart', 'heart-outline'],
   do: ['sparkles', 'sparkles-outline'],
   memories: ['bookmark', 'bookmark-outline'],
   me: ['person-circle', 'person-circle-outline'],
@@ -49,9 +50,10 @@ export default function TabLayout() {
       })}
     >
       <Tabs.Screen name="around-me" options={{ title: 'Explore' }} />
-      <Tabs.Screen name="do" options={{ title: 'Picks' }} />
+      <Tabs.Screen name="picks" options={{ title: 'Picks' }} />
       <Tabs.Screen name="memories" options={{ title: 'Saved' }} />
       <Tabs.Screen name="me" options={{ title: 'Me' }} />
+      <Tabs.Screen name="do" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -41,6 +41,15 @@ test('Explore is map-first with in-place search and filters but no category dire
   assert.doesNotMatch(screen, /Search this area|const categories|applyCategory/);
 });
 
+test('material map movement offers a centered explicit area refresh below search', async () => {
+  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  assert.match(screen, /mapState\.searchAreaDirty \|\| refreshFailed/);
+  assert.match(screen, /Refresh this area/);
+  assert.match(screen, /style=\{\[styles\.searchAreaButton/);
+  assert.match(screen, /searchAreaButton: \{ position: 'absolute', top: spacing\.xl, alignSelf: 'center'/);
+  assert.doesNotMatch(screen, /styles\.refreshButton/);
+});
+
 test('Around Me uses the platform-native map provider and fills the map stage', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.doesNotMatch(screen, /provider=\{PROVIDER_GOOGLE\}/);
