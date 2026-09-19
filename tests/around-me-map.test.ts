@@ -140,9 +140,14 @@ test('selected marker keeps stable identity and native pin geometry', async () =
   assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
   assert.doesNotMatch(marker, /useLegacyPinView/);
-  assert.match(marker, /onSelect=\{\(\) => \{[\s\S]*Platform\.OS === 'ios'[\s\S]*hideCallout\(\)/);
+  assert.match(marker, /onSelect=\{\(\) => suppressNativeMarkerSelection\(identity\)\}/);
   assert.doesNotMatch(marker, /identifier=|zIndex=|accessibilityState=|anchor=|image=|style=|transform|scale/);
   assert.doesNotMatch(screen, /Marker\.Animated|animatesDrop/);
+  assert.match(screen, /const suppressNativeMarkerSelection = useCallback\(\(candidateId\?: string\) => \{/);
+  assert.match(screen, /if \(Platform\.OS !== 'ios'\) return/);
+  assert.match(screen, /markerRefs\.current\.forEach\(\(marker\) => marker\.hideCallout\(\)\)/);
+  assert.match(screen, /requestAnimationFrame\(hideNativeSelection\)/);
+  assert.match(screen, /suppressNativeMarkerSelection\(\);[\s\S]*type: 'select-candidate'/);
 });
 
 test('selecting a pin recenters it without treating camera motion as a new search area', async () => {

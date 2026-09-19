@@ -232,7 +232,9 @@ test('selected native pin changes only pinColor while key and coordinates remain
   assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.match(marker, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.doesNotMatch(marker, /useLegacyPinView/);
-  assert.match(marker, /onSelect=\{\(\) => \{[\s\S]*Platform\.OS === 'ios'[\s\S]*hideCallout\(\)/);
+  assert.match(marker, /onSelect=\{\(\) => suppressNativeMarkerSelection\(identity\)\}/);
+  assert.match(screen, /suppressNativeMarkerSelection\(\);[\s\S]*type: 'select-candidate'/);
+  assert.match(screen, /requestAnimationFrame\(hideNativeSelection\)/);
   assert.doesNotMatch(marker, /tracksViewChanges|image=|identifier=|anchor=|zIndex=/);
 });
 

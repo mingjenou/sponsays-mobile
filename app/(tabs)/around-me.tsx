@@ -116,10 +116,26 @@ function AroundMeContent({ user }: { user: User }) {
     activeAuthIdentity.current = null;
   }, []);
 
+  const suppressNativeMarkerSelection = useCallback((candidateId?: string) => {
+    if (Platform.OS !== 'ios') return;
+
+    const hideNativeSelection = () => {
+      if (candidateId) {
+        markerRefs.current.get(candidateId)?.hideCallout();
+        return;
+      }
+      markerRefs.current.forEach((marker) => marker.hideCallout());
+    };
+
+    hideNativeSelection();
+    requestAnimationFrame(hideNativeSelection);
+  }, []);
+
   const selectMarker = useCallback((
     candidateId?: string,
     coordinate?: { latitude: number; longitude: number },
   ) => {
+    suppressNativeMarkerSelection();
     dispatchMap({ type: 'select-candidate', candidateId });
     if (!candidateId || !coordinate || !map.current) {
       selectedMarkerCenter.current = undefined;
@@ -130,7 +146,7 @@ function AroundMeContent({ user }: { user: User }) {
       ...mapState.viewport,
       ...coordinate,
     }, 350);
-  }, [mapState.viewport]);
+  }, [mapState.viewport, suppressNativeMarkerSelection]);
 
   const launchDecision = (nextFilters: DiscoveryFilters = filters) => {
     Keyboard.dismiss();
@@ -472,9 +488,7 @@ function AroundMeContent({ user }: { user: User }) {
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 pinColor={mapState.selectedCandidateId === identity ? colors.coral : colors.blue}
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
-                onSelect={() => {
-                  if (Platform.OS === 'ios') markerRefs.current.get(identity)?.hideCallout();
-                }}
+                onSelect={() => suppressNativeMarkerSelection(identity)}
                 onPress={() => selectMarker(identity, {
                   latitude: candidate.latitude,
                   longitude: candidate.longitude,
