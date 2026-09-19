@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.1.7` (`sponsays-mvp-v1.1.7`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.8` (`sponsays-mvp-v1.1.8`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -21,6 +21,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Current-location-first map implementation: `6c2c75def228d0ec9498ff830843927bcc2df254` (`fix: initialize Explore at current location`)
 - White solid-button text implementation: `5a1e2e239bf7308960fda82c4d3cc02524002a53` (`style: use white text on solid buttons`)
 - Reference recommendation-action implementation: `0fc73c7d3399a986edfd586ffac6c73a024ba181` (`style: align recommendation reveal actions`)
+- Selected-pin centering implementation: `8e5e004929f31a999f19b85e9be6ca2cde252a1d` (`fix: center selected map pins`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -78,6 +79,18 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.1.8 — selected-pin centering — 2026-09-19 Adelaide
+
+- Exact implementation: `8e5e004929f31a999f19b85e9be6ca2cde252a1d`, based on clean, fetched, remote-equal `MVP-1.1.7` publication `2b17dfe61cb984d94b9e0ea795377d017260f6c8`.
+- Selected native pins keep identical key, coordinate and geometry and change only from Location Blue to Action Coral; there is no selected scale, size, image, transform, anchor or z-index treatment.
+- Tapping a pin animates the existing region centre to its exact coordinate over 350 ms while preserving the current latitude/longitude deltas, so the sourced description preview remains visually beneath it.
+- Selection-driven camera settlement does not trigger a provider request or a false **Refresh this area** prompt. A genuine prompt already created by manual movement remains visible until the user refreshes.
+- Provider supply, pin count, device-location authority, search/filter state, map styling, recommendation engine, persistence and action flows are unchanged.
+- Node 22/npm 10.9.3 validation: focused map/controller regressions passed **45/45**; typecheck passed; lint passed without warnings; the complete suite passed **545/545** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,522 modules and produced 62 files; Android bundled 1,648 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No candidate, engine, provider, Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android visual acceptance are **NOT TESTED** for `MVP-1.1.8`.
 
 ## MVP-1.1.7 — reference recommendation actions — 2026-09-19 Adelaide
 

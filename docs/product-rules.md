@@ -22,6 +22,8 @@ Use the founder-selected Option 1 palette implemented in `src/theme/`: Location 
 
 The map is contextual, not a browsing surface: users still press **SponSays** and receive one recommendation.
 
+Selected map pins keep the same native size and geometry, change only from blue to coral, and recenter at the current zoom so the sourced preview remains below the pin.
+
 ## Exclusions
 
 No social network, bookings, ads dashboard, points economy, turn-by-turn navigation, broad travel planner or generic marketplace in the initial MVP.
