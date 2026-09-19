@@ -34,6 +34,7 @@ Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results 
 11. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
 12. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
 13. Visit Explore, Picks, Saved and Me. Confirm Picks is a list of chosen upcoming activities with no search field or filters, then restart Expo and confirm the authenticated session and chosen activity restore without a fatal error.
+14. Confirm every solid coral, blue or charcoal button uses white text and white inline/loading content. Pale tinted selection chips and white/cream or outline-only controls should retain their darker semantic text.
 
 Repeat the Explore-to-recommendation test with **Vegetarian Food** and **Live Music**.
 

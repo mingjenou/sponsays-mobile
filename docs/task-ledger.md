@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.5` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.6` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.6 — white text on every solid coloured button
+
+Starting from clean, fetched, remote-equal `MVP-1.1.5` publication `e102b9bde22b59c3b48d1ff04c57d31f4010d9e3`, implementation `5a1e2e239bf7308960fda82c4d3cc02524002a53` changes the two remaining solid-blue button labels—Explore **View Planned** and the selected Planned reminder option—from Ink to white. Existing coral and charcoal solid buttons already complied. Button fills, pale supporting controls and all behavior remain unchanged.
+
+Validation passed focused visual-system regressions **9/9**, typecheck, lint, the complete **543/543 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, map/pin, database, provider, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## MVP-1.1.5 — current-location-first Explore mount
 
@@ -169,6 +175,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | MVP-1.1.3 exact coral restoration | `3680ea1` | fix: restore exact coral action color | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 541/541; exact #FF6B57 action fill with white content; darker substitute removed; no PR or deployment |
 | MVP-1.1.4 simplified basemap | `58ac387` | style: simplify Explore basemap | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 42/42 focused map/pin and 541/541 full; muted iOS/quiet Android basemap; native pins unchanged |
 | MVP-1.1.5 current-location startup | `6c2c75d` | fix: initialize Explore at current location | Founder-reported physical correction | branch-tested / physical-not-tested | — | — | 27/27 focused and 542/542 full; first native map frame uses resolved device viewport; marker block unchanged |
+| MVP-1.1.6 white solid-button labels | `5a1e2e2` | style: use white text on solid buttons | Founder-directed visual correction | branch-tested / physical-not-tested | — | — | 9/9 focused and 543/543 full; all solid blue/coral/charcoal buttons use white content; fills unchanged |
 
 ## Ledger rules
 
