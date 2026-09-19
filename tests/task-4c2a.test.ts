@@ -231,6 +231,7 @@ test('selected native pin changes only pinColor while key and coordinates remain
   assert.match(marker, /key=\{identity\}/);
   assert.match(marker, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   assert.match(marker, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
+  assert.match(marker, /useLegacyPinView/);
   assert.doesNotMatch(marker, /tracksViewChanges|image=|identifier=|anchor=|zIndex=/);
 });
 

@@ -137,7 +137,9 @@ test('selected marker keeps stable identity and native pin geometry', async () =
   assert.match(screen, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.match(screen, /coordinate=\{\{ latitude: candidate\.latitude, longitude: candidate\.longitude \}\}/);
   const marker = screen.match(/<Marker[\s\S]*?\/>/)?.[0] ?? '';
+  assert.match(marker, /useLegacyPinView/);
   assert.doesNotMatch(marker, /identifier=|zIndex=|accessibilityState=|anchor=|image=|style=|transform|scale/);
+  assert.doesNotMatch(screen, /Marker\.Animated|animatesDrop/);
 });
 
 test('selecting a pin recenters it without treating camera motion as a new search area', async () => {

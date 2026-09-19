@@ -461,6 +461,7 @@ function AroundMeContent({ user }: { user: User }) {
                 key={identity}
                 coordinate={{ latitude: candidate.latitude, longitude: candidate.longitude }}
                 pinColor={mapState.selectedCandidateId === identity ? colors.coral : colors.blue}
+                useLegacyPinView
                 accessibilityLabel={`${markerClass}: ${candidate.name}`}
                 onPress={() => selectMarker(identity, {
                   latitude: candidate.latitude,
