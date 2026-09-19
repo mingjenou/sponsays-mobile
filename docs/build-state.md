@@ -7,12 +7,13 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.0.0` (`sponsays-mvp-v1.0.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.1.0` (`sponsays-mvp-v1.1.0`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
 - Map-first authenticated-entry correction: `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` (`fix: route authenticated entry to Explore`)
 - Map-reference visual correction: `d83c7e9045254d552522bdddc7c97446024a2ebc` (`fix: align Explore with map reference`)
+- Picks-list and moved-map refresh implementation: `43fda6ee3675ca741785e5b17e312b1cd101cd16` (`feat: make Picks a chosen activity list`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -71,6 +72,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
 
+## MVP-1.1.0 — chosen Picks and explicit map refresh — 2026-09-19 Adelaide
+
+- Exact implementation: `43fda6ee3675ca741785e5b17e312b1cd101cd16`, based on clean, fetched, remote-equal `MVP-1.0.0` publication `6007618dcf56e29bfbdb73827e234a2f088181f0`.
+- The visible Picks tab is now a simple read-only list of upcoming places and activities the authenticated user has chosen through **I’M IN**. It merges the existing user-scoped local-first cache with the existing RLS-protected `planned_experiences` read service; no schema, query contract, grant or policy changed.
+- The one-result SponSays engine remains intact but is hidden from direct tab navigation. The coral SponSays action stages map search/filter context into that route, while tapping Picks can no longer open another search/filter screen.
+- Material map movement now reveals a labeled **Refresh this area** control centered immediately below the search bar. Refresh remains explicit and bounded; loading is shown in-place, recoverable failures retain existing pins, and the current-location control remains separate.
+- Node 22/npm 10.9.3 validation: typecheck passed; lint passed; **541/541 tests passed** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,522 modules and produced 62 files; Android bundled 1,648 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No Supabase row, schema, migration, grant, policy, secret, Edge Function or deployment changed. No historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android acceptance are **NOT TESTED** for `MVP-1.1.0`.
+
 ## Map-first Explore home — 2026-09-19 Adelaide
 
 - Exact implementation: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` on `codex/mvp-controlled-rebuild`, based on clean, fetched and remote-equal `fe467b850822bb1ed245c62903492d17a5e1c829`.
@@ -79,8 +91,8 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Authenticated entry lands on Explore. A fixed Warm Cream profile/title/filter header now follows the supplied map-home composition, its white “What feels good right now?” search pill overlaps the live map edge, and the map fills all remaining space above the tabs. The redundant location subtitle, filter-summary chip and tap hint were removed.
 - The map still renders only confirmed-open PLACE/ACTIVITY candidates and current/near-now verified EVENT candidates. Native pins remain blue and turn Action Coral only while selected; the sourced preview, directions and planning actions remain intact.
 - A persistent Action Coral SponSays button sits immediately above the tabs, with one reference-positioned current-location control. The filter UI is now an over-map bottom sheet on Explore; it reuses the existing three-row date/time wheel and current/city location selection and keeps the same SponSays action at its bottom.
-- The map query/filter draft crosses a bounded in-memory handoff into the existing Picks engine. Hard eligibility, Result Controls, Decision Policy, finalist validation, one immutable decision clock, exact-place/negation/rejected-place handling and exactly-one-result output are unchanged.
-- The tab labels now follow the approved first-stage shell: Explore, Picks, Saved and Me. Their interior redesign beyond the Explore home is intentionally deferred.
+- The map query/filter draft crosses a bounded in-memory handoff into the existing one-result engine. Hard eligibility, Result Controls, Decision Policy, finalist validation, one immutable decision clock, exact-place/negation/rejected-place handling and exactly-one-result output are unchanged.
+- The visible tabs are Explore, Picks, Saved and Me. `MVP-1.1.0` supersedes the former direct-tab decision route by making Picks the chosen-activity list.
 - Node 22.23.2/npm 10.9.3 validation after the visual correction: typecheck passed; lint passed; **537/537 tests passed** with 0 failed, cancelled, skipped or todo.
 - Expo Doctor passed **21/21**. Credential-free export smoke passed with iOS at 1,521 modules/62 files and Android at 1,647 modules/66 files; exact `.expo/map-home-smoke-*` directories were removed and no `ios/` or `android/` project was generated.
 - No Supabase row, schema, migration, secret, provider configuration, Edge Function or deployment changed. No native project, historical merge/cherry-pick, Pull Request, merge or release action occurred.

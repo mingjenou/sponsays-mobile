@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. Its immutable tag is `sponsays-mvp-v1.0.0`; the product implementation is `d83c7e9045254d552522bdddc7c97446024a2ebc`, and its preceding evidence baseline is `e8a0b9efa7cbaebca95146c9b1b282a86c773dc7`. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.1.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.1.0 — chosen Picks and explicit map refresh
+
+Starting from clean, fetched, remote-equal `MVP-1.0.0` publication `6007618dcf56e29bfbdb73827e234a2f088181f0`, implementation `43fda6ee3675ca741785e5b17e312b1cd101cd16` makes Picks a read-only list of the authenticated user’s upcoming accepted plans. It reuses the user-scoped local cache and existing RLS-backed planned service; the decision engine remains a hidden route launched only by SponSays. A material map move now exposes a centered **Refresh this area** action below search while preserving explicit bounded refresh and retained-pin failure behavior.
+
+Validation passed typecheck, lint, **541/541 tests**, Expo Doctor **21/21**, iOS export at 1,522 modules/62 files and Android export at 1,648 modules/66 files. Temporary outputs were removed; no native projects, database changes, provider changes, deployment, PR or release actions occurred. Physical acceptance is **NOT TESTED**.
 
 ## Map-first Explore home
 
@@ -127,6 +133,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | Map-first Explore home | `577d01b` | feat: make live map the product home | Founder-directed shell iteration | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 536/536; Explore landing, in-place search/filters, coral SponSays handoff; no PR or deployment |
 | Map-first entry correction | `a0b0fb1` | fix: route authenticated entry to Explore | Navigation correction | branch-tested / physical-not-tested | — | — | Sign-in/session restoration and home-return paths now open Explore |
 | Map-reference visual correction | `d83c7e9` | fix: align Explore with map reference | Visual correction | branch-tested / physical-not-tested | — | — | 537/537; fixed cream header, map-edge search, over-map filters and coral CTA; no PR or deployment |
+| MVP-1.1.0 Picks + refresh | `43fda6e` | feat: make Picks a chosen activity list | Founder-directed product iteration | branch-tested / physical-not-tested | Existing authenticated planned contract only | — | 541/541; Picks list, hidden decision route, centered moved-map refresh; no PR or deployment |
 
 ## Ledger rules
 

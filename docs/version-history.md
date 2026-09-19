@@ -16,5 +16,6 @@ This register maps founder-reviewable product versions to immutable Git evidence
 | Version | Immutable tag | Product implementation | Evidence baseline | Founder acceptance | Summary |
 | --- | --- | --- | --- | --- | --- |
 | `MVP-1.0.0` | `sponsays-mvp-v1.0.0` | `d83c7e9045254d552522bdddc7c97446024a2ebc` | `e8a0b9efa7cbaebca95146c9b1b282a86c773dc7` | Physical iPhone **NOT TESTED** | First numbered map-reference Explore build: fixed cream header, map-edge search, live selectable pins, over-map filters and coral SponSays action. |
+| `MVP-1.1.0` | `sponsays-mvp-v1.1.0` | `43fda6ee3675ca741785e5b17e312b1cd101cd16` | `43fda6ee3675ca741785e5b17e312b1cd101cd16` | Physical iPhone **NOT TESTED** | Picks becomes a read-only list of chosen activities; the recommendation engine is hidden from tabs; moved maps expose a centered explicit area-refresh action. |
 
 The immutable tag resolves the complete version record, including this file. The implementation and evidence columns retain the exact product and validation commits that preceded the version-label publication.
