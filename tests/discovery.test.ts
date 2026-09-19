@@ -368,11 +368,12 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
     readFile(resolve(testDirectory, '../src/components/pickers/DateTimeWheelPicker.tsx'), 'utf8'),
   ]);
   assert.match(doScreen, /label="SponSays"/);
-  assert.doesNotMatch(aroundMe, /label="SponSays"/);
+  assert.match(aroundMe, /label="SPONSAYS"/);
   assert.doesNotMatch(`${doScreen}\n${aroundMe}`, /SPONSAYS? ME(?: ✦)?/i);
   assert.match(modal, /if \(!visible\) \{[\s\S]*return;[\s\S]*createDiscoveryFilterDraft\(filters\)/);
   assert.match(modal, /const applyDraft = \(\) => \{[\s\S]*onApply\(commitDiscoveryFilterDraft\(/);
-  assert.match(modal, /label="APPLY"[\s\S]*onPress=\{applyDraft\}/);
+  assert.match(modal, /applyLabel = 'APPLY'/);
+  assert.match(modal, /label=\{applyLabel\}[\s\S]*onPress=\{applyDraft\}/);
   assert.match(modal, /label="Cancel" onPress=\{onClose\}/);
   assert.match(modal, /label="Now"/);
   assert.doesNotMatch(modal, /WHEN_OPTIONS|Tonight/);

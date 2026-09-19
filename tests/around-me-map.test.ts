@@ -32,11 +32,13 @@ const event: EventCandidate = {
   verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
 };
 
-test('Around Me is map-first with no search, category controls, or Search this area action', async () => {
+test('Explore is map-first with in-place search and filters but no category directory or Search this area action', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /<ScreenContainer scroll=\{false\}/);
   assert.match(screen, /<MapView/);
-  assert.doesNotMatch(screen, /TextInput|Search nearby|Search this area|const categories|applyCategory/);
+  assert.match(screen, /<TextInput/);
+  assert.match(screen, /<DiscoveryFilterModal/);
+  assert.doesNotMatch(screen, /Search this area|const categories|applyCategory/);
 });
 
 test('Around Me uses the platform-native map provider and fills the map stage', async () => {

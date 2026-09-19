@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, BackHandler, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
+import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
-import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
+import { DiscoveryFilterModal } from '@/src/features/discovery/DiscoveryFilterModal';
 import {
   mapMarkerClass,
 } from '@/src/features/discovery/aroundMeViewport';
@@ -19,7 +20,11 @@ import {
   createAroundMeState,
 } from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
+import { formatDiscoveryFilterSummary } from '@/src/features/discovery/intent';
 import { acquireDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
+import { stageMapHomeDecision } from '@/src/features/discovery/mapHomeDecisionDraft';
+import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
+import type { DiscoveryFilters } from '@/src/features/discovery/types';
 import { distanceInKm } from '@/src/features/discovery/googlePlaces';
 import {
   createZonedDateOptions,
@@ -49,6 +54,10 @@ import { colors, controlHeights, radius, shadows, spacing, typography } from '@/
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 const initialRegion: Region = { latitude: 0, longitude: 0, latitudeDelta: 90, longitudeDelta: 90 };
+const MAP_HEADER_CONTROL_OFFSET = controlHeights.icon + controlHeights.input + spacing.huge;
+const MAP_STATUS_TOP = MAP_HEADER_CONTROL_OFFSET + controlHeights.icon + spacing.xs;
+const MAP_DECISION_OFFSET = controlHeights.primary + spacing.xl;
+const MAP_ATTRIBUTION_OFFSET = MAP_DECISION_OFFSET + 264 + spacing.xs;
 const identityFor = (candidate: DiscoveryCandidate): string => `${candidate.provider}:${candidate.providerId}`;
 
 const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
@@ -82,6 +91,9 @@ function AroundMeContent({ user }: { user: User }) {
   const loadGeneration = useRef(0);
   const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
   const [deviceTimeZone] = useState(() => getDeviceTimeZone());
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<DiscoveryFilters>(() => createDefaultDiscoveryFilters());
+  const [filtersVisible, setFiltersVisible] = useState(false);
   const [mapState, dispatchMap] = useReducer(
     aroundMeReducer,
     createAroundMeState(initialRegion, deviceTimeZone),
@@ -107,6 +119,17 @@ function AroundMeContent({ user }: { user: User }) {
 
   const selectMarker = (candidateId?: string) =>
     dispatchMap({ type: 'select-candidate', candidateId });
+
+  const launchDecision = (nextFilters: DiscoveryFilters = filters) => {
+    Keyboard.dismiss();
+    setFilters(nextFilters);
+    setFiltersVisible(false);
+    const mapDecisionId = stageMapHomeDecision(query, nextFilters);
+    router.push({
+      pathname: '/(tabs)/do',
+      params: { mapDecisionId },
+    });
+  };
 
   const loadViewport = async (
     viewport: Region,
@@ -360,7 +383,10 @@ function AroundMeContent({ user }: { user: User }) {
           showsUserLocation={mapState.location?.source === 'device'}
           showsMyLocationButton={mapState.location?.source === 'device'}
           onPress={(event) => {
-            if (event.nativeEvent.action !== 'marker-press') selectMarker();
+            if (event.nativeEvent.action !== 'marker-press') {
+              Keyboard.dismiss();
+              selectMarker();
+            }
           }}
           onRegionChangeComplete={onRegionSettled}
         >
@@ -379,11 +405,46 @@ function AroundMeContent({ user }: { user: User }) {
           })}
         </MapView>
 
-        <View pointerEvents="none" style={styles.headerOverlay}>
-          <BrandMark compact />
-          <Text style={styles.title}>Around Me</Text>
-          <Text style={styles.locationLabel}>{locationLabel}</Text>
-          <Text style={styles.nowLabel}>Open or happening now</Text>
+        <View style={styles.headerOverlay}>
+          <View style={styles.exploreHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              onPress={() => router.push('/(tabs)/me')}
+              style={styles.headerIconButton}
+            >
+              <Ionicons name="person" size={21} color={colors.charcoal} />
+            </Pressable>
+            <View style={styles.exploreHeadingCopy}>
+              <Text style={styles.title}>Explore Nearby</Text>
+              <Text style={styles.nowLabel}>{locationLabel} · Open or happening now</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open filters"
+              onPress={() => setFiltersVisible(true)}
+              style={styles.headerIconButton}
+            >
+              <Ionicons name="options-outline" size={22} color={colors.charcoal} />
+            </Pressable>
+          </View>
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={19} color={colors.charcoalMuted} />
+            <TextInput
+              accessibilityLabel="What feels good right now?"
+              autoCapitalize="sentences"
+              enterKeyHint="go"
+              onChangeText={setQuery}
+              onSubmitEditing={() => launchDecision()}
+              placeholder="What feels good right now?"
+              placeholderTextColor={colors.charcoalMuted}
+              returnKeyType="go"
+              style={styles.searchInput}
+              value={query}
+            />
+            <Ionicons name="navigate" size={18} color={colors.blueDark} />
+          </View>
+          <Text numberOfLines={1} style={styles.filterSummary}>{formatDiscoveryFilterSummary(filters)}</Text>
         </View>
 
         {mapLoading || mapState.searchAreaDirty || refreshFailed ? (
@@ -435,6 +496,15 @@ function AroundMeContent({ user }: { user: User }) {
             <Text style={styles.attribution}>Events · Ticketmaster</Text>
           </View>
         ) : null}
+
+        <View style={styles.decisionAction}>
+          <PrimaryButton
+            accessibilityHint="Ask SponSays to choose one live result using this search and these filters"
+            icon={<Ionicons name="sparkles" size={18} color={colors.brandForeground} />}
+            label="SPONSAYS"
+            onPress={() => launchDecision()}
+          />
+        </View>
 
         {selected ? (
           <View style={styles.preview}>
@@ -507,6 +577,15 @@ function AroundMeContent({ user }: { user: User }) {
           </View>
         </View>
       </Modal>
+      {filtersVisible ? (
+        <DiscoveryFilterModal
+          applyLabel="SPONSAYS"
+          filters={filters}
+          visible
+          onApply={launchDecision}
+          onClose={() => setFiltersVisible(false)}
+        />
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -515,27 +594,33 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
   mapStage: { flex: 1, overflow: 'hidden', backgroundColor: colors.creamDeep },
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  headerOverlay: { position: 'absolute', top: spacing.sm, left: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
-  title: { ...typography.heading2, color: colors.charcoal, marginTop: spacing.xxs },
-  locationLabel: { ...typography.eyebrow, color: colors.coralText, fontSize: 10, lineHeight: 14 },
+  headerOverlay: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: spacing.sm, gap: spacing.xs },
+  exploreHeader: { minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  exploreHeadingCopy: { flex: 1, alignItems: 'center' },
+  headerIconButton: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
+  title: { ...typography.heading2, color: colors.charcoal },
   nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
-  refreshButton: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
+  searchBar: { minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
+  searchInput: { ...typography.body, flex: 1, color: colors.charcoal, paddingVertical: 0 },
+  filterSummary: { ...typography.caption, alignSelf: 'center', maxWidth: '92%', paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, color: colors.charcoalSoft, borderRadius: radius.pill, backgroundColor: colors.mapOverlayCream, overflow: 'hidden' },
+  refreshButton: { position: 'absolute', top: MAP_HEADER_CONTROL_OFFSET, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
   refreshButtonRetry: { borderColor: colors.coral },
   loadingPanel: { position: 'absolute', top: '38%', left: spacing.xl, right: spacing.xl, alignItems: 'center', gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   loadingTitle: { ...typography.bodyStrong, color: colors.charcoal, textAlign: 'center' },
   loadingCopy: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'center' },
-  messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  messageBar: { position: 'absolute', top: MAP_STATUS_TOP, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
-  confirmationBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  confirmationBar: { position: 'absolute', top: MAP_STATUS_TOP, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   confirmationCopy: { flex: 1 },
   confirmationTitle: { ...typography.bodyStrong, color: colors.charcoal },
   confirmationName: { ...typography.caption, color: colors.charcoalSoft },
   confirmationPersistence: { ...typography.caption, color: colors.charcoalMuted },
   viewPlannedButton: { minHeight: controlHeights.icon, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.blue },
   viewPlannedText: { ...typography.caption, color: colors.brandForeground },
-  attributionRow: { position: 'absolute', right: spacing.sm, bottom: 292, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
+  attributionRow: { position: 'absolute', right: spacing.sm, bottom: MAP_ATTRIBUTION_OFFSET, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
-  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, minHeight: 242, maxHeight: 284, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
+  decisionAction: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.sm },
+  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: MAP_DECISION_OFFSET, minHeight: 232, maxHeight: 264, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
   previewHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   selectedIndicator: { width: 9, height: 9, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.coral },
   previewCopy: { flex: 1 },
@@ -548,7 +633,7 @@ const styles = StyleSheet.create({
   secondaryActionText: { ...typography.caption, color: colors.blueDark },
   planAction: { minWidth: 94, minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.coral },
   planActionText: { ...typography.button, color: colors.brandForeground, fontSize: 14 },
-  tapHint: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.mapOverlayCharcoal },
+  tapHint: { position: 'absolute', bottom: MAP_DECISION_OFFSET + spacing.xxs, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.mapOverlayCharcoal },
   tapHintText: { ...typography.caption, color: colors.surface },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', padding: spacing.lg, backgroundColor: colors.modalBackdrop },
   modalCard: { padding: spacing.xl, borderRadius: radius.xl, backgroundColor: colors.surface, ...shadows.card },

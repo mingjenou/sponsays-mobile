@@ -6,9 +6,9 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
 const TAB_ICONS = {
+  'around-me': ['location', 'location-outline'],
   do: ['sparkles', 'sparkles-outline'],
-  'around-me': ['navigate-circle', 'navigate-circle-outline'],
-  memories: ['heart', 'heart-outline'],
+  memories: ['bookmark', 'bookmark-outline'],
   me: ['person-circle', 'person-circle-outline'],
 } as const;
 
@@ -29,7 +29,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      initialRouteName="do"
+      initialRouteName="around-me"
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.blueDark,
@@ -48,9 +48,9 @@ export default function TabLayout() {
         },
       })}
     >
-      <Tabs.Screen name="do" options={{ title: 'Do' }} />
-      <Tabs.Screen name="around-me" options={{ title: 'Around Me' }} />
-      <Tabs.Screen name="memories" options={{ title: 'Memories' }} />
+      <Tabs.Screen name="around-me" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="do" options={{ title: 'Picks' }} />
+      <Tabs.Screen name="memories" options={{ title: 'Saved' }} />
       <Tabs.Screen name="me" options={{ title: 'Me' }} />
     </Tabs>
   );

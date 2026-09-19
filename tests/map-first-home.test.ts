@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import test from 'node:test';
+import { readMapHomeDecision, stageMapHomeDecision } from '../src/features/discovery/mapHomeDecisionDraft';
+import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
+
+const source = (path: string) => readFile(resolve(path), 'utf8');
+
+test('authenticated tabs land on the map-first Explore surface', async () => {
+  const tabs = await source('app/(tabs)/_layout.tsx');
+  assert.match(tabs, /initialRouteName="around-me"/);
+  assert.match(tabs, /name="around-me" options=\{\{ title: 'Explore' \}\}/);
+  assert.match(tabs, /name="do" options=\{\{ title: 'Picks' \}\}/);
+});
+
+test('map home keeps search, filters, coral decision action, and native selected pins together', async () => {
+  const mapHome = await source('app/(tabs)/around-me.tsx');
+  assert.match(mapHome, /Explore Nearby/);
+  assert.match(mapHome, /placeholder="What feels good right now\?"/);
+  assert.match(mapHome, /accessibilityLabel="Open filters"/);
+  assert.match(mapHome, /applyLabel="SPONSAYS"/);
+  assert.match(mapHome, /label="SPONSAYS"/);
+  assert.match(mapHome, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
+  assert.match(mapHome, /stageMapHomeDecision\(query, nextFilters\)/);
+});
+
+test('map decision handoff clones filters and remains idempotent during development renders', () => {
+  const filters = createDefaultDiscoveryFilters(new Date('2030-08-20T00:00:00.000Z'));
+  const id = stageMapHomeDecision('live music', filters);
+  const consumed = readMapHomeDecision(id);
+
+  assert.equal(consumed?.query, 'live music');
+  assert.deepEqual(consumed?.filters, filters);
+  assert.notEqual(consumed?.filters, filters);
+  assert.notEqual(consumed?.filters.location, filters.location);
+  assert.deepEqual(readMapHomeDecision(id), consumed);
+});
+
+test('Picks consumes a staged map decision and starts the existing one-result engine', async () => {
+  const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(doScreen, /readMapHomeDecision\(mapDecisionId\)/);
+  assert.match(doScreen, /if \(!initialDecision \|\| initialDecisionStarted\.current\) return;/);
+  assert.match(doScreen, /void decide\(\)/);
+  assert.match(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
+  assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
+});

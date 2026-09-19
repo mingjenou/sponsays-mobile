@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   BackHandler,
   Pressable,
@@ -24,6 +24,7 @@ import {
   mapDiscoveryContextToSessionFields,
 } from '@/src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
+import { readMapHomeDecision, type MapHomeDecisionDraft } from '@/src/features/discovery/mapHomeDecisionDraft';
 import {
   EVENT_CANDIDATES,
   TYPED_PLACE_CANDIDATES,
@@ -155,14 +156,32 @@ const replacementCopy = (count: number): string => {
 
 export default function DoScreen() {
   const { user } = useAuth();
+  const { mapDecisionId: rawMapDecisionId } = useLocalSearchParams<{ mapDecisionId?: string | string[] }>();
+  const mapDecisionId = Array.isArray(rawMapDecisionId) ? rawMapDecisionId[0] : rawMapDecisionId;
+  const initialDecision = useMemo(
+    () => mapDecisionId ? readMapHomeDecision(mapDecisionId) : undefined,
+    [mapDecisionId],
+  );
 
-  return <DoContent key={user?.id ?? 'signed-out'} user={user} />;
+  return (
+    <DoContent
+      key={`${user?.id ?? 'signed-out'}:${mapDecisionId ?? 'manual'}`}
+      initialDecision={initialDecision}
+      user={user}
+    />
+  );
 }
 
-function DoContent({ user }: { user: User | null }) {
+function DoContent({
+  initialDecision,
+  user,
+}: {
+  initialDecision?: MapHomeDecisionDraft;
+  user: User | null;
+}) {
   const authIdentity = user?.id ?? null;
-  const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<DiscoveryFilters>(() => createDefaultDiscoveryFilters());
+  const [query, setQuery] = useState(() => initialDecision?.query ?? '');
+  const [filters, setFilters] = useState<DiscoveryFilters>(() => initialDecision?.filters ?? createDefaultDiscoveryFilters());
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [status, setStatus] = useState<DecisionStatus>('idle');
   const [recommendation, setRecommendation] = useState<RecommendationResult>();
@@ -192,6 +211,7 @@ function DoContent({ user }: { user: User | null }) {
   const authGeneration = useRef(0);
   const activeAuthIdentity = useRef<string | null>(authIdentity);
   const persistenceCoordinator = useRef<ReturnType<typeof createRecommendationPersistenceCoordinator> | null>(null);
+  const initialDecisionStarted = useRef(false);
 
   useEffect(() => {
     const reset = createAuthDiscoveryReset(authIdentity);
@@ -824,6 +844,14 @@ function DoContent({ user }: { user: User | null }) {
     });
   };
 
+  useEffect(() => {
+    if (!initialDecision || initialDecisionStarted.current) return;
+    initialDecisionStarted.current = true;
+    void decide();
+    // The staged map draft is consumed once; later decision calls are explicit replacements.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDecision]);
+
   const advanceFromCurrentRecommendation = (persistRejection: boolean) => {
     if (!recommendation) return;
     const recommendationId = currentRecommendationId.current;
@@ -950,15 +978,20 @@ function DoContent({ user }: { user: User | null }) {
     setLocationLabel(getIdleDiscoveryLocationLabel(filters.location, Boolean(user)));
   }, [filters.location, user]);
 
+  const closeDecision = useCallback(() => {
+    resetSession();
+    if (initialDecision) router.replace('/(tabs)/around-me');
+  }, [initialDecision, resetSession]);
+
   useFocusEffect(
     useCallback(() => {
       if (status === 'idle') return undefined;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        resetSession();
+        closeDecision();
         return true;
       });
       return () => subscription.remove();
-    }, [resetSession, status]),
+    }, [closeDecision, status]),
   );
 
   if (status !== 'idle') {
@@ -969,7 +1002,7 @@ function DoContent({ user }: { user: User | null }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close recommendation"
-            onPress={resetSession}
+            onPress={closeDecision}
             style={styles.closeButton}
           >
             <Ionicons name="close" size={22} color={colors.charcoal} />
@@ -995,7 +1028,7 @@ function DoContent({ user }: { user: User | null }) {
               canReplace={replacementCount < MAX_REPLACEMENTS_PER_SESSION}
               moderationEnabled={Boolean(user && recommendation.place.provider !== 'mock')}
               onAccept={acceptRecommendation}
-              onAdjust={resetSession}
+              onAdjust={closeDecision}
               onBlock={blockRecommendation}
               onReject={rejectRecommendation}
               onReport={reportRecommendation}
@@ -1021,7 +1054,7 @@ function DoContent({ user }: { user: User | null }) {
                   ? providerMessage ?? 'Try again in a moment or adjust the location.'
                   : 'Try a broader idea or relax one filter and I’ll make another call.'}
             </Text>
-            <PrimaryButton label="ADJUST SEARCH" onPress={resetSession} />
+            <PrimaryButton label="ADJUST SEARCH" onPress={closeDecision} />
           </View>
         )}
       </ScreenContainer>

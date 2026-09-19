@@ -63,6 +63,7 @@ type ExpandedCustomEditor = 'where' | 'availability' | 'budget' | 'party';
 
 interface DiscoveryFilterModalProps {
   filters: DiscoveryFilters;
+  applyLabel?: string;
   onApply: (filters: DiscoveryFilters) => void;
   onClose: () => void;
   visible: boolean;
@@ -80,6 +81,7 @@ const createVisibleDiscoveryFilterDraft = (
 
 export function DiscoveryFilterModal({
   filters,
+  applyLabel = 'APPLY',
   onApply,
   onClose,
   visible,
@@ -537,7 +539,7 @@ export function DiscoveryFilterModal({
           <View style={styles.actions}>
             <PrimaryButton
               disabled={isDestinationApplyBlocked(destinationState, draft.location)}
-              label="APPLY"
+              label={applyLabel}
               loading={destinationState.status === 'RESOLVING'}
               onPress={applyDraft}
             />
