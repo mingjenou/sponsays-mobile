@@ -189,10 +189,15 @@ function AroundMeContent({ user }: { user: User }) {
   const retryPhysicalLocation = async (
     token = authGeneration.current,
     retryAfterBusy = false,
+    mode: 'initial' | 'focused-refresh' = 'initial',
   ) => {
     const status = await locationRetry.current.retry({
       isCurrent: () => token === authGeneration.current,
-      onStarted: () => dispatchMap({ type: 'location-acquisition-started' }),
+      onStarted: () => {
+        dispatchMap(mode === 'initial'
+          ? { type: 'location-acquisition-started' }
+          : { type: 'load-started', phase: 'refresh' });
+      },
       onFailure: (failure) => dispatchMap({
         type: 'load-failed',
         message: failure === 'permission-denied'
@@ -201,19 +206,27 @@ function AroundMeContent({ user }: { user: User }) {
       }),
       onSuccess: async (nextLocation) => {
         if (token !== authGeneration.current) return;
-        const nextRegion = {
-          latitude: nextLocation.latitude,
-          longitude: nextLocation.longitude,
-          latitudeDelta: 0.08,
-          longitudeDelta: 0.08,
-        };
+        const nextRegion = mode === 'initial'
+          ? {
+              latitude: nextLocation.latitude,
+              longitude: nextLocation.longitude,
+              latitudeDelta: 0.08,
+              longitudeDelta: 0.08,
+            }
+          : createCurrentLocationViewport(nextLocation.latitude, nextLocation.longitude);
         dispatchMap({ type: 'location-resolved', viewport: nextRegion, location: nextLocation });
-        return loadViewport(nextRegion, nextLocation, 'initial', token);
+        if (mode === 'focused-refresh') map.current?.animateToRegion(nextRegion, 350);
+        return loadViewport(
+          nextRegion,
+          nextLocation,
+          mode === 'initial' ? 'initial' : 'refresh',
+          token,
+        );
       },
     });
     if (status === 'busy' && retryAfterBusy) {
       await locationRetry.current.waitUntilIdle();
-      if (token === authGeneration.current) await retryPhysicalLocation(token, true);
+      if (token === authGeneration.current) await retryPhysicalLocation(token, true, mode);
     }
   };
 
@@ -270,18 +283,10 @@ function AroundMeContent({ user }: { user: User }) {
     });
   };
 
-  const recenterOnCurrentLocation = () => {
+  const reloadCurrentLocation = () => {
     Keyboard.dismiss();
     const token = authGeneration.current;
-    if (!mapState.location) {
-      void retryPhysicalLocation(token);
-      return;
-    }
-    const nextRegion = createCurrentLocationViewport(
-      mapState.location.latitude,
-      mapState.location.longitude,
-    );
-    map.current?.animateToRegion(nextRegion, 350);
+    void retryPhysicalLocation(token, false, 'focused-refresh');
   };
 
   const planningDateOptions = useMemo(
@@ -495,8 +500,8 @@ function AroundMeContent({ user }: { user: User }) {
         {!mapLoading && mapState.location ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Center map on my location"
-            onPress={recenterOnCurrentLocation}
+            accessibilityLabel="Update current location and reload nearby results"
+            onPress={reloadCurrentLocation}
             style={[styles.mapControl, selected && styles.mapControlWithPreview]}
           >
             <Ionicons name="locate" size={21} color={colors.charcoal} />

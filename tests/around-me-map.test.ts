@@ -71,9 +71,11 @@ test('Explore waits for device location and mounts the native map at that resolv
   assert.match(screen, /initialRegion=\{mapState\.viewport\}/);
   assert.match(screen, /accessibilityLabel="Waiting for current location"/);
   assert.doesNotMatch(screen, /initialRegion=\{initialRegion\}/);
-  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?return loadViewport\(nextRegion, nextLocation, 'initial', token\);/)?.[0] ?? '';
+  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?\n      \},/)?.[0] ?? '';
   assert.match(locationSuccess, /type: 'location-resolved'/);
-  assert.doesNotMatch(locationSuccess, /animateToRegion/);
+  assert.match(locationSuccess, /mode === 'initial'[\s\S]*latitudeDelta: 0\.08/);
+  assert.match(locationSuccess, /if \(mode === 'focused-refresh'\) map\.current\?\.animateToRegion/);
+  assert.match(locationSuccess, /mode === 'initial' \? 'initial' : 'refresh'/);
 });
 
 test('Around Me loads authenticated places and events with no runtime demo branch', async () => {
@@ -222,7 +224,8 @@ test('selection changes never alter the stable marker tree or underlying image r
 test('Around Me loads once automatically, then exposes explicit refresh for material map movement', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   const settledHandler = screen.match(/const onRegionSettled = \(next: Region\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert.match(screen, /return loadViewport\(nextRegion, nextLocation, 'initial', token\)/);
+  assert.match(screen, /void retryPhysicalLocation\(token, true\)/);
+  assert.match(screen, /mode === 'initial' \? 'initial' : 'refresh'/);
   assert.match(settledHandler, /type: 'viewport-settled'/);
   assert.doesNotMatch(settledHandler, /loadViewport/);
   assert.match(screen, /onPress=\{refreshCurrentViewport\}/);
@@ -261,7 +264,7 @@ test('native live-user location is controlled only by physical device authority'
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /showsUserLocation=\{mapState\.location\.source === 'device'\}/);
   assert.match(screen, /showsMyLocationButton=\{false\}/);
-  assert.match(screen, /accessibilityLabel="Center map on my location"/);
+  assert.match(screen, /accessibilityLabel="Update current location and reload nearby results"/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*selectedCandidateId/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*candidates/);
   assert.doesNotMatch(screen, /showsUserLocation=\{[^}]*providerHealth/);
@@ -275,7 +278,7 @@ test('native live-user location is controlled only by physical device authority'
   assert.doesNotMatch(screen, /source: 'demo'|Adelaide Demo|ADELAIDE_DEMO_LOCATION/);
 });
 
-test('current-location control recenters on a three-kilometre radius without changing initial load zoom', async () => {
+test('current-location control reacquires and reloads a two-kilometre radius without changing initial load zoom', async () => {
   const focused = createCurrentLocationViewport(viewport.latitude, viewport.longitude);
   const latitudeRadiusKm = focused.latitudeDelta * 111.32 / 2;
   const longitudeRadiusKm = focused.longitudeDelta * 111.32 *
@@ -286,10 +289,14 @@ test('current-location control recenters on a three-kilometre radius without cha
   assert.equal(focused.longitude, viewport.longitude);
 
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  const recenterHandler = screen.match(/const recenterOnCurrentLocation = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert.match(recenterHandler, /createCurrentLocationViewport\(/);
-  assert.doesNotMatch(recenterHandler, /latitudeDelta: 0\.08|longitudeDelta: 0\.08/);
-  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?return loadViewport\(nextRegion, nextLocation, 'initial', token\);/)?.[0] ?? '';
+  assert.equal(CURRENT_LOCATION_VIEW_RADIUS_KM, 2);
+  const reloadHandler = screen.match(/const reloadCurrentLocation = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '';
+  assert.match(reloadHandler, /retryPhysicalLocation\(token, false, 'focused-refresh'\)/);
+  assert.doesNotMatch(reloadHandler, /mapState\.location\.latitude|mapState\.location\.longitude/);
+  const locationSuccess = screen.match(/onSuccess: async \(nextLocation\) => \{[\s\S]*?\n      \},/)?.[0] ?? '';
+  assert.match(locationSuccess, /createCurrentLocationViewport\(nextLocation\.latitude, nextLocation\.longitude\)/);
+  assert.match(locationSuccess, /map\.current\?\.animateToRegion\(nextRegion, 350\)/);
+  assert.match(locationSuccess, /mode === 'initial' \? 'initial' : 'refresh'/);
   assert.match(locationSuccess, /latitudeDelta: 0\.08/);
   assert.match(locationSuccess, /longitudeDelta: 0\.08/);
 });

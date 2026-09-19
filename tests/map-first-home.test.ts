@@ -37,7 +37,7 @@ test('map home follows the reference composition without legacy overlay clutter'
   const mapHome = await source('app/(tabs)/around-me.tsx');
   assert.match(mapHome, /<ScreenContainer keyboardAware scroll=\{false\}/);
   assert.ok(mapHome.indexOf('<View style={styles.homeHeader}>') < mapHome.indexOf('<View style={styles.mapStage}>'));
-  assert.match(mapHome, /accessibilityLabel="Center map on my location"/);
+  assert.match(mapHome, /accessibilityLabel="Update current location and reload nearby results"/);
   assert.doesNotMatch(mapHome, /filterSummary|Tap a pin to explore|headerOverlay|Open or happening now/);
 });
 
