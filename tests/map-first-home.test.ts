@@ -64,6 +64,6 @@ test('the Explore SponSays action enters deciding immediately and starts the exi
   assert.doesNotMatch(doScreen, /initialDecisionStarted/);
   assert.match(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
-  assert.match(doScreen, /label="I’M IN"/);
-  assert.match(doScreen, /accessibilityLabel="Not this one"/);
+  assert.match(doScreen, /label="View Experience"/);
+  assert.match(doScreen, /accessibilityLabel="Show me another"/);
 });

@@ -19,13 +19,13 @@ name: Recommendation rejection and reroll
 - extendedWaitUntil:
     visible: 'SponSays says…'
     timeout: 10000
-- assertVisible: 'Not this one'
-- tapOn: 'Not this one'
+- assertVisible: 'Show me another'
+- tapOn: 'Show me another'
 - extendedWaitUntil:
     visible: 'SponSays says…'
     timeout: 10000
-- assertVisible: "I’M IN"
-- tapOn: "I’M IN"
+- assertVisible: 'View Experience'
+- tapOn: 'View Experience'
 - assertVisible: "YOU’RE GOING."
 - assertVisible: 'GET DIRECTIONS'
 - tapOn: 'VIEW PLAN'

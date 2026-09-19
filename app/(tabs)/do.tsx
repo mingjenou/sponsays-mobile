@@ -1198,18 +1198,18 @@ function RevealCard({
           showHeroImage
         />
         <PrimaryButton
-          label="I’M IN"
+          label="View Experience"
           onPress={onAccept}
-          accessibilityHint="Accept this recommendation"
+          accessibilityHint="Open the action view for this recommendation"
         />
         {canReplace ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Not this one"
+            accessibilityLabel="Show me another"
             onPress={onReject}
             style={({ pressed }) => [styles.rejectButton, pressed && styles.rejectPressed]}
           >
-            <Text style={styles.rejectText}>Not this one</Text>
+            <Text style={styles.rejectText}>Show me another</Text>
           </Pressable>
         ) : (
           <Pressable

@@ -275,8 +275,8 @@ test('authenticated live results expose quiet report/block actions while demo st
   assert.match(actions, /Recommendation options/);
   assert.match(actions, /Report an issue/);
   assert.match(actions, /Don&apos;t show me this again/);
-  assert.match(screen, /label="I’M IN"/);
-  assert.match(screen, />Not this one</);
+  assert.match(screen, /label="View Experience"/);
+  assert.match(screen, />Show me another</);
 });
 
 test('moderation integration does not alter stable acquisition or decision authorities', async () => {

@@ -19,7 +19,7 @@ export function SponsayCard({
   recommendation,
   onAccept,
   onReject,
-  rejectionLabel = 'Not this one',
+  rejectionLabel = 'Show me another',
   rejectionDisabled = false,
 }: SponsayCardProps) {
   const { place } = recommendation;
@@ -47,7 +47,7 @@ export function SponsayCard({
 
         <View style={styles.actions}>
           <PrimaryButton
-            label="I’M IN"
+            label="View Experience"
             onPress={onAccept}
             icon={<Ionicons name="arrow-forward" size={19} color={colors.surface} />}
             accessibilityHint="Open the action view for this recommendation"

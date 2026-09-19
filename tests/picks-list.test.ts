@@ -30,7 +30,7 @@ test('Picks is a chosen-activity list and not another discovery surface', async 
   assert.match(picks, /getMyPlannedExperiences\(\)/);
   assert.match(picks, /listCachedPlannedExperiences\(user\.id\)/);
   assert.match(picks, /Places and activities you’ve decided to do\./);
-  assert.doesNotMatch(picks, /DiscoveryFilterModal|stageMapHomeDecision|TextInput|Not this one/);
+  assert.doesNotMatch(picks, /DiscoveryFilterModal|stageMapHomeDecision|TextInput|Show me another/);
   assert.match(map, /pathname: '\/\(tabs\)\/do'/);
 });
 

@@ -74,7 +74,7 @@ export default function PicksScreen() {
           <EmptyState
             icon="heart-outline"
             title="Nothing picked yet."
-            message="Choose I’M IN on a SponSay and it will appear here."
+            message="Choose an experience and it will appear here."
           />
           <PrimaryButton label="EXPLORE" onPress={() => router.push('/(tabs)/around-me')} />
         </View>
