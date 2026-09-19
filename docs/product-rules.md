@@ -18,7 +18,7 @@ SponSays makes a decision instead of asking users to browse. The default flow is
 
 ## Brand
 
-Use the founder-selected Option 1 palette implemented in `src/theme/`: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. The temporary brand mark is a blue location shape with an Ink spark and coral accent so its foreground meets accessible contrast. Colour carries meaning, so do not make every element colourful. The supplied reference image is colour authority only: it does not restore the superseded map-first product model, numeric match score, multi-result browsing or navigation model.
+Use the founder-selected Option 1 palette implemented in `src/theme/`: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. The temporary brand mark is a blue location shape with an Ink spark and coral accent so its foreground meets accessible contrast. Colour carries meaning, so do not make every element colourful. The supplied map-first reference now governs the Explore home hierarchy: live map, compact search/filter controls, selected-pin emphasis and the coral SponSays action. It does not authorize numeric match scores or multi-result recommendation browsing.
 
 The map is contextual, not a browsing surface: users still press **SponSays** and receive one recommendation.
 

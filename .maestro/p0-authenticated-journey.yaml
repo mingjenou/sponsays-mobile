@@ -13,9 +13,9 @@ name: P0 authenticated live recommendation journey
 - inputText: ${SPONSAYS_TEST_PASSWORD}
 - tapOn: 'SIGN IN'
 - extendedWaitUntil:
-    visible: 'SponSays, what should I do?'
+    visible: 'Explore Nearby'
     timeout: 10000
-- tapOn: 'SponSays'
+- tapOn: 'SPONSAYS'
 - extendedWaitUntil:
     visible: 'SponSays says…'
     timeout: 10000

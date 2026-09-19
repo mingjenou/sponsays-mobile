@@ -21,21 +21,21 @@ Quality CI pins Node 22 and npm 10.9.3, then gates test, typecheck and lint. Aud
 
 Acceptance belongs to one exact committed SHA. Historical PR #13/SDK 54 results do not transfer, and an emulator does not satisfy physical Android acceptance. If the candidate is uncommitted, the steps may guide an exploratory check but cannot close either physical gate.
 
-1. Confirm the checkout is the clean, remote-equal `codex/live-build-soft-coral` SHA, then run `npx expo start --clear` and confirm a QR code appears.
+1. Confirm the checkout is the clean, remote-equal `codex/mvp-controlled-rebuild` SHA, then run `npx expo start --clear` and confirm a QR code appears.
 2. Open the QR code in Expo Go on a physical iPhone or Android phone.
 3. Confirm the splash and tagline appear.
-4. Confirm there is no demo or continue-without-account action. Sign in with a founder-controlled test account, or create and confirm one, and verify Do opens directly.
-5. Confirm Do shows the idea field, Filters button and coral **SponSays** CTA, with no behaviour selector.
-6. Enter **Hike**, use the paired vertical wheels to choose a future local date and time plus $$ / 2 people, apply, and request a recommendation.
-7. Confirm the deciding state is followed by exactly one sourced live recommendation and no numeric match score.
-8. Tap **Not this one** and confirm the rejected place is not immediately repeated.
-9. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
-10. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
-11. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
-12. Visit all four tabs.
-13. Stop Expo, restart it, scan again and confirm the authenticated session and planned activity restore without a fatal error.
+4. Confirm there is no demo or continue-without-account action. Sign in with a founder-controlled test account, or create and confirm one, and verify Explore opens directly.
+5. Confirm the live map fills the home surface beneath the compact Explore header, search field and Filters action. The coral **SponSays** CTA must remain above the tabs.
+6. Confirm map PLACE/ACTIVITY pins represent confirmed-open candidates and current/near-now events only. Tap a blue pin and confirm it becomes coral while the sourced preview opens; dismiss it and confirm normal pin state returns.
+7. Enter **Hike** in the map search field. Open Filters, use the paired vertical wheels to choose a future local date and time plus $$ / 2 people and confirm current/city location selection. Tap the coral **SponSays** action inside the sheet.
+8. Confirm the deciding state is followed by exactly one sourced live recommendation and no numeric match score.
+9. Tap **Not this one** and confirm the rejected place is not immediately repeated.
+10. Continue rejecting and confirm up to eight replacements are distinct; if the pool runs out earlier, confirm the app shows calm context-change guidance.
+11. Tap **I’M IN**, confirm **YOU’RE GOING.**, then open the planned-detail view.
+12. Confirm **GET DIRECTIONS**, use **MARK AS DONE**, submit feedback and see the thank-you state. The directions action intentionally opens the phone’s external maps app.
+13. Visit Explore, Picks, Saved and Me, then restart Expo and confirm the authenticated session and planned activity restore without a fatal error.
 
-Repeat the Do test with **Vegetarian Food** and **Live Music**.
+Repeat the Explore-to-Picks test with **Vegetarian Food** and **Live Music**.
 
 The checked-in Maestro flows are authenticated live-flow descriptions, not credential-free demo flows. Supply founder-controlled test credentials at invocation time as `SPONSAYS_TEST_EMAIL` and `SPONSAYS_TEST_PASSWORD`; never commit them. Passing either flow does not replace physical-device acceptance.
 
@@ -43,8 +43,8 @@ The checked-in Maestro flows are authenticated live-flow descriptions, not crede
 
 Complete [Google Places setup](google-places-setup.md), sign in, and then:
 
-1. Confirm successful sign-in opens Do directly, with no onboarding selection screen.
-2. Search **Hike** and verify one real hiking/trail/nature place. Reject it and verify a different relevant provider ID where the pool allows.
+1. Confirm successful sign-in opens Explore directly, with no onboarding selection screen.
+2. Search **Hike** from Explore and verify one real hiking/trail/nature recommendation in Picks. Reject it and verify a different relevant provider ID where the pool allows.
 3. Search **Vegetarian Food**, then repeat with a future local date/time / $$ / 2 people. Confirm the exact datetime reaches the request pipeline without unsupported future-opening guarantee copy.
    - In Filters, confirm the paired date/time wheel is always visible with exactly three rows, the selected date/time stays on the centre row, and the full-width selected-location card can switch between Current location and a resolved city.
 4. Search **Live Music** and verify a relevant venue. The app must not claim a live performance is happening at that moment.
@@ -52,8 +52,8 @@ Complete [Google Places setup](google-places-setup.md), sign in, and then:
 6. While signed in, test Save for Later, feedback and Memories.
 7. Deny foreground location once and confirm the app explains that permission is off, offers retry and never substitutes Adelaide or claims a current location.
 8. Restore permission and retry. Confirm real base-map tiles render (MapKit on iPhone, Google Maps on Android), the map reaches the device area, shows `CURRENT LOCATION`, retains the device marker through pin selection and map movement, and loads live pins or an honest empty/provider error.
-   - With blank Do input and the same current location/time, confirm at least one Around Me opportunity can participate in repeated one-at-a-time Do recommendations when it passes the shared hard filters. Do must never expose a multi-result list or numeric match score.
-9. Move the map materially and refresh. Confirm map interaction does not replace the one-recommendation Do model and a recoverable provider failure retains existing pins.
+   - With blank Explore input and the same current location/time, confirm at least one visible opportunity can participate in repeated one-at-a-time Picks recommendations when it passes the shared hard filters. Picks must never expose a multi-result list or numeric match score.
+9. Move the map materially and refresh. Confirm map interaction does not bypass the one-recommendation engine and a recoverable provider failure retains existing pins.
 10. Sign out and confirm protected tabs and stack routes return to Welcome rather than exposing cached account data or a demo.
 
 Development logs identify provider health and source identity without exposing secrets. Normal consumer UI does not display raw IDs. Automated tests use fixtures and never call Google.

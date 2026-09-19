@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## Map-first Explore home
+
+Founder direction superseded the earlier supporting-map layout after clean, fetched, remote-equal preflight of `codex/mvp-controlled-rebuild` at `fe467b850822bb1ed245c62903492d17a5e1c829`. Implementation commit `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` makes the existing live map the authenticated Explore landing surface, adds in-place query/shared filters, keeps blue-to-coral native pin selection, and stages one map query/filter draft into the existing one-result Picks engine. Follow-up `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` routes restored sessions, successful sign-in and all home-return actions to Explore.
+
+The implementation did not alter provider acquisition, confirmed-open/current-event eligibility, candidate contracts, Decision Policy, finalist validation, persistence, Supabase, Edge Functions or deployments. Node 22.23.2/npm 10.9.3 validation passed typecheck, warning-free lint, **536/536 tests**, Expo Doctor **21/21**, iOS export at 1,521 modules/62 files and Android export at 1,647 modules/66 files. Exact smoke directories were removed and no native project was generated. Physical map-first acceptance remains **NOT TESTED**.
+
 ## MVP Controlled Rebuild 1 — canonical live product shell
 
 The milestone started only after clean, fetched, remote-equal preflight of `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. The scoped `codex/mvp-controlled-rebuild` branch produced implementation commit `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` without a merge or cherry-pick.
@@ -44,7 +50,7 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, lint, **525/525 tests**, Ex
 
 ## Option 1 palette restoration
 
-Commit `2b2400602c3846370d0f93ce9ff45bdf5178f725` replaces the interim teal/sage Option 1B tokens with the founder-supplied Option 1 palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. The reference image is palette authority only; the existing decision-first Do screen, one recommendation, no numeric match score and supporting Around Me role remain unchanged. Accessible darker text derivatives retain WCAG AA contrast on the light brand controls.
+Commit `2b2400602c3846370d0f93ce9ff45bdf5178f725` replaces the interim teal/sage Option 1B tokens with the founder-supplied Option 1 palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. At that historical commit the reference governed colour only; the later Map-first Explore home milestone supersedes its supporting-map layout decision while preserving one recommendation and no numeric match score. Accessible darker text derivatives retain WCAG AA contrast on the light brand controls.
 
 Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525/525 tests**, Expo Doctor **21/21**, iOS export at 1,520 modules/62 files and Android export at 1,646 modules/66 files. The exact smoke directories were removed and no native project directory was generated. No Supabase, provider, credential, migration, deployment, release or Pull Request state changed. Physical palette acceptance remains not tested.
 
@@ -112,6 +118,8 @@ Node 22.23.2/npm 10.9.3 validation passed typecheck, dotenv-disabled lint, **525
 | Live build + soft coral | `57f8069` | feat: prioritize live build and restore soft coral palette | Successor implementation | local-validated / physical-live-not-tested | — | — | 525/525; configured live entry, honest Around Me states, current SDK 57 patches and founder Option 1B palette |
 | Option 1 palette restoration | `2b24006` | style: restore Option 1 brand palette | Visual authority correction | local-validated / physical-not-tested | — | — | Exact five-colour palette; 525/525, Expo Doctor 21/21 and both platform exports |
 | MVP Controlled Rebuild 1 | `0d0e8a9` | feat: rebuild canonical live product shell | Integrated authenticated shell | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 532/532; action-before-Planned flow, recovery, keyboard/safe-area/back behavior; no PR or deployment |
+| Map-first Explore home | `577d01b` | feat: make live map the product home | Founder-directed shell iteration | branch-tested / physical-not-tested | Existing authenticated contracts only | Existing functions only | 536/536; Explore landing, in-place search/filters, coral SponSays handoff; no PR or deployment |
+| Map-first entry correction | `a0b0fb1` | fix: route authenticated entry to Explore | Navigation correction | branch-tested / physical-not-tested | — | — | Sign-in/session restoration and home-return paths now open Explore |
 
 ## Ledger rules
 

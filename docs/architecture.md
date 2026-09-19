@@ -6,11 +6,11 @@ SponSays is a global platform physically validated first in Adelaide. Global dif
 
 **Decision**
 
-Present the existing SDK 57 live foundations as one authenticated shell: splash and configured sign-in, decision-first Do, staged filters, exactly one result, an acceptance action surface, Planned/completion/feedback, and the supporting Around Me map. Acceptance creates the existing local-first planned record and then crosses the action surface before Planned; it does not create another persistence model. Provider and global-validation diagnostics stay in their manual test modules rather than the founder-facing Me tab.
+Present the existing SDK 57 live foundations as one authenticated shell: splash and configured sign-in, a map-first Explore home, in-place query and staged filters, exactly one governed result in Picks, an acceptance action surface, and Planned/completion/feedback. Acceptance creates the existing local-first planned record and then crosses the action surface before Planned; it does not create another persistence model. Provider and global-validation diagnostics stay in their manual test modules rather than the founder-facing Me tab.
 
 **Interaction contract**
 
-The canonical prompt is “SponSays, what should I do?”. The paired date/time wheel and selected-location card remain the filter authority. Do and Around Me continue to share eligible live place/event supply while keeping one-result recommendation and map exploration separate. Transient recommendation, planning and selected-pin states consume Android back before leaving their owning surface. Shared containers own safe-area, scrolling and keyboard behavior; loading, empty, permission and recoverable provider/persistence states remain explicit.
+Explore opens first and shows only the existing confirmed-open places and current/near-now events. Pins are blue until selected and coral while selected. Search and filter editing remain on the Explore route; the paired date/time wheel and selected-location card retain filter authority. The persistent coral SponSays action stages that query/filter draft and invokes the existing Picks engine, which still reveals exactly one result. Transient recommendation, planning and selected-pin states consume Android back before leaving their owning surface. Shared containers own safe-area, scrolling and keyboard behavior; loading, empty, permission and recoverable provider/persistence states remain explicit.
 
 **Preserved authority**
 
@@ -188,9 +188,9 @@ Keep the existing Do, Around Me, Memories and Me tabs. Planned is a first-class 
 
 Calendar and notification permission requests are contextual button actions. Native APIs are isolated behind small injectable gateways, calendar event IDs prevent duplicate creation, and reminder IDs are cancelled before rescheduling or closing a plan.
 
-**Around Me**
+**Explore map**
 
-Around Me uses `react-native-maps` with the Expo Go platform-native renderer—MapKit on iOS and Google Maps on Android—and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It does not force the Google renderer on iOS; Android alone receives the optional Google map style. It is a pure discovery map with no search or category controls. Meaningful viewport movement settles through a bounded debounce before refreshing a mixed, capped marker pool. It requires authentication and never substitutes mock pins. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
+Explore uses `react-native-maps` with the Expo Go platform-native renderer—MapKit on iOS and Google Maps on Android—and a separate JWT-protected `discover-nearby` Edge Function backed by Places Nearby Search (New). It does not force the Google renderer on iOS; Android alone receives the optional Google map style. The map has one lightweight query field and the shared filter sheet, but neither mutates the pin supply or creates a second recommendation pipeline; they stage context for the canonical SponSays action. Meaningful viewport movement settles through a bounded debounce before refreshing a mixed, capped marker pool. Explore requires authentication and never substitutes mock pins. Google Places records stay normalized as shared candidates; the app displays Google Maps attribution and preserves provider source URLs.
 
 Around Me and blank current-location Do share the bounded broad Nearby groups and current event source. Do reserves that map-source supply before semantic extras, then applies the normal hard filters, Result Controls, Decision Policy and finalist validation to return exactly one recommendation. Typed queries remain intent-specific and map interaction never becomes the Do product model.
 
@@ -228,7 +228,7 @@ Use Expo-bundled Inter weights and central typography, control-height, radius, s
 
 **Reason**
 
-The founder-approved direction combines the existing decision-first proportions with the Option 1 palette. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the current product legible and premium without restoring superseded map-first functionality. Central semantic tokens map Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57` and Mist `#E6E9EE` across the application. Accessible darker derivatives remain implementation tokens for text and state communication; the supplied image is palette authority, not product-layout authority.
+The founder-approved direction combines the established compact proportions and Option 1 palette with a map-first Explore home. A 30/27/20 px heading hierarchy, 54 px primary controls, 46 px secondary controls, 50 px inputs and restrained elevation keep the interface legible over the map. Central semantic tokens map Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57` and Mist `#E6E9EE` across the application. Accessible darker derivatives remain implementation tokens for text and state communication; the supplied reference governs the Explore hierarchy without authorizing numeric scores or multi-result recommendation browsing.
 
 **Future implication**
 

@@ -24,7 +24,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-`codex/mvp-controlled-rebuild` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal `codex/live-build-soft-coral` baseline `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. It keeps the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while presenting one coherent authenticated live product shell. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. `codex/live-build-soft-coral` is the reviewed baseline, and historical branches remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
+`codex/mvp-controlled-rebuild` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal `codex/live-build-soft-coral` baseline `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`. It keeps the SDK 57 discovery, verification, decision, persistence and low-friction filter foundations while presenting one coherent authenticated live product shell. Its current founder direction is a map-first Explore home with in-place search/filters and one coral SponSays action that still produces exactly one governed recommendation. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. `codex/live-build-soft-coral` is the reviewed baseline, and historical branches remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
 
 ## Stack and architecture
 
@@ -71,7 +71,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 
 ## Design rules
 
-- The current interface keeps the minimal, calm, decision-first screen structure and uses the founder-selected Option 1 palette. The reference image is colour authority only; do not restore its superseded map-first product model, numeric match score or browsing navigation.
+- The current interface uses the founder-selected Option 1 palette and the founder-approved map-first Explore composition. The reference establishes the home hierarchy—live map, search/filter controls and a coral SponSays action—but does not authorize a numeric match score, multi-result recommendation list or invented provider facts.
 - Use the shared typography and control-size tokens in `src/theme/`; preserve the compact 30/27/20 px heading hierarchy and 54 px primary controls unless a documented accessibility need requires more.
 - Location Blue `#5BA7FF` is the primary brand and navigation colour.
 - Warm Cream `#FFF6E6` is the soft supporting surface.
@@ -79,7 +79,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Action Coral `#FF6B57` is reserved for primary action moments such as **SponSays** and **I’M IN**.
 - Mist `#E6E9EE` is the neutral border and control colour.
 - Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
-- The Do screen must not become map-first. Maps belong primarily in Around Me and should support decisions rather than replace them.
+- Explore is the authenticated landing surface and may expose selectable live pins. It must hand search/filter context to the canonical engine; the map must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.
 - Show one recommendation at a time. Never expose a numeric match score.
 - **I’M IN** is the primary acceptance action; **Not this one** is secondary.
 - Keep screens warm, clear, confident and uncluttered.

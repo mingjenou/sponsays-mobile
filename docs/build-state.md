@@ -9,6 +9,8 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
+- Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
+- Map-first authenticated-entry correction: `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f` (`fix: route authenticated entry to Explore`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -16,7 +18,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed controlled-rebuild shell; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for the committed map-first Explore shell; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -41,7 +43,7 @@ Historical chats may preserve product intent, research and founder decisions. Th
 
 SponSays is a **global platform physically validated first in Adelaide**. Adelaide is the first physical validation market, not a runtime fallback, architectural home market or default result pool. Adelaide mock data is retained only as deterministic test input.
 
-**MORE INTELLIGENCE UNDERNEATH. FEWER DECISIONS ABOVE.** The normal user supplies minimal context and receives one recommendation. Filters are optional precision. Around Me remains a supporting discovery map, not the primary product.
+**MORE INTELLIGENCE UNDERNEATH. FEWER DECISIONS ABOVE.** The normal user lands on Explore, supplies minimal optional context over the live map, and receives one recommendation from SponSays. Pins may be explored, but the recommendation output remains one result rather than a directory.
 
 ## Implemented systems
 
@@ -66,6 +68,20 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## Map-first Explore home — 2026-09-19 Adelaide
+
+- Exact implementation: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` on `codex/mvp-controlled-rebuild`, based on clean, fetched and remote-equal `fe467b850822bb1ed245c62903492d17a5e1c829`.
+- Exact authenticated-entry correction: `a0b0fb1f4d713f861f5e5c3dcac2b7d26f4fab3f`; session restoration, successful sign-in, legacy onboarding exits and empty-state home actions now return to Explore rather than bypassing it through Picks.
+- Authenticated entry now lands on Explore. The platform-native live map remains full-screen beneath a compact profile/title row, a “What feels good right now?” query field, a filter action and the active filter summary.
+- The map still renders only confirmed-open PLACE/ACTIVITY candidates and current/near-now verified EVENT candidates. Native pins remain blue and turn Action Coral only while selected; the sourced preview, directions and planning actions remain intact.
+- A persistent Action Coral SponSays button sits above the tabs. The filter sheet reuses the existing three-row date/time wheel and current/city location selection and presents the same SponSays action instead of a separate Apply step.
+- The map query/filter draft crosses a bounded in-memory handoff into the existing Picks engine. Hard eligibility, Result Controls, Decision Policy, finalist validation, one immutable decision clock, exact-place/negation/rejected-place handling and exactly-one-result output are unchanged.
+- The tab labels now follow the approved first-stage shell: Explore, Picks, Saved and Me. Their interior redesign beyond the Explore home is intentionally deferred.
+- Node 22.23.2/npm 10.9.3 validation: typecheck passed; warning-free dotenv-disabled lint passed; **536/536 tests passed** with 0 failed, cancelled, skipped or todo.
+- Expo Doctor passed **21/21**. Credential-free export smoke passed with iOS at 1,521 modules/62 files and Android at 1,647 modules/66 files; exact `.expo/map-home-smoke-*` directories were removed and no `ios/` or `android/` project was generated.
+- No Supabase row, schema, migration, secret, provider configuration, Edge Function or deployment changed. No native project, historical merge/cherry-pick, Pull Request, merge or release action occurred.
+- Physical iPhone and Android acceptance are **NOT TESTED** for this exact map-first implementation. Automated checks do not establish map-tile rendering, layout fit, keyboard behavior or live-provider behavior on a physical phone.
 
 ## MVP Controlled Rebuild 1 — canonical live product shell — 2026-09-19 Adelaide
 
@@ -110,7 +126,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 - Exact implementation: `2b2400602c3846370d0f93ce9ff45bdf5178f725` on `codex/live-build-soft-coral`; the branch name is historical and does not override the current palette authority.
 - Founder palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. Shared runtime, splash, shadow and chip tokens use this system, with darker accessible derivatives for text and state communication.
-- The supplied Option 1 reference is colour authority only. Its map-first home, numeric match score, multi-result browsing and navigation model were not adopted; Do remains decision-first and SponSays still returns one recommendation.
+- At this historical palette commit, the supplied Option 1 reference was colour authority only. The later map-first Explore implementation above supersedes that layout decision while still rejecting numeric match scores and multi-result recommendation browsing.
 - Node 22.23.2/npm 10.9.3 validation: typecheck passed; dotenv-disabled lint passed; **525/525 tests passed** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21** checks.
 - Credential-free export smoke passed: iOS bundled 1,520 modules and produced 62 files; Android bundled 1,646 modules and produced 66 files. Exact paths `.expo/palette-smoke-ios` and `.expo/palette-smoke-android` were confirmed and removed; no `ios/` or `android/` directory was generated.
 - An initial lint invocation printed only the names of local public configuration variables through Expo's dotenv notice; no values were printed. Credited lint, Doctor and exports were rerun with dotenv disabled. No Supabase state, credentials, provider, migration, deployment, release or Pull Request was accessed or changed.
@@ -121,7 +137,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Branch: `codex/live-build-soft-coral`; implementation commit: `57f8069f5d517aaabca04b6b82b3bd5db6c94b70`; base: clean, remote-equal `47f83afa013c2b74375dbcb350e76f01283d3ba1` on `codex/sdk57-mvp-candidate`.
 - Historical product direction at this commit still retained the signed-out demo; it is superseded by the live-only consolidation above.
 - Around Me: healthy zero-result discovery explains that no open places/current events were found; provider failure displays the safe provider message and keeps retry behavior.
-- Visual direction: restored the archived founder Option 1B soft palette through shared tokens without restoring its map-first screen model.
+- Historical visual direction at this commit restored the archived founder Option 1B soft palette without its map-first screen model; the later Explore milestone supersedes that layout choice.
 - Current SDK 57 patches: Expo 57.0.24, Asset 57.0.18, Calendar 57.0.4, Constants 57.0.19, Location 57.0.19, Notifications 57.0.20 and Router 57.0.22.
 - Validation toolchain: Node 22.23.2 and npm 10.9.3. Clean install passed; typecheck passed; lint passed; **525/525 tests passed**; Expo Doctor **21/21 passed**.
 - Configured-client iOS export passed at 1,522 modules and Android export passed at 1,648 modules. The exact temporary directories contained 62 and 66 files and were removed; no `ios/` or `android/` directory was generated.

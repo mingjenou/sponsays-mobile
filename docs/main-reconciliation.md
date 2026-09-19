@@ -56,8 +56,8 @@ Added shared server modules cover Brave search, Google Routes, web-source inspec
 
 ## Product and UX/UI changes
 
-- Do remains decision-first and returns one recommendation, now from authenticated real/multi-source discovery.
-- Around Me is a stable native-pin current-location map with explicit refresh and contextual planning.
+- This historical reconciliation retained a decision-first Do surface; the later Map-first Explore home milestone supersedes that entry layout while preserving one recommendation from authenticated real/multi-source discovery.
+- The same stable native-pin current-location map, explicit refresh and contextual planning now underpin Explore.
 - Destination, date/time, availability, budget and party filters feed the same discovery context.
 - Presets remain one tap; custom values use focused wheels/editors and removable pills.
 - Planned, Memories, calendar/reminders, source actions and reporting/moderation were added.
