@@ -6,7 +6,13 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.5` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.2.6` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+
+## MVP-1.2.6 — selected live-map finalist validation
+
+Starting from fetched, remote-equal `MVP-1.2.5` publication `beda6774b806963421db05fddddeb451734d018f` with an explicitly authorized four-file correction inventory, implementation `05aebdfe6f18ba9edde346465f7f33605d53f93c` retains Around Me's canonical `ActivityCandidate` evidence and one decision instant, applies central Result Controls to visible supply and validates only the selected map finalist before planning. Missing, changed, invalid or stale evidence fails closed without another provider request or candidate substitution. The approximately 1 km current-location viewport, explicit moved-map refresh, native pins, authenticated live-only operation and one-result engine are unchanged.
+
+Validation passed focused map/global/Result Controls/finalist regressions **74/74**, a clean npm 10.9.3 install, typecheck, warning-free lint, the complete **554/554 tests**, Expo Doctor **21/21**, iOS export at 1,528 modules/62 files and Android export at 1,654 modules/66 files. Temporary outputs were removed from the workspace; no native projects, dependencies, credentials, Supabase/Edge state, migrations, deployment, PR, merge or release-approval actions occurred. Physical acceptance and live deployment parity remain **NOT TESTED**.
 
 ## MVP-1.2.5 — unified 1 km current-location viewport
 

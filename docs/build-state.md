@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.2.5` (`sponsays-mvp-v1.2.5`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.2.6` (`sponsays-mvp-v1.2.6`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -35,6 +35,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Compact selected-preview correction: `fefd58dd25c3fa859e72a65c48ecf9f406bcf95a` (`fix: compact selected pin preview`)
 - Numerical Age-label correction: `141bcf2b82f775e1c12f18e390aef2a205caede0` (`style: label age filters numerically`)
 - Unified 1 km current-location viewport: `d2333f0957d6794ac1ac7a38df696cf17ede5b56` (`fix: tighten current location to one kilometre`)
+- Selected live-map finalist validation: `05aebdfe6f18ba9edde346465f7f33605d53f93c` (`fix: validate selected live map finalists`)
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -92,6 +93,17 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.2.6 — selected live-map finalist validation — 2026-09-20 Adelaide
+
+- Exact implementation: `05aebdfe6f18ba9edde346465f7f33605d53f93c`, based on fetched, remote-equal `MVP-1.2.5` publication `beda6774b806963421db05fddddeb451734d018f` and the explicitly authorized four-file correction inventory.
+- Around Me now retains canonical `ActivityCandidate` evidence from the same bounded provider response, captures one immutable decision instant for discovery context, eligibility and freshness, and sends visible supply through central Result Controls before rendering pins.
+- **I’M IN** binds the selected map record to its retained canonical identity snapshot and validates only that finalist through the existing final-validation boundary. It makes no additional provider request, never substitutes another candidate and fails closed on missing, changed or invalid evidence; stale authentication, load or selection results are ignored.
+- The published approximately 1 km startup/current-location viewport, explicit moved-map refresh, native pin identity/geometry, authenticated live-only operation and one-result recommendation contract remain unchanged.
+- Node 22.23.2/npm 10.9.3 validation: focused map/global/Result Controls/finalist regressions passed **74/74**; a clean install added 832 packages and audited 833 with the existing 14 moderate transitive advisories unchanged; typecheck passed; lint passed without warnings; the complete suite passed **554/554** with 0 failed, cancelled, skipped or todo; Expo Doctor passed **21/21**.
+- Credential-free export smoke passed: iOS bundled 1,528 modules and produced 62 files; Android bundled 1,654 modules and produced 66 files. Exact temporary output was removed and no `ios/` or `android/` directory was generated.
+- No dependency, credential, Supabase, Edge Function, migration, deployment, Pull Request, merge or release-approval state changed.
+- Physical iPhone and Android selected-finalist acceptance are **NOT TESTED** for `MVP-1.2.6`; live provider/deployment parity remains a separate gate.
 
 ## MVP-1.2.5 — unified 1 km current-location viewport — 2026-09-19 Adelaide
 
