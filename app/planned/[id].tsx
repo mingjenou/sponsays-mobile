@@ -86,7 +86,7 @@ export default function PlannedDetailScreen() {
 
   const date = new Date(plan.plannedFor);
   return (
-    <ScreenContainer>
+    <ScreenContainer safeAreaEdges={['top', 'left', 'right', 'bottom']}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={24} color={colors.charcoal} /></Pressable>
       <Text style={styles.commitment}>{plan.status === 'completed' ? 'YOU DID IT.' : plan.status === 'cancelled' ? 'PLAN CANCELLED' : 'YOU’RE GOING.'}</Text>
       <Text style={styles.title}>{plan.placeName}</Text>

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, controlHeights, radius, spacing, typography } from '@/src/theme';
@@ -21,43 +21,40 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <BrandMark />
-        <View style={styles.hero}>
-          <View style={styles.sparkCircle}>
-            <Text style={styles.spark}>✦</Text>
-          </View>
-          <Text style={styles.title}>Stop deciding.{`\n`}Start experiencing.</Text>
-          <Text style={styles.copy}>
-            {isConfigured
-              ? 'Sign in for live places and events around your current location.'
-              : 'Live services are not configured on this build. Add the mobile-safe Supabase configuration, then sign in.'}
-          </Text>
+    <ScreenContainer contentStyle={styles.container} safeAreaEdges={['top', 'left', 'right', 'bottom']}>
+      <BrandMark />
+      <View style={styles.hero}>
+        <View style={styles.sparkCircle}>
+          <Text style={styles.spark}>✦</Text>
         </View>
-
-        <View style={styles.promises}>
-          {PROMISES.map((item) => (
-            <View key={item.text} style={styles.promiseRow}>
-              <View style={styles.promiseIcon}>
-                <Ionicons name={item.icon} size={19} color={colors.blueDark} />
-              </View>
-              <Text style={styles.promiseText}>{item.text}</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.actions}>
-          <PrimaryButton disabled={!isConfigured} label="START WITH LIVE PLACES" onPress={startSponsaying} />
-        </View>
+        <Text style={styles.title}>Stop deciding.{`\n`}Start experiencing.</Text>
+        <Text style={styles.copy}>
+          {isConfigured
+            ? 'Sign in for one live place or event, chosen for this moment.'
+            : 'Live services are not configured on this build. Add the mobile-safe Supabase configuration, then sign in.'}
+        </Text>
       </View>
-    </SafeAreaView>
+
+      <View style={styles.promises}>
+        {PROMISES.map((item) => (
+          <View key={item.text} style={styles.promiseRow}>
+            <View style={styles.promiseIcon}>
+              <Ionicons name={item.icon} size={19} color={colors.blueDark} />
+            </View>
+            <Text style={styles.promiseText}>{item.text}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.actions}>
+        <PrimaryButton disabled={!isConfigured} label="SIGN IN TO SPONSAYS" onPress={startSponsaying} />
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.cream },
-  container: { flex: 1, padding: spacing.xl, paddingTop: spacing.lg },
+  container: { flexGrow: 1, minHeight: '100%' },
   hero: { alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.xxl },
   sparkCircle: {
     width: 52,

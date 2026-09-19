@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
-import { router } from 'expo-router';
-import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, BackHandler, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
@@ -308,6 +308,27 @@ function AroundMeContent({ user }: { user: User }) {
     setPlanningCandidate(selected);
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (planningCandidate) {
+          if (!savingPlan) {
+            setPlanningCandidate(undefined);
+            setPlanningMessage(undefined);
+            planningPlanId.current = undefined;
+          }
+          return true;
+        }
+        if (selected) {
+          selectMarker(undefined);
+          return true;
+        }
+        return false;
+      });
+      return () => subscription.remove();
+    }, [planningCandidate, savingPlan, selected]),
+  );
+
   const viewingPhysicalLocation = mapState.location
     ? distanceInKm(
         mapState.viewport.latitude,
@@ -377,6 +398,14 @@ function AroundMeContent({ user }: { user: User }) {
               ? <ActivityIndicator size="small" color={colors.blueDark} />
               : <Ionicons name="refresh" size={20} color={refreshFailed ? colors.coralText : colors.blueDark} />}
           </Pressable>
+        ) : null}
+
+        {mapState.loadStatus === 'initial-loading' && !mapState.location && mapState.candidates.length === 0 ? (
+          <View pointerEvents="none" style={styles.loadingPanel} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.blueDark} />
+            <Text style={styles.loadingTitle}>Finding your current area…</Text>
+            <Text style={styles.loadingCopy}>Then we’ll load open places and current events from live providers.</Text>
+          </View>
         ) : null}
 
         {plannedConfirmation ? (
@@ -492,6 +521,9 @@ const styles = StyleSheet.create({
   nowLabel: { ...typography.caption, color: colors.charcoalSoft, fontSize: 10, lineHeight: 14 },
   refreshButton: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.blue, ...shadows.card },
   refreshButtonRetry: { borderColor: colors.coral },
+  loadingPanel: { position: 'absolute', top: '38%', left: spacing.xl, right: spacing.xl, alignItems: 'center', gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
+  loadingTitle: { ...typography.bodyStrong, color: colors.charcoal, textAlign: 'center' },
+  loadingCopy: { ...typography.caption, color: colors.charcoalSoft, textAlign: 'center' },
   messageBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   message: { ...typography.caption, color: colors.charcoalSoft, flex: 1 },
   confirmationBar: { position: 'absolute', top: 100, left: spacing.sm, right: spacing.sm, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.mapOverlayCream, ...shadows.card },

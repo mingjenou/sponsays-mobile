@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, iconSizes, spacing, typography } from '@/src/theme';
 
@@ -14,7 +15,16 @@ const TAB_ICONS = {
 export default function TabLayout() {
   const { loading, user } = useAuth();
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.loadingSafeArea}>
+        <View style={styles.loadingContent} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.blueDark} />
+          <Text style={styles.loadingText}>Restoring your SponSays session…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
   if (!user) return <Redirect href="/(auth)/welcome" />;
 
   return (
@@ -45,3 +55,9 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingSafeArea: { flex: 1, backgroundColor: colors.cream },
+  loadingContent: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  loadingText: { ...typography.caption, color: colors.charcoalSoft },
+});

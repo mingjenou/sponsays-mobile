@@ -35,16 +35,11 @@ test('modal render and unrelated local controls cannot invoke destination lookup
   assert.match(source, /type ExpandedCustomEditor = 'where' \| 'availability' \| 'budget' \| 'party'/);
 });
 
-test('development provider diagnostics remain manual authenticated actions', async () => {
+test('development provider diagnostics remain isolated from the authenticated product shell', async () => {
   const source = await readFile(resolve(repositoryRoot, 'app/(tabs)/me.tsx'), 'utf8');
-  const effects = [...source.matchAll(/useEffect\(\(\) => \{([\s\S]*?)\}, \[[^\]]*\]\);/g)]
-    .map((match) => match[1])
-    .join('\n');
-  assert.doesNotMatch(effects, /runLiveWebSearchSmoke|runGlobalSearchValidation|runGlobalAroundMeValidation/);
   assert.match(source, /if \(!user\) return null/);
-  assert.match(source, /\{__DEV__ \? \(/);
-  assert.match(source, /onPress=\{\(\) => void handleWebSearchSmoke\(\)\}/);
-  assert.match(source, /onPress=\{\(\) => void handleGlobalAroundMeValidation\(\)\}/);
+  assert.doesNotMatch(source, /runLiveWebSearchSmoke|runGlobalSearchValidation|runGlobalAroundMeValidation/);
+  assert.doesNotMatch(source, /Live provider diagnostics|Global location validation/);
 });
 
 test('filter rendering does not acquire Do candidates and Around Me keeps explicit refresh', async () => {

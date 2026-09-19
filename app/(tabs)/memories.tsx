@@ -19,6 +19,7 @@ export default function MemoriesScreen() {
   const [memories, setMemories] = useState<Memory[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadMessage, setLoadMessage] = useState<string>();
+  const [reloadKey, setReloadKey] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +43,9 @@ export default function MemoriesScreen() {
       return () => {
         active = false;
       };
-    }, [user]),
+    // reloadKey deliberately retriggers the focused request after a recoverable failure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [reloadKey, user]),
   );
 
   const visibleMemories: Memory[] = memories;
@@ -73,7 +76,16 @@ export default function MemoriesScreen() {
         )}
       </View>
 
-      {!loading && visibleMemories.length === 0 ? (
+      {!loading && loadMessage && visibleMemories.length === 0 ? (
+        <View style={styles.emptyWrap} accessibilityLiveRegion="polite">
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Memories couldn’t refresh."
+            message={loadMessage}
+          />
+          <PrimaryButton label="TRY AGAIN" onPress={() => setReloadKey((value) => value + 1)} />
+        </View>
+      ) : !loading && visibleMemories.length === 0 ? (
         <View style={styles.emptyWrap}>
           <EmptyState
             icon="sparkles-outline"
@@ -108,7 +120,7 @@ export default function MemoriesScreen() {
         </>
       )}
 
-      {loadMessage ? (
+      {loadMessage && visibleMemories.length > 0 ? (
         <Text accessibilityLiveRegion="polite" style={styles.loadMessage}>{loadMessage}</Text>
       ) : null}
 

@@ -18,6 +18,7 @@ export default function PlannedScreen() {
   const [plans, setPlans] = useState<PlannedExperience[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string>();
+  const [reloadKey, setReloadKey] = useState(0);
 
   useFocusEffect(useCallback(() => {
     if (!user) return undefined;
@@ -26,16 +27,21 @@ export default function PlannedScreen() {
     void getMyPlannedExperiences().then((result) => {
       if (!active) return;
       setLoading(false);
-      if (result.data) setPlans(getUpcomingPlannedExperiences(result.data));
+      if (result.data) {
+        setPlans(getUpcomingPlannedExperiences(result.data));
+        setMessage(undefined);
+      }
       else if (result.error) setMessage(result.error.message);
     });
     return () => { active = false; };
-  }, [user]));
+  // reloadKey deliberately retriggers the focused request after a recoverable failure.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadKey, user]));
 
   if (!user) return <Redirect href="/(auth)/welcome" />;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer safeAreaEdges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
         <BrandMark compact />
         <Pressable accessibilityRole="button" accessibilityLabel="Close Planned" onPress={() => router.back()} style={styles.close}>
@@ -45,7 +51,12 @@ export default function PlannedScreen() {
       <Text style={styles.eyebrow}>UPCOMING</Text>
       <Text style={styles.title}>Planned</Text>
       <Text style={styles.copy}>The good calls you’ve committed to, before they become memories.</Text>
-      {loading ? <ActivityIndicator color={colors.blueDark} style={styles.loader} /> : plans.length === 0 ? (
+      {loading ? <ActivityIndicator accessibilityLabel="Loading Planned experiences" color={colors.blueDark} style={styles.loader} /> : message && plans.length === 0 ? (
+        <View style={styles.empty} accessibilityLiveRegion="polite">
+          <EmptyState icon="cloud-offline-outline" title="Planned couldn’t refresh." message={message} />
+          <PrimaryButton label="TRY AGAIN" onPress={() => setReloadKey((value) => value + 1)} />
+        </View>
+      ) : plans.length === 0 ? (
         <View style={styles.empty}>
           <EmptyState icon="calendar-outline" title="Nothing planned yet." message="Choose I’M IN on a SponSay and it will land here." />
           <PrimaryButton label="BACK TO DO" onPress={() => router.replace('/(tabs)/do')} />
@@ -69,7 +80,7 @@ export default function PlannedScreen() {
           ))}
         </View>
       )}
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      {message && plans.length > 0 ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/memories')} style={styles.memories}><Text style={styles.memoriesText}>View Memories</Text></Pressable>
     </ScreenContainer>
   );

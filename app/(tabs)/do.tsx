@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
+  BackHandler,
   Pressable,
   StyleSheet,
   Text,
@@ -920,14 +921,15 @@ function DoContent({ user }: { user: User | null }) {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     invalidateDiscoverySession();
     router.push({
-      pathname: '/planned/[id]',
+      pathname: '/recommendation/[id]',
       params: {
-        id: planned.id,
+        id: routeKey,
+        planId: planned.id,
       },
     });
   };
 
-  const resetSession = () => {
+  const resetSession = useCallback(() => {
     decisionLifecycle.current.invalidate();
     setStatus('idle');
     setRecommendation(undefined);
@@ -947,7 +949,18 @@ function DoContent({ user }: { user: User | null }) {
     setProviderMessage(undefined);
     providerHealth.current = 'HEALTHY';
     setLocationLabel(getIdleDiscoveryLocationLabel(filters.location, Boolean(user)));
-  };
+  }, [filters.location, user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (status === 'idle') return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        resetSession();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [resetSession, status]),
+  );
 
   if (status !== 'idle') {
     return (
@@ -1018,7 +1031,7 @@ function DoContent({ user }: { user: User | null }) {
 
   return (
     <>
-      <ScreenContainer contentStyle={styles.page}>
+      <ScreenContainer contentStyle={styles.page} keyboardAware>
         <View style={styles.header}>
           <BrandMark compact />
           <View style={styles.locationPill}>
@@ -1028,7 +1041,7 @@ function DoContent({ user }: { user: User | null }) {
         </View>
 
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>What should we do?</Text>
+          <Text style={styles.heroTitle}>SponSays, what should I do?</Text>
           <Text style={styles.heroCopy}>Give me an idea, or leave it blank and let me surprise you.</Text>
         </View>
 
@@ -1082,7 +1095,7 @@ function DoContent({ user }: { user: User | null }) {
           </View>
           <View style={styles.locationCopy}>
             <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : 'Live places and events'}</Text>
-            <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : user ? 'Location is requested only when you SponSay' : 'No account or location permission required'}</Text>
+            <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : 'Location is requested only when you SponSay'}</Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>

@@ -23,8 +23,9 @@ import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation'
 
 export default function RecommendationActionScreen() {
   const { user } = useAuth();
-  const { id } = useLocalSearchParams<{
+  const { id, planId } = useLocalSearchParams<{
     id: string;
+    planId?: string;
   }>();
   const cachedRecommendation = getCachedRecommendation(id);
   const place = cachedRecommendation?.place;
@@ -49,9 +50,18 @@ export default function RecommendationActionScreen() {
 
   if (!place) {
     return (
-      <ScreenContainer contentStyle={styles.missing}>
-        <EmptyState icon="alert-circle-outline" title="That SponSay wandered off." message="Return to Do and ask for another call." />
-        <PrimaryButton label="BACK TO DO" onPress={() => router.replace('/(tabs)/do')} />
+      <ScreenContainer contentStyle={styles.missing} safeAreaEdges={['top', 'left', 'right', 'bottom']}>
+        <EmptyState
+          icon={planId ? 'calendar-outline' : 'alert-circle-outline'}
+          title={planId ? 'Your plan is still available.' : 'That SponSay wandered off.'}
+          message={planId ? 'Open Planned to continue with the accepted experience.' : 'Return to Do and ask for another call.'}
+        />
+        <PrimaryButton
+          label={planId ? 'VIEW PLAN' : 'BACK TO DO'}
+          onPress={() => planId
+            ? router.replace({ pathname: '/planned/[id]', params: { id: planId } })
+            : router.replace('/(tabs)/do')}
+        />
       </ScreenContainer>
     );
   }
@@ -90,7 +100,7 @@ export default function RecommendationActionScreen() {
     : place.estimatedDurationMinutes === undefined ? 'Not provided' : formatDuration(place.estimatedDurationMinutes);
 
   return (
-    <ScreenContainer contentStyle={styles.page}>
+    <ScreenContainer contentStyle={styles.page} safeAreaEdges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.hero}>
         <CandidateHeroImage candidate={place} showProviderAttribution={false} />
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.floatingButton, styles.backButton]}>
@@ -129,6 +139,15 @@ export default function RecommendationActionScreen() {
           icon={<Ionicons name="navigate" size={18} color={colors.brandForeground} />}
           accessibilityHint="Open directions in your maps app"
         />
+        {planId ? (
+          <PrimaryButton
+            tone="charcoal"
+            label="VIEW PLAN"
+            onPress={() => router.push({ pathname: '/planned/[id]', params: { id: planId } })}
+            icon={<Ionicons name="calendar-outline" size={18} color={colors.surface} />}
+            accessibilityHint="Open this experience in Planned"
+          />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Remove from saved' : 'Save for later'}

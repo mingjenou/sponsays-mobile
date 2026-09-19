@@ -222,7 +222,7 @@ test('normal entry routes skip legacy onboarding and Settings remains linked fro
     readFile(resolve(testDirectory, '../app/index.tsx'), 'utf8'),
     readFile(resolve(testDirectory, '../app/(tabs)/me.tsx'), 'utf8'),
   ]);
-  assert.match(welcome, /START WITH LIVE PLACES/);
+  assert.match(welcome, /SIGN IN TO SPONSAYS/);
   assert.match(welcome, /isConfigured[\s\S]*?\/\(auth\)\/sign-in/);
   assert.doesNotMatch(welcome, /demo|\/\(tabs\)\/do/i);
   assert.doesNotMatch(welcome, /\/\(auth\)\/onboarding/);

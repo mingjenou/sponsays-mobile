@@ -1,19 +1,37 @@
 import type { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/src/theme';
 
 interface ScreenContainerProps extends PropsWithChildren {
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  keyboardAware?: boolean;
+  safeAreaEdges?: readonly Edge[];
 }
 
-export function ScreenContainer({ children, scroll = true, contentStyle }: ScreenContainerProps) {
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+export function ScreenContainer({
+  children,
+  scroll = true,
+  contentStyle,
+  keyboardAware = false,
+  safeAreaEdges = ['top', 'left', 'right'],
+}: ScreenContainerProps) {
+  const content = (
+    <>
       {scroll ? (
         <ScrollView
+          alwaysBounceVertical={false}
           contentContainerStyle={[styles.content, contentStyle]}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -22,6 +40,19 @@ export function ScreenContainer({ children, scroll = true, contentStyle }: Scree
       ) : (
         <View style={[styles.content, styles.flex, contentStyle]}>{children}</View>
       )}
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={safeAreaEdges}>
+      {keyboardAware ? (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.flex}
+        >
+          {content}
+        </KeyboardAvoidingView>
+      ) : content}
     </SafeAreaView>
   );
 }

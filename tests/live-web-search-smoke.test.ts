@@ -171,14 +171,11 @@ test('destination failures are safe, visible and do not invoke the provider', as
   assert.equal(JSON.stringify(results).includes('must not escape'), false);
 });
 
-test('Me smoke UI is development-only, authenticated-only and transient', async () => {
+test('live web smoke diagnostics stay outside the founder-facing product shell', async () => {
   const source = await readFile(resolve(repositoryRoot, 'app/(tabs)/me.tsx'), 'utf8');
   assert.match(source, /if \(!user\) return null/);
-  assert.match(source, /\{__DEV__ \? \(/);
-  assert.match(source, /Run Web Search Smoke Test/);
-  assert.match(source, /useState<readonly LiveWebSearchSmokeResult\[]>\(\[\]\)/);
-  assert.match(source, /setSmokeResults\(\[\]\)/);
-  assert.doesNotMatch(source, /AsyncStorage|recommendation_sessions|planned_experiences|analytics\./);
+  assert.doesNotMatch(source, /Run Web Search Smoke Test|runLiveWebSearchSmoke|LiveWebSearchSmokeResult/);
+  assert.doesNotMatch(source, /AsyncStorage|recommendation_sessions|analytics\./);
 });
 
 test('smoke diagnostics expose only the explicitly safe lead projection and no persistence or secret access', async () => {

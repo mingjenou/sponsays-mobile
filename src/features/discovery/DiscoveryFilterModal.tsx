@@ -2,7 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -296,7 +298,11 @@ export function DiscoveryFilterModal({
       visible={visible}
     >
       <SafeAreaView accessibilityViewIsModal style={styles.safeArea}>
-        <View style={styles.header}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.keyboardView}
+        >
+          <View style={styles.header}>
           <View>
             <Text style={styles.eyebrow}>YOUR MOMENT</Text>
             <Text style={styles.title}>Filters</Text>
@@ -312,7 +318,12 @@ export function DiscoveryFilterModal({
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
           <FilterGroup label="WHEN">
             <View style={styles.presetRow}>
               <ContextChip
@@ -521,17 +532,18 @@ export function DiscoveryFilterModal({
               </View>
             ) : null}
           </FilterGroup>
-        </ScrollView>
+          </ScrollView>
 
-        <View style={styles.actions}>
-          <PrimaryButton
-            disabled={isDestinationApplyBlocked(destinationState, draft.location)}
-            label="APPLY"
-            loading={destinationState.status === 'RESOLVING'}
-            onPress={applyDraft}
-          />
-          <TextButton label="Cancel" onPress={onClose} />
-        </View>
+          <View style={styles.actions}>
+            <PrimaryButton
+              disabled={isDestinationApplyBlocked(destinationState, draft.location)}
+              label="APPLY"
+              loading={destinationState.status === 'RESOLVING'}
+              onPress={applyDraft}
+            />
+            <TextButton label="Cancel" onPress={onClose} />
+          </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
@@ -554,6 +566,7 @@ function FilterGroup({
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.cream },
+  keyboardView: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

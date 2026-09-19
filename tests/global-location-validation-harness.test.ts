@@ -303,10 +303,9 @@ test('optional regions and Unicode names remain valid while privacy and product 
   assert.doesNotMatch(harness, /Australia\/Adelaide.*fallback|adelaide_fallback/i);
   assert.doesNotMatch(harness, /persist|AsyncStorage|insert\(|upsert\(/);
   assert.match(meScreen, /if \(!user\) return null/);
-  assert.match(meScreen, /\{__DEV__ \?/);
-  assert.match(meScreen, /Quick Global Check/);
-  assert.match(meScreen, /Run Full Global Validation/);
-  assert.match(meScreen, /Around Me Global Check/);
+  assert.doesNotMatch(meScreen, /Quick Global Check|Run Full Global Validation|Around Me Global Check/);
+  assert.match(harness, /runGlobalSearchValidation/);
+  assert.match(harness, /runGlobalAroundMeValidation/);
   const requestBody = gatewaySource.slice(gatewaySource.indexOf('const webRequestBody'), gatewaySource.indexOf('const safeInspectionStatus'));
   assert.doesNotMatch(requestBody, /latitude|longitude/);
   assert.match(aroundScreen, /numberOfLines=\{1\} style=\{styles\.previewName\}/);

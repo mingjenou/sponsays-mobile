@@ -1,11 +1,20 @@
 appId: com.sponsays.preview
-name: P0 guest recommendation journey
+name: P0 authenticated live recommendation journey
 ---
 - launchApp:
     clearState: true
-- assertVisible: 'Stop deciding.*'
-- tapOn: 'Try SponSays without an account'
-- assertVisible: 'What should we do?'
+- extendedWaitUntil:
+    visible: 'Stop deciding.*'
+    timeout: 10000
+- tapOn: 'SIGN IN TO SPONSAYS'
+- tapOn: 'Email'
+- inputText: ${SPONSAYS_TEST_EMAIL}
+- tapOn: 'Password'
+- inputText: ${SPONSAYS_TEST_PASSWORD}
+- tapOn: 'SIGN IN'
+- extendedWaitUntil:
+    visible: 'SponSays, what should I do?'
+    timeout: 10000
 - tapOn: 'SponSays'
 - extendedWaitUntil:
     visible: 'SponSays says…'
@@ -13,6 +22,7 @@ name: P0 guest recommendation journey
 - tapOn: "I’M IN"
 - assertVisible: "YOU’RE GOING."
 - assertVisible: 'GET DIRECTIONS'
+- tapOn: 'VIEW PLAN'
 - tapOn: 'MARK AS DONE'
 - assertVisible: 'YOU DID IT.'
 - assertVisible: 'Good call?'
