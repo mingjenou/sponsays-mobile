@@ -31,7 +31,7 @@ test('modal render and unrelated local controls cannot invoke destination lookup
   const searchEffect = source.slice(source.indexOf('if (!visible || !destinationEditorOpen'), source.indexOf('const selectedDateKey'));
   assert.match(searchEffect, /setTimeout/);
   assert.match(searchEffect, /clearTimeout\(timer\)/);
-  assert.doesNotMatch(searchEffect, /customAvailabilityMinutes|customMaximumPriceLevel|customPartyCount/);
+  assert.doesNotMatch(searchEffect, /customAvailabilityMinutes|customMaximumBudgetDollars|customPartyCount/);
   assert.match(source, /type ExpandedCustomEditor = 'where' \| 'availability' \| 'budget' \| 'party'/);
 });
 

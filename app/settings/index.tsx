@@ -202,7 +202,6 @@ function SettingsContent({ user }: { user: User }) {
           {BUDGETS.map((budget) => (
             <ContextChip
               key={budget}
-              accent="warm"
               label={budget}
               selected={settings.budget === budget}
               onPress={() => setSettings((current) => ({ ...current, budget }))}

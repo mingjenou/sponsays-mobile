@@ -47,7 +47,7 @@ export interface DiscoveryFilters {
   budget: DiscoveryBudget;
   partySize: DiscoveryPartySize;
   customAvailabilityMinutes?: number;
-  customMaximumPriceLevel?: number;
+  customMaximumBudgetDollars?: number;
   customPartyCount?: number;
 }
 

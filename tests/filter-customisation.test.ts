@@ -8,15 +8,18 @@ import {
   changeFilterLocation,
   commitDiscoveryFilterDraft,
   createDiscoveryFilterDraft,
+  CUSTOM_BUDGET_OPTIONS,
+  CUSTOM_BUDGET_STEP_DOLLARS,
   getCustomFilterPills,
+  mapCustomBudgetToMaximumPriceLevel,
   removeCustomAvailability,
   removeCustomDestination,
-  removeCustomMaximumPriceLevel,
+  removeCustomMaximumBudget,
   removeCustomPartyCount,
   removeCustomTime,
   selectPresetAvailability,
   setCustomAvailability,
-  setCustomMaximumPriceLevel,
+  setCustomMaximumBudget,
   setCustomPartyCount,
 } from '../src/features/discovery/customFilters';
 import {
@@ -111,18 +114,23 @@ test('custom party six maps to the large-group bucket and removal restores two p
   assert.equal(removed.customPartyCount, undefined);
 });
 
-test('custom semantic budget maps to price level without fabricating currency', () => {
-  const custom = setCustomMaximumPriceLevel(createDefaultDiscoveryFilters(now), 2);
+test('custom dollar budget offers $10 steps and maps to the existing provider price boundary', () => {
+  assert.equal(CUSTOM_BUDGET_OPTIONS[0]?.label, '$10');
+  assert.equal(CUSTOM_BUDGET_OPTIONS.at(-1)?.label, '$200');
+  assert.ok(CUSTOM_BUDGET_OPTIONS.every((option, index) =>
+    option.value === (index + 1) * CUSTOM_BUDGET_STEP_DOLLARS));
+  const custom = setCustomMaximumBudget(createDefaultDiscoveryFilters(now), 80);
+  assert.equal(custom.customMaximumBudgetDollars, 80);
+  assert.equal(mapCustomBudgetToMaximumPriceLevel(80), 2);
   assert.equal(mapDiscoveryFiltersToConstraints(custom).maximumPriceLevel, 2);
-  assert.equal(getCustomFilterPills(custom).budget, 'Up to Moderate');
-  assert.doesNotMatch(getCustomFilterPills(custom).budget ?? '', /AUD|USD|GBP|EUR|JPY|\$\d/);
-  const removed = removeCustomMaximumPriceLevel(custom);
+  assert.equal(getCustomFilterPills(custom).budget, 'Up to $80');
+  const removed = removeCustomMaximumBudget(custom);
   assert.equal(removed.budget, 'flexible');
-  assert.equal(removed.customMaximumPriceLevel, undefined);
+  assert.equal(removed.customMaximumBudgetDollars, undefined);
 });
 
 test('each custom removal leaves unrelated categories untouched', () => {
-  const allCustom = setCustomMaximumPriceLevel(
+  const allCustom = setCustomMaximumBudget(
     setCustomPartyCount(
       setCustomAvailability(
         changeFilterLocation(withFutureTime(createDefaultDiscoveryFilters(now)), destination, now),
@@ -130,28 +138,28 @@ test('each custom removal leaves unrelated categories untouched', () => {
       ),
       6,
     ),
-    2,
+    80,
   );
   const withoutDuration = removeCustomAvailability(allCustom);
   assert.equal(withoutDuration.customPartyCount, 6);
-  assert.equal(withoutDuration.customMaximumPriceLevel, 2);
+  assert.equal(withoutDuration.customMaximumBudgetDollars, 80);
   assert.equal(withoutDuration.location.mode, 'destination');
   assert.equal(withoutDuration.timeMode, 'FUTURE');
   const withoutParty = removeCustomPartyCount(allCustom);
   assert.equal(withoutParty.customAvailabilityMinutes, 45);
-  assert.equal(withoutParty.customMaximumPriceLevel, 2);
-  const withoutBudget = removeCustomMaximumPriceLevel(allCustom);
+  assert.equal(withoutParty.customMaximumBudgetDollars, 80);
+  const withoutBudget = removeCustomMaximumBudget(allCustom);
   assert.equal(withoutBudget.customAvailabilityMinutes, 45);
   assert.equal(withoutBudget.customPartyCount, 6);
   const withoutTime = removeCustomTime(allCustom, now);
   assert.equal(withoutTime.location.mode, 'destination');
   assert.equal(withoutTime.customAvailabilityMinutes, 45);
-  assert.equal(withoutTime.customMaximumPriceLevel, 2);
+  assert.equal(withoutTime.customMaximumBudgetDollars, 80);
   assert.equal(withoutTime.customPartyCount, 6);
   const withoutDestination = removeCustomDestination(allCustom, 'Australia/Adelaide', now);
   assert.equal(withoutDestination.timeMode, 'FUTURE');
   assert.equal(withoutDestination.customAvailabilityMinutes, 45);
-  assert.equal(withoutDestination.customMaximumPriceLevel, 2);
+  assert.equal(withoutDestination.customMaximumBudgetDollars, 80);
   assert.equal(withoutDestination.customPartyCount, 6);
 });
 
@@ -170,13 +178,13 @@ test('custom values participate in candidate-session identity and concise summar
   const defaults = createDefaultDiscoveryFilters(now);
   const duration = setCustomAvailability(defaults, 45);
   const party = setCustomPartyCount(duration, 6);
-  const budget = setCustomMaximumPriceLevel(party, 2);
+  const budget = setCustomMaximumBudget(party, 80);
   assert.notEqual(cacheKey(defaults), cacheKey(duration));
   assert.notEqual(cacheKey(duration), cacheKey(party));
   assert.notEqual(cacheKey(party), cacheKey(budget));
   assert.equal(
     formatDiscoveryFilterSummary(budget, now),
-    'Now · Nearby · 45 min · Up to Moderate · 6 people',
+    'Now · Nearby · 45 min · Up to $80 · 6 people',
   );
 });
 
@@ -203,4 +211,9 @@ test('filter UI uses progressive single editors, category-owned pills and access
   assert.match(valueWheel, /snapToInterval=\{VALUE_WHEEL_ROW_HEIGHT\}/);
   assert.match(valueWheel, /accessibilityRole="adjustable"/);
   assert.match(valueWheel, /VALUE_WHEEL_ROW_HEIGHT = 44/);
+  const budgetGroup = modal.match(/<FilterGroup label="BUDGET">[\s\S]*?<\/FilterGroup>/)?.[0] ?? '';
+  assert.match(budgetGroup, /accessibilityLabel="Custom budget amount"/);
+  assert.match(budgetGroup, /options=\{CUSTOM_BUDGET_OPTIONS\}/);
+  assert.doesNotMatch(budgetGroup, /accent="warm"|relative budget|Low|Moderate|Very high/);
+  assert.match(modal, /customMaximumBudgetDollars/);
 });

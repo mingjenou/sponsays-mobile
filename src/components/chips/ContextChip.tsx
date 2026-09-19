@@ -5,7 +5,6 @@ interface ContextChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
-  accent?: 'blue' | 'warm';
   accessibilityLabel?: string;
 }
 
@@ -13,7 +12,6 @@ export function ContextChip({
   label,
   selected,
   onPress,
-  accent = 'blue',
   accessibilityLabel = label,
 }: ContextChipProps) {
   return (
@@ -25,7 +23,7 @@ export function ContextChip({
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        selected && (accent === 'warm' ? styles.selectedWarm : styles.selectedBlue),
+        selected && styles.selectedBlue,
         pressed && styles.pressed,
       ]}
     >
@@ -45,7 +43,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   selectedBlue: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
-  selectedWarm: { borderColor: colors.mist, backgroundColor: colors.mistSoft },
   pressed: { transform: [{ scale: 0.97 }] },
   label: { ...typography.caption, color: colors.charcoalSoft },
   selectedLabel: { color: colors.charcoal },

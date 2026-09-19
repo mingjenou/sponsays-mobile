@@ -37,7 +37,7 @@ export const buildDiscoveryCacheKey = ({
   destinationLongitude: filters.location.mode === 'destination' ? filters.location.longitude : null,
   destinationPlaceId: filters.location.mode === 'destination' ? filters.location.placeId : null,
   budget: filters.budget,
-  customMaximumPriceLevel: filters.customMaximumPriceLevel ?? null,
+  customMaximumBudgetDollars: filters.customMaximumBudgetDollars ?? null,
   partySize: filters.partySize,
   customPartyCount: filters.customPartyCount ?? null,
   radiusKm,

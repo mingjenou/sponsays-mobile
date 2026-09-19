@@ -109,7 +109,6 @@ export default function OnboardingScreen() {
                 label={option}
                 selected={budget === option}
                 onPress={() => setBudget(option)}
-                accent="warm"
               />
             ))}
           </View>

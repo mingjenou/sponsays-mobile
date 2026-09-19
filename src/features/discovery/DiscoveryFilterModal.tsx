@@ -42,14 +42,14 @@ import {
   getCustomFilterPills,
   removeCustomAvailability,
   removeCustomDestination,
-  removeCustomMaximumPriceLevel,
+  removeCustomMaximumBudget,
   removeCustomPartyCount,
   removeCustomTime,
   selectPresetAvailability,
   selectPresetBudget,
   selectPresetPartySize,
   setCustomAvailability,
-  setCustomMaximumPriceLevel,
+  setCustomMaximumBudget,
   setCustomPartyCount,
 } from './customFilters';
 import {
@@ -260,8 +260,8 @@ export function DiscoveryFilterModal({
     if (nextEditor === 'availability' && draft.customAvailabilityMinutes === undefined) {
       setDraft((current) => setCustomAvailability(current, 45));
     }
-    if (nextEditor === 'budget' && draft.customMaximumPriceLevel === undefined) {
-      setDraft((current) => setCustomMaximumPriceLevel(current, 2));
+    if (nextEditor === 'budget' && draft.customMaximumBudgetDollars === undefined) {
+      setDraft((current) => setCustomMaximumBudget(current, 50));
     }
     if (nextEditor === 'party' && draft.customPartyCount === undefined) {
       setDraft((current) => setCustomPartyCount(current, 6));
@@ -462,9 +462,8 @@ export function DiscoveryFilterModal({
               {BUDGET_OPTIONS.map((option) => (
                 <ContextChip
                   key={option.value}
-                  accent="warm"
                   label={option.label}
-                  selected={draft.customMaximumPriceLevel === undefined && draft.budget === option.value}
+                  selected={draft.customMaximumBudgetDollars === undefined && draft.budget === option.value}
                   onPress={() => {
                     setDraft((current) => selectPresetBudget(current, option.value));
                     if (expandedEditor === 'budget') setExpandedEditor(undefined);
@@ -472,10 +471,9 @@ export function DiscoveryFilterModal({
                 />
               ))}
               <ContextChip
-                accessibilityLabel="Choose a custom relative budget"
-                accent="warm"
+                accessibilityLabel="Choose a custom budget amount"
                 label="Custom"
-                selected={draft.customMaximumPriceLevel !== undefined}
+                selected={draft.customMaximumBudgetDollars !== undefined}
                 onPress={() => toggleCustomEditor('budget')}
               />
             </View>
@@ -483,7 +481,7 @@ export function DiscoveryFilterModal({
               <CustomFilterPill
                 label={customPills.budget}
                 onRemove={() => {
-                  setDraft((current) => removeCustomMaximumPriceLevel(current));
+                  setDraft((current) => removeCustomMaximumBudget(current));
                   if (expandedEditor === 'budget') setExpandedEditor(undefined);
                 }}
                 removeAccessibilityLabel={`Remove custom budget ${customPills.budget}`}
@@ -492,10 +490,10 @@ export function DiscoveryFilterModal({
             {expandedEditor === 'budget' ? (
               <View style={styles.customEditor}>
                 <ValueWheelPicker
-                  accessibilityLabel="Custom relative budget"
-                  onChange={(value) => setDraft((current) => setCustomMaximumPriceLevel(current, value))}
+                  accessibilityLabel="Custom budget amount"
+                  onChange={(value) => setDraft((current) => setCustomMaximumBudget(current, value))}
                   options={CUSTOM_BUDGET_OPTIONS}
-                  selectedValue={draft.customMaximumPriceLevel ?? 2}
+                  selectedValue={draft.customMaximumBudgetDollars ?? 50}
                 />
                 <TextButton label="Done" onPress={() => setExpandedEditor(undefined)} />
               </View>

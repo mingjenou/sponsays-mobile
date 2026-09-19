@@ -59,9 +59,9 @@ export const formatDiscoveryFilterSummary = (
   const availability = filters.customAvailabilityMinutes === undefined
     ? AVAILABILITY_OPTIONS.find((option) => option.value === normalizeDiscoveryAvailability(filters.availability))?.label
     : formatCustomDuration(filters.customAvailabilityMinutes);
-  const budget = filters.customMaximumPriceLevel === undefined
+  const budget = filters.customMaximumBudgetDollars === undefined
     ? BUDGET_OPTIONS.find((option) => option.value === filters.budget)?.label
-    : getCustomBudgetLabel(filters.customMaximumPriceLevel);
+    : getCustomBudgetLabel(filters.customMaximumBudgetDollars);
   const party = filters.customPartyCount === undefined
     ? PARTY_SIZE_OPTIONS.find((option) => option.value === filters.partySize)?.label
     : formatPartyCount(filters.customPartyCount);

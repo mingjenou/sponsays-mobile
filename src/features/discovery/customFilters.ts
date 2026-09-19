@@ -18,6 +18,9 @@ export const MAX_CUSTOM_AVAILABILITY_MINUTES = 12 * 60;
 export const CUSTOM_AVAILABILITY_STEP_MINUTES = 15;
 export const MIN_CUSTOM_PARTY_COUNT = 1;
 export const MAX_CUSTOM_PARTY_COUNT = 20;
+export const MIN_CUSTOM_BUDGET_DOLLARS = 10;
+export const MAX_CUSTOM_BUDGET_DOLLARS = 200;
+export const CUSTOM_BUDGET_STEP_DOLLARS = 10;
 
 export interface CustomFilterPillState {
   readonly time?: string;
@@ -43,13 +46,13 @@ export const CUSTOM_PARTY_OPTIONS = Array.from(
   },
 );
 
-export const CUSTOM_BUDGET_OPTIONS = [
-  { value: 0, label: 'Free' },
-  { value: 1, label: 'Low' },
-  { value: 2, label: 'Moderate' },
-  { value: 3, label: 'High' },
-  { value: 4, label: 'Very high' },
-] as const;
+export const CUSTOM_BUDGET_OPTIONS = Array.from(
+  { length: MAX_CUSTOM_BUDGET_DOLLARS / CUSTOM_BUDGET_STEP_DOLLARS },
+  (_unused, index) => {
+    const value = (index + 1) * CUSTOM_BUDGET_STEP_DOLLARS;
+    return { value, label: `$${value}` };
+  },
+);
 
 export function formatCustomDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -66,13 +69,19 @@ export function formatPartyCount(count: number): string {
 export const mapExactPartyCount = (count: number): DiscoveryPartySize =>
   count === 1 ? 'solo' : count === 2 ? 'two' : count <= 4 ? 'small_group' : 'large_group';
 
-export const getCustomBudgetLabel = (maximumPriceLevel: number): string | undefined => {
-  const option = CUSTOM_BUDGET_OPTIONS.find(({ value }) => value === maximumPriceLevel);
-  return option ? `Up to ${option.label}` : undefined;
-};
+export const getCustomBudgetLabel = (maximumBudgetDollars: number): string | undefined =>
+  CUSTOM_BUDGET_OPTIONS.some(({ value }) => value === maximumBudgetDollars)
+    ? `Up to $${maximumBudgetDollars}`
+    : undefined;
+
+/** Live providers expose relative price tiers, so exact dollar choices use a bounded compatibility tier. */
+export const mapCustomBudgetToMaximumPriceLevel = (maximumBudgetDollars: number): number =>
+  Math.min(4, Math.max(1, Math.ceil(maximumBudgetDollars / 50)));
 
 export const getEffectiveMaximumPriceLevel = (filters: DiscoveryFilters): number | undefined =>
-  filters.customMaximumPriceLevel ?? getMaximumPriceLevelForBudget(filters.budget);
+  filters.customMaximumBudgetDollars === undefined
+    ? getMaximumPriceLevelForBudget(filters.budget)
+    : mapCustomBudgetToMaximumPriceLevel(filters.customMaximumBudgetDollars);
 
 export const getCustomFilterPills = (filters: DiscoveryFilters): CustomFilterPillState => ({
   ...(filters.timeMode === 'FUTURE'
@@ -82,8 +91,8 @@ export const getCustomFilterPills = (filters: DiscoveryFilters): CustomFilterPil
   ...(filters.customAvailabilityMinutes !== undefined
     ? { availability: formatCustomDuration(filters.customAvailabilityMinutes) }
     : {}),
-  ...(filters.customMaximumPriceLevel !== undefined
-    ? { budget: getCustomBudgetLabel(filters.customMaximumPriceLevel) }
+  ...(filters.customMaximumBudgetDollars !== undefined
+    ? { budget: getCustomBudgetLabel(filters.customMaximumBudgetDollars) }
     : {}),
   ...(filters.customPartyCount !== undefined ? { party: formatPartyCount(filters.customPartyCount) } : {}),
 });
@@ -137,21 +146,24 @@ export const selectPresetBudget = (
   filters: DiscoveryFilters,
   budget: DiscoveryBudget,
 ): DiscoveryFilters => {
-  const { customMaximumPriceLevel: _removed, ...rest } = filters;
+  const { customMaximumBudgetDollars: _removed, ...rest } = filters;
   return { ...rest, budget };
 };
 
-export const setCustomMaximumPriceLevel = (
+export const setCustomMaximumBudget = (
   filters: DiscoveryFilters,
-  maximumPriceLevel: number,
+  maximumBudgetDollars: number,
 ): DiscoveryFilters => {
-  if (!Number.isInteger(maximumPriceLevel) || maximumPriceLevel < 0 || maximumPriceLevel > 4) {
-    throw new Error('Custom price level must be between Free and Very high.');
+  if (!Number.isInteger(maximumBudgetDollars) ||
+    maximumBudgetDollars < MIN_CUSTOM_BUDGET_DOLLARS ||
+    maximumBudgetDollars > MAX_CUSTOM_BUDGET_DOLLARS ||
+    maximumBudgetDollars % CUSTOM_BUDGET_STEP_DOLLARS !== 0) {
+    throw new Error('Custom budget must be between $10 and $200 in $10 steps.');
   }
-  return { ...filters, budget: 'flexible', customMaximumPriceLevel: maximumPriceLevel };
+  return { ...filters, budget: 'flexible', customMaximumBudgetDollars: maximumBudgetDollars };
 };
 
-export const removeCustomMaximumPriceLevel = (filters: DiscoveryFilters): DiscoveryFilters =>
+export const removeCustomMaximumBudget = (filters: DiscoveryFilters): DiscoveryFilters =>
   selectPresetBudget(filters, 'flexible');
 
 export const removeCustomTime = (filters: DiscoveryFilters, now: Date = new Date()): DiscoveryFilters => {
