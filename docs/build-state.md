@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.3.0` (`sponsays-mvp-v1.3.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.4.0` (`sponsays-mvp-v1.4.0`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -37,7 +37,8 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Unified 1 km current-location viewport: `d2333f0957d6794ac1ac7a38df696cf17ede5b56` (`fix: tighten current location to one kilometre`)
 - Selected live-map finalist validation: `05aebdfe6f18ba9edde346465f7f33605d53f93c` (`fix: validate selected live map finalists`)
 - Approved web and environmental-safety implementation: `d379bbcb668bec55a958e01f228ebf3278ac7003` (`feat: add approved web and environmental safety`)
-- Unpublished broad classified-discovery candidate: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` (`feat: broaden classified activity discovery`), based on published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`; not pushed, tagged, deployed, migrated or release-approved
+- Search-first Explore and separate Around Me implementation: `daf670b` (`feat: separate Explore discovery from Around Me map`)
+- Broad classified-discovery implementation included by `MVP-1.4.0`: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` (`feat: broaden classified activity discovery`), based on published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`; functions are not deployed, migrations were not applied and release approval remains open
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
@@ -45,7 +46,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed map-first Explore shell; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for the committed search-first Explore / separate Around Me shell; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -70,7 +71,7 @@ Historical chats may preserve product intent, research and founder decisions. Th
 
 SponSays is a **global platform physically validated first in Adelaide**. Adelaide is the first physical validation market, not a runtime fallback, architectural home market or default result pool. Adelaide mock data is retained only as deterministic test input.
 
-**MORE INTELLIGENCE UNDERNEATH. FEWER DECISIONS ABOVE.** The normal user lands on Explore, supplies minimal optional context over the live map, and receives one recommendation from SponSays. Pins may be explored, but the recommendation output remains one result rather than a directory.
+**MORE INTELLIGENCE UNDERNEATH. FEWER DECISIONS ABOVE.** The normal user lands on search-first Explore, supplies minimal optional context and receives one recommendation from SponSays. The separate Around Me tab retains live pins; the recommendation output remains one result rather than a directory.
 
 ## Implemented systems
 
@@ -97,6 +98,13 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility in the unpublished `6c0b47e` candidate. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.4.0 — search-first Explore and separate Around Me — 2026-09-22 Adelaide
+
+- Implementation `daf670b` makes Explore the authenticated search/filter/SponSays landing tab. Around Me retains the live map, approximately 1 km current-location viewport, explicit moved-area refresh, stable native pins and selected-finalist validation. Picks replaces Saved in tabs; the existing completed-experience Saved view is linked from Me.
+- The version also includes prior `6c0b47e` broad classified-discovery and completed-history novelty code already on this branch. Its server functions remain undeployed and no database migration was applied.
+- At the implementation SHA, Node 22.23.2/npm 10.9.3 passed **571/571** tests, typecheck and direct ESLint. Expo Doctor passed **21/21**; iOS, Android and web exports succeeded. `npm run lint` passed on the host runtime, while Expo lint's wrapper returned npm `EUSAGE` under the Node 22/npm 10 runner; direct ESLint under that same runtime passed.
+- No provider credential, authentication/RLS, Edge Function, migration or deployment changed in this navigation implementation. Physical iPhone/Android acceptance, live-provider parity and release approval remain **NOT TESTED**.
 
 ## MVP-1.3.0 — approved web and environmental safety — 2026-09-20 Adelaide
 
