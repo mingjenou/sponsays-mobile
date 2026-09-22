@@ -155,6 +155,18 @@ test('deterministic intent classification covers live music, local experiences, 
   assert.deepEqual(classifySearchIntents('', context()), ['right_now', 'open_discovery']);
 });
 
+test('open-ended evidence planning retains the entered question and selected destination time', () => {
+  const selected = context({ temporalMode: 'FUTURE', requestedDateTime: '2030-08-22T09:00:00.000Z' });
+  const request = createResolvedSearchRequest('What is there to do?', selected, 'QUICK', now);
+  const plan = createSearchPlan(request);
+  assert.equal(request.originalQuery, 'What is there to do?');
+  assert.equal(request.discoveryContext.searchCenter.source, 'destination');
+  assert.equal(request.temporalPrecedence, 'FILTER_TIME');
+  assert.equal(request.resolvedTimeWindows[0]?.startsAt, selected.requestedDateTime);
+  assert.ok(request.discoveryIntents.includes('open_discovery'));
+  assert.ok(plan.plannedQueries.every(({ query }) => query.includes('Melbourne, Australia')));
+});
+
 test('multi-day event planning emits date-scoped queries without copying coordinates', () => {
   const request = createResolvedSearchRequest('live music Tuesday to Thursday', context(), 'DEEP', now);
   const plan = createSearchPlan(request);

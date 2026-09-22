@@ -1,5 +1,8 @@
 import type { DiscoveryContext } from '../context';
 import type { DiscoverySearchIntent } from './types';
+import { isOpenEndedDiscoveryQuery } from '../openEndedQuery';
+
+export { isOpenEndedDiscoveryQuery } from '../openEndedQuery';
 
 export interface SemanticIntentClassifier {
   classify(query: string, context: DiscoveryContext): Promise<readonly DiscoverySearchIntent[]>;
@@ -30,7 +33,7 @@ export const classifySearchIntents = (
   if (!query.trim()) {
     if (context.temporalMode === 'NOW') found.push('right_now');
     found.push('open_discovery');
-  } else if (!found.length) {
+  } else if (!found.length || isOpenEndedDiscoveryQuery(query)) {
     found.push('open_discovery');
   }
   return [...new Set(found)];

@@ -13,6 +13,7 @@ import { isTwentyFourHourPlace } from './placeAvailability';
 import type { MapIntelligenceProvider } from './mapIntelligence';
 import type { EventIntelligenceProvider } from './eventIntelligence';
 import type { DiscoveryContext } from './context';
+import { isOpenEndedDiscoveryQuery } from './openEndedQuery';
 import type { ProviderHealth } from './providerTypes';
 import {
   CURRENT_LOCATION_DISCOVERY_PROFILE,
@@ -306,12 +307,16 @@ export const discoverSurpriseCandidates = async (
   options: SurpriseDiscoveryOptions,
   providers: SurpriseDiscoveryProviders,
 ): Promise<SurpriseDiscoveryResult> => {
-  if (context.searchMode !== 'EMPTY_SURPRISE' || context.query.trim()) {
-    throw new Error('Surprise discovery requires an empty Surprise context.');
+  if (!((context.searchMode === 'EMPTY_SURPRISE' && !context.query.trim()) ||
+    (context.searchMode === 'TYPED_INTENT' && isOpenEndedDiscoveryQuery(context.query)))) {
+    throw new Error('Surprise discovery requires an empty or open-ended context.');
   }
+  // Preserve the entered question on the caller's context; broad providers receive
+  // a blank provider-only context so they never text-search the generic sentence.
+  const broadContext: DiscoveryContext = { ...context, query: '', searchMode: 'EMPTY_SURPRISE' };
   const semanticContext: DiscoveryContext = {
-    ...context,
-    query: buildSurpriseProviderIntent(context),
+    ...broadContext,
+    query: buildSurpriseProviderIntent(broadContext),
     searchMode: 'TYPED_INTENT',
   };
   const common = {
@@ -325,13 +330,13 @@ export const discoverSurpriseCandidates = async (
       strategy: 'text_search',
       maxCandidates: SURPRISE_SEMANTIC_CANDIDATES,
     }),
-    providers.maps.discoverStructured(context, {
+    providers.maps.discoverStructured(broadContext, {
       ...common,
       strategy: 'broad_nearby',
       nearbyProfile: CURRENT_LOCATION_DISCOVERY_PROFILE,
       maxCandidates: SURPRISE_NEARBY_CANDIDATES,
     }),
-    providers.events.discover(context, {
+    providers.events.discover(broadContext, {
       ...common,
       maxCandidates: SURPRISE_EVENT_CANDIDATES,
     }),
@@ -551,7 +556,8 @@ export const applyFinalEmptySurpriseOutdoorInvariant = (
   candidates: readonly DiscoveryCandidate[],
   context: DiscoveryContext,
 ): { candidates: DiscoveryCandidate[]; rejectedCount: number } => {
-  if (context.query.trim() || getTemporalTimeBand(context.requestedDateTime, context.timeZone) !== 'OVERNIGHT') {
+  if ((context.query.trim() && !isOpenEndedDiscoveryQuery(context.query)) ||
+    getTemporalTimeBand(context.requestedDateTime, context.timeZone) !== 'OVERNIGHT') {
     return { candidates: [...candidates], rejectedCount: 0 };
   }
   const allowed: DiscoveryCandidate[] = [];

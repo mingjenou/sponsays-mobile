@@ -15,6 +15,7 @@ import {
   getDiscoverySourceStrategy,
   getPlaceDiscoveryStrategy,
 } from '../src/features/discovery/sourceStrategy';
+import { isOpenEndedDiscoveryQuery } from '../src/features/discovery/searchIntelligence/intentClassifier';
 import {
   isAroundMeCandidateVisible,
   mergeAroundMeCandidates,
@@ -70,12 +71,24 @@ test('empty intent stays raw-empty and routes to dedicated Surprise acquisition'
 
   const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
   assert.match(doScreen, /getPlaceDiscoveryStrategy\(query\)/);
-  assert.match(doScreen, /if \(!query\.trim\(\)\)[\s\S]*discoverSurpriseCandidates/);
+  assert.match(doScreen, /if \(getPlaceDiscoveryStrategy\(query\) === 'broad_nearby'\)[\s\S]*discoverSurpriseCandidates/);
   assert.match(doScreen, /discoverSurpriseCandidates[\s\S]*maps: googleMapsIntelligenceProvider[\s\S]*events: ticketmasterEventIntelligenceProvider/);
   assert.match(doScreen, /getDiscoverySourceStrategy\(query\)[\s\S]*ticketmasterEventIntelligenceProvider\.discover/);
   assert.match(doScreen, /placeholder="Search an idea\.\.\."/);
   assert.doesNotMatch(doScreen, /setQuery\(['"]Search an idea/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
+});
+
+test('only standalone generic questions use broad events-and-places discovery', () => {
+  for (const query of ['What is there to do?', ' WHAT\nSHOULD  I DO?! ', 'Anything to do...', "What's there to do?", 'What should we do?']) {
+    assert.equal(isOpenEndedDiscoveryQuery(query), true, query);
+    assert.equal(getPlaceDiscoveryStrategy(query), 'broad_nearby', query);
+    assert.equal(getDiscoverySourceStrategy(query), 'events_and_places', query);
+  }
+  for (const query of ['vegetarian bakery', 'live music at the venue', 'What is there to do tonight?', 'What should I do near a beach?', '']) {
+    assert.equal(isOpenEndedDiscoveryQuery(query), false, query);
+    if (query) assert.equal(getPlaceDiscoveryStrategy(query), 'text_search', query);
+  }
 });
 
 test('broad searches use the supplied current or destination center without provider fan-out', () => {

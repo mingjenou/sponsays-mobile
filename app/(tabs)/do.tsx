@@ -515,7 +515,7 @@ function DoContent({
         let rawCandidates: DiscoveryCandidate[];
         let suppliedCanonicalCandidates: readonly ActivityCandidate[] = [];
         let discoveryMessage: string | undefined;
-        if (!query.trim()) {
+        if (getPlaceDiscoveryStrategy(query) === 'broad_nearby') {
           const [surpriseResult, webEvidence, environment] = await Promise.all([
             discoverSurpriseCandidates(activeDiscoveryContext, intelligenceOptions, {
               maps: googleMapsIntelligenceProvider,

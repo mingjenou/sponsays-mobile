@@ -99,7 +99,7 @@ const providerFixture = (
   nearbyCandidates: DiscoveryCandidate[],
   eventCandidates: EventCandidate[],
 ) => {
-  const mapCalls: { query: string; strategy: string; profile?: string }[] = [];
+  const mapCalls: { query: string; strategy: string; context: DiscoveryContext; profile?: string }[] = [];
   let eventCalls = 0;
   const maps: MapIntelligenceProvider = {
     provider: 'google_maps',
@@ -113,6 +113,7 @@ const providerFixture = (
       mapCalls.push({
         query: context.query,
         strategy: options.strategy,
+        context,
         ...(options.nearbyProfile ? { profile: options.nearbyProfile } : {}),
       });
       return {
@@ -156,6 +157,40 @@ test('Empty Surprise combines semantic search, broad Around Me supply, and event
     diversityExpansionTriggered: false,
     diversityExpansionCandidateCount: 0,
   });
+});
+
+test('open-ended question retains user context while broad providers receive provider-only intent', async () => {
+  const fixture = providerFixture([], [place('open-cafe', 'cafe')], [event('open-event')]);
+  const context = discoveryContext('2030-01-16T00:30:00.000Z', 'What is there to do?');
+  const result = await discoverSurpriseCandidates(context, options, fixture.providers);
+  assert.equal(context.query, 'What is there to do?');
+  assert.equal(context.searchMode, 'TYPED_INTENT');
+  assert.deepEqual(fixture.mapCalls.map(({ strategy }) => strategy), ['text_search', 'broad_nearby']);
+  assert.notEqual(fixture.mapCalls[0]?.query, context.query);
+  assert.equal(fixture.mapCalls[1]?.query, '');
+  assert.equal(fixture.getEventCalls(), 1);
+  assert.equal(result.candidates.length, 2);
+  const destination: DiscoveryContext = {
+    ...context,
+    locationMode: 'DESTINATION',
+    searchCenter: { latitude: 51.5074, longitude: -0.1278, source: 'destination' },
+    locationLabel: 'London, United Kingdom',
+    placeId: 'selected-london',
+    timeZone: 'Europe/London',
+    requestedDateTime: '2030-06-15T18:30:00.000Z',
+  };
+  const destinationFixture = providerFixture([], [], []);
+  const empty = await discoverSurpriseCandidates(destination, options, destinationFixture.providers);
+  assert.equal(empty.candidates.length, 0);
+  assert.equal(destinationFixture.mapCalls[1]?.context.searchCenter.latitude, 51.5074);
+  assert.equal(destinationFixture.mapCalls[1]?.context.placeId, 'selected-london');
+  assert.equal(destinationFixture.mapCalls[1]?.context.timeZone, 'Europe/London');
+  assert.equal(destinationFixture.mapCalls[1]?.context.requestedDateTime, destination.requestedDateTime);
+  assert.equal(destinationFixture.mapCalls[1]?.context.filters?.availability, destination.filters?.availability);
+  await assert.rejects(
+    discoverSurpriseCandidates(discoveryContext(context.requestedDateTime, 'vegetarian bakery'), options, fixture.providers),
+    /empty or open-ended context/,
+  );
 });
 
 test('typed discovery remains distinct from the internal Empty Surprise intent', () => {
