@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.4.2` (`sponsays-mvp-v1.4.2`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.4.3` (`sponsays-mvp-v1.4.3`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -40,6 +40,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Search-first Explore and separate Around Me implementation: `daf670b` (`feat: separate Explore discovery from Around Me map`)
 - Search-first Explore visual implementation: `b075997d5bbadd2160eee5d6535aa1a7afe0d3ab` (`style: align Explore with search-first reference`)
 - Explore lower-card wording correction: `07f9a86517792bf7e17ed63b6d9c7e6ee3578279` (`style: move Explore location message into info card`)
+- Explore result-copy and approved-site description implementation: `d3050b7a94a9be56ba3899da13df1a74a67aaa2a` (`feat: refine Explore result copy and approved site descriptions`)
 - Broad classified-discovery implementation included by `MVP-1.4.0`: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` (`feat: broaden classified activity discovery`), based on published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`; functions are not deployed, migrations were not applied and release approval remains open
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
@@ -100,6 +101,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.4.3 — Explore result copy and approved-site descriptions — 2026-09-22 Adelaide
+
+- Implementation `d3050b7a94a9be56ba3899da13df1a74a67aaa2a` keeps only “SponSays is deciding…” during loading, shows a white label on an accessible dark-blue result category pill, changes the result introduction to “SPONSAYS…”, and removes “This is the one” plus the caption beneath “Show me another”.
+- Approved authoritative structured event/tourism pages may supply a bounded schema.org Event description for the selected result's subheading and preview, with existing source link/provenance. Unapproved pages and ordinary business About pages are not scraped; generic copy remains the fallback. Descriptive prose never establishes availability, lighting, shelter, weather or safety. The updated `discover-web` function is **not deployed**; live source coverage and legal reuse approval remain separate gates.
+- Node 22.23.2/npm 10.9.3 passed **578/578** tests, typecheck and lint; Deno checked `discover-web`; Expo Doctor passed **21/21**; iOS, Android and web exports completed. No dependencies, credentials, authentication/RLS, migration or deployment changed. Physical iPhone/Android acceptance remains **NOT TESTED**.
 
 ## MVP-1.4.2 — Explore lower-card wording — 2026-09-22 Adelaide
 
