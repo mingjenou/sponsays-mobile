@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.5.0` (`sponsays-mvp-v1.5.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.5.1` (`sponsays-mvp-v1.5.1`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -102,6 +102,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.5.1 — blank input uses open-ended evidence sourcing — 2026-09-22 Adelaide
+
+- Implementation `dc61edc8baacd3ef8d014f589f9cdab7f54ace87` gives a blank Explore/SponSays request the same internal “What is there to do?” approved-web search plan as the explicit question. The user query remains blank in `DiscoveryContext`, preserving spontaneous candidate sampling and original blank-query diagnostics. The existing broad Nearby, Ticketmaster events and classified web candidates continue into one bounded in-memory pool, not a new persistent database or result list.
+- Selected current/destination location, explicit filters and local time, authenticated server boundary, source authority, environmental Result Controls, completed-history novelty, replacement limits and selected-finalist validation are unchanged. No provider function, dependency, credential, authentication/RLS, migration or map viewport changed.
+- Node 22.23.2/npm 10.9.3 passed **583/583** tests and typecheck. Direct ESLint under Node 22, host `npm run lint`, Expo Doctor **21/21** and iOS/Android exports passed. Physical iPhone/Android are **NOT TESTED**; deployed `discover-web`/`discover-weather` parity and authenticated provider smoke remain `LIVE_TEST_BLOCKED`.
 
 ## MVP-1.5.0 — bounded open-ended discovery routing — 2026-09-22 Adelaide
 
