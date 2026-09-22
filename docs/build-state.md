@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.4.0` (`sponsays-mvp-v1.4.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.4.1` (`sponsays-mvp-v1.4.1`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -38,6 +38,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Selected live-map finalist validation: `05aebdfe6f18ba9edde346465f7f33605d53f93c` (`fix: validate selected live map finalists`)
 - Approved web and environmental-safety implementation: `d379bbcb668bec55a958e01f228ebf3278ac7003` (`feat: add approved web and environmental safety`)
 - Search-first Explore and separate Around Me implementation: `daf670b` (`feat: separate Explore discovery from Around Me map`)
+- Search-first Explore visual implementation: `b075997d5bbadd2160eee5d6535aa1a7afe0d3ab` (`style: align Explore with search-first reference`)
 - Broad classified-discovery implementation included by `MVP-1.4.0`: `6c0b47e08f06a82ffc7e76153e25bfc36c2caee6` (`feat: broaden classified activity discovery`), based on published `MVP-1.3.0` evidence SHA `b197cf26456ebdeb16a96cfd75ed67bb570b5b26`; functions are not deployed, migrations were not applied and release approval remains open
 - Live-only consolidation base: clean, remote-equal `dc873fb6dbf43fe03dcf22fb3153efb51fa6c158`
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
@@ -95,9 +96,15 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Planned, calendar/reminder, Memories, favourites, feedback, Read More and Show Location flows.
 - Request-generation cancellation across rapid retries and authentication changes; authenticated persistence is ordered session → shown → rejection/acceptance and remains non-blocking to reveal.
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
-- Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility in the unpublished `6c0b47e` candidate. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
+- Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.4.1 — Explore reference layout — 2026-09-22 Adelaide
+
+- Implementation `b075997d5bbadd2160eee5d6535aa1a7afe0d3ab` removes the header location bubble and moves its dynamic message below the SponSays action. The reference question, supporting line, rounded search/filter controls, below-action note and pale-blue information card restore the requested idle-screen hierarchy.
+- Search, filters, one-result decision, authenticated provider calls, Around Me map, 1 km viewport and finalist validation are unchanged. No dependency, credential, schema, migration, Edge Function or deployment changed.
+- Node 22.23.2/npm 10.9.3 checks passed **571/571** tests, typecheck and direct ESLint. Expo Doctor passed **21/21**; iOS, Android and web export succeeded. Physical device visual acceptance is **NOT TESTED** and production-readiness gates remain open.
 
 ## MVP-1.4.0 — search-first Explore and separate Around Me — 2026-09-22 Adelaide
 

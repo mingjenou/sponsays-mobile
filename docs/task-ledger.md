@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.4.1 — Explore reference layout
+
+Implementation `b075997d5bbadd2160eee5d6535aa1a7afe0d3ab` removes Explore's header location bubble, places the dynamic current/destination location message below the SponSays button and restores the supplied reference's question, supporting line, search wording, rounded controls and pale-blue information card. It changes idle-screen presentation only; authenticated search, the one-result engine, Around Me and finalist validation are unchanged.
+
+Node 22.23.2/npm 10.9.3 passed **571/571** tests, typecheck and direct ESLint. Expo Doctor passed **21/21** and iOS, Android and web exports completed. No dependency, credential, database, migration, Edge Function or deployment changed. Physical-device visual acceptance and the separate production-readiness gates remain open.
+
 ## MVP-1.4.0 — search-first Explore and separate Around Me
 
 Implementation `daf670b` replaces the map-first tab layout with search-first Explore, moves the preserved live native map to a separate Around Me tab, places Picks in the tab bar and links the existing completed-experience Saved view from Me. Authenticated entry and Explore return links target the Do engine. The approximately 1 km map viewport, live pin acquisition and selected-finalist validation remain in Around Me; no provider, database, migration, credential or Edge Function code changed.
@@ -28,7 +34,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.4.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.4.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 

@@ -74,6 +74,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 ## Design rules
 
 - The current interface uses the founder-selected Option 1 palette and search-first Explore composition. The live map is in Around Me; neither screen may introduce a numeric match score, multi-result recommendation list or invented provider facts.
+- Explore's idle screen follows the founder's search-first reference: brand header, question and supporting copy, search/filter row, one coral SponSays action, and a pale-blue information card. Keep the location-use message below the action rather than in a top-right bubble.
 - Use the shared typography and control-size tokens in `src/theme/`; preserve the compact 30/27/20 px heading hierarchy and 54 px primary controls unless a documented accessibility need requires more.
 - Location Blue `#5BA7FF` is the primary brand and navigation colour.
 - Warm Cream `#FFF6E6` is the soft supporting surface.
