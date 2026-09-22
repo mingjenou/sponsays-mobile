@@ -73,8 +73,8 @@ test('empty intent stays raw-empty and routes to dedicated Surprise acquisition'
   assert.match(doScreen, /if \(!query\.trim\(\)\)[\s\S]*discoverSurpriseCandidates/);
   assert.match(doScreen, /discoverSurpriseCandidates[\s\S]*maps: googleMapsIntelligenceProvider[\s\S]*events: ticketmasterEventIntelligenceProvider/);
   assert.match(doScreen, /getDiscoverySourceStrategy\(query\)[\s\S]*ticketmasterEventIntelligenceProvider\.discover/);
-  assert.match(doScreen, /placeholder="Surprise me\.\.\."/);
-  assert.doesNotMatch(doScreen, /setQuery\(['"]Surprise me/);
+  assert.match(doScreen, /placeholder="Search an idea\.\.\."/);
+  assert.doesNotMatch(doScreen, /setQuery\(['"]Search an idea/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
 });
 

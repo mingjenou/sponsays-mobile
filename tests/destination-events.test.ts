@@ -125,7 +125,7 @@ test('provider requests are bounded and secrets stay server-side', async () => {
   assert.match(eventEdge, /get\('TICKETMASTER_API_KEY'\)/); assert.match(eventEdge, /authClient\.auth\.getUser/);
   assert.match(destinationEdge, /get\('GOOGLE_PLACES_API_KEY'\)/); assert.match(destinationEdge, /includedPrimaryTypes: \['\(cities\)'\]/);
   assert.doesNotMatch(`${eventEdge}\n${destinationEdge}`, /body\.url|upstreamUrl/);
-  assert.match(doScreen, /placeholder="Surprise me\.\.\."/); assert.doesNotMatch(doScreen, /setQuery\(['"]Surprise me/);
+  assert.match(doScreen, /placeholder="Search an idea\.\.\."/); assert.doesNotMatch(doScreen, /setQuery\(['"]Search an idea/);
 });
 
 test('place and event candidates remain distinct even at the same venue', () => {

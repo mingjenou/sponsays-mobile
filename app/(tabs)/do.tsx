@@ -1232,14 +1232,11 @@ function DoContent({
       <ScreenContainer contentStyle={styles.page} keyboardAware>
         <View style={styles.header}>
           <BrandMark compact />
-          <View style={styles.locationPill}>
-            <Ionicons name="location-outline" size={14} color={colors.blueDark} />
-            <Text style={styles.locationText}>{locationLabel}</Text>
-          </View>
         </View>
 
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>SponSays, what should I do?</Text>
+          <Text style={styles.heroTitle}>What should we do?</Text>
+          <Text style={styles.heroCopy}>Give me an idea, or leave it blank and let me surprise you.</Text>
         </View>
 
         <View style={styles.searchSection}>
@@ -1255,7 +1252,7 @@ function DoContent({
                   invalidateDiscoverySession();
                 }}
                 onSubmitEditing={() => void decide()}
-                placeholder="Surprise me..."
+                placeholder="Search an idea..."
                 placeholderTextColor={colors.charcoalMuted}
                 returnKeyType="go"
                 style={styles.searchInput}
@@ -1283,6 +1280,21 @@ function DoContent({
             onPress={() => void decide()}
             accessibilityHint="Ask SponSays to decide on one experience from your idea and filters"
           />
+          <Text style={styles.actionNote}>
+            One recommendation. That’s the point.{"\n"}
+            {filters.location.mode === 'destination' ? `Planning in ${locationLabel}` : locationLabel}
+          </Text>
+        </View>
+
+        <View style={styles.discoveryCard}>
+          <View style={styles.discoveryIcon}>
+            <Ionicons name="navigate" size={18} color={colors.blueDark} />
+          </View>
+          <View style={styles.discoveryCopy}>
+            <Text style={styles.discoveryTitle}>Live places and events</Text>
+            <Text style={styles.discoveryDetail}>Sourced for your chosen time and place</Text>
+          </View>
+          <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>
       </ScreenContainer>
       {filtersVisible ? (
@@ -1380,22 +1392,13 @@ function RevealCard({
 
 const styles = StyleSheet.create({
   page: { paddingTop: spacing.md, paddingBottom: spacing.xl },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  locationPill: {
-    minHeight: 34,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.blueSoft,
-  },
-  locationText: { ...typography.caption, color: colors.blueDark, fontSize: 11 },
-  hero: { gap: spacing.xs, marginTop: spacing.xl },
-  heroTitle: { ...typography.display, color: colors.charcoal },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  hero: { gap: spacing.sm, marginTop: spacing.xxl },
+  heroTitle: { ...typography.display, color: colors.charcoal, maxWidth: 300 },
+  heroCopy: { ...typography.body, color: colors.charcoalSoft },
   searchSection: {
     gap: spacing.sm,
-    marginTop: spacing.xl,
+    marginTop: spacing.xxl,
   },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   searchField: {
@@ -1407,7 +1410,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     ...shadows.card,
   },
@@ -1419,13 +1422,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.blue,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.blueSoft,
   },
   filterPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   filterSummary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xxs },
   filterSummaryText: { ...typography.caption, color: colors.charcoalSoft },
-  actionSection: { marginTop: spacing.lg },
+  actionSection: { gap: spacing.sm, marginTop: spacing.lg },
+  actionNote: { ...typography.bodySmall, color: colors.charcoalMuted, textAlign: 'center' },
+  discoveryCard: {
+    minHeight: 86,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xxl,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.blueSoft,
+  },
+  discoveryIcon: {
+    width: controlHeights.icon,
+    height: controlHeights.icon,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  discoveryCopy: { flex: 1, gap: spacing.xxs },
+  discoveryTitle: { ...typography.bodyStrong, color: colors.charcoal },
+  discoveryDetail: { ...typography.bodySmall, color: colors.charcoalMuted },
   revealPage: { minHeight: '100%', paddingTop: spacing.md, paddingBottom: spacing.xl },
   overlayRoot: { flex: 1, backgroundColor: 'transparent' },
   overlayScrim: {

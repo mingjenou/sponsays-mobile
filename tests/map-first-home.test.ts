@@ -29,10 +29,17 @@ test('Explore keeps search, filters and one decision while Around Me keeps nativ
     source('app/(tabs)/do.tsx'),
     source('app/(tabs)/around-me.tsx'),
   ]);
-  assert.match(explore, /placeholder="Surprise me\.\.\."/);
+  assert.match(explore, /What should we do\?/);
+  assert.match(explore, /Give me an idea, or leave it blank and let me surprise you\./);
+  assert.match(explore, /placeholder="Search an idea\.\.\."/);
   assert.match(explore, /accessibilityLabel="Filters"/);
   assert.match(explore, /<DiscoveryFilterModal/);
   assert.match(explore, /label="SponSays"/);
+  assert.match(explore, /One recommendation\. That’s the point\./);
+  assert.match(explore, /Live places and events/);
+  assert.doesNotMatch(explore, /locationPill/);
+  assert.ok(explore.indexOf('label="SponSays"') < explore.indexOf('<Text style={styles.actionNote}>'));
+  assert.ok(explore.indexOf('<Text style={styles.actionNote}>') < explore.indexOf('<View style={styles.discoveryCard}>'));
   assert.doesNotMatch(explore, /<MapView/);
   assert.match(aroundMe, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
   assert.doesNotMatch(aroundMe, /<TextInput|<DiscoveryFilterModal|label="SponSays"/);
