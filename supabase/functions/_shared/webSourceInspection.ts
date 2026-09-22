@@ -25,6 +25,8 @@ export interface SanitizedStructuredEvent {
   readonly '@type': 'Event';
   readonly '@id'?: string;
   readonly name?: string;
+  /** Editorial copy only; never an opening, timing, availability or safety fact. */
+  readonly description?: string;
   readonly startDate?: string;
   readonly endDate?: string;
   readonly eventStatus?: string;
@@ -209,6 +211,7 @@ const sanitizeEventNode = (node: Record<string, unknown>): SanitizedStructuredEv
     '@type': 'Event',
     ...(boundedText(node['@id'], 500) ? { '@id': boundedText(node['@id'], 500) } : {}),
     ...(boundedText(node.name, 200) ? { name: boundedText(node.name, 200) } : {}),
+    ...(boundedText(node.description, 500) ? { description: boundedText(node.description, 500) } : {}),
     ...(boundedText(node.startDate, 80) ? { startDate: boundedText(node.startDate, 80) } : {}),
     ...(boundedText(node.endDate, 80) ? { endDate: boundedText(node.endDate, 80) } : {}),
     ...(boundedText(node.eventStatus, 200) ? { eventStatus: boundedText(node.eventStatus, 200) } : {}),

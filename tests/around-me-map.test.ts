@@ -148,7 +148,7 @@ test('selected preview stays compact below the centered pin', async () => {
   assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{3\} showAction=\{false\} \/>/);
   assert.doesNotMatch(screen, /previewMeta|selected\.category \? ` ·/);
   assert.match(sourceSummary, /showAction = true/);
-  assert.match(sourceSummary, /action=\{showAction \? getCandidateAction\(candidate\) : undefined\}/);
+  assert.match(sourceSummary, /action=\{showAction \? resultCopy\.subheading : undefined\}/);
   assert.doesNotMatch(previewStyle, /minHeight|maxHeight/);
   assert.match(previewStyle, /paddingHorizontal: spacing\.sm, paddingVertical: spacing\.xs/);
   assert.match(screen, /previewName: \{ \.\.\.typography\.bodyStrong/);

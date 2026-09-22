@@ -96,6 +96,7 @@ const officialSource: SourceDefinition = {
   priority: 100,
   parser: 'schema.org/Event',
   legalUsageStatus: 'APPROVED',
+  allowedUses: ['SEARCH_DISCOVERY', 'STRUCTURED_EVENT_FACTS', 'ATTRIBUTION_LINK'],
 };
 const secondarySource: SourceDefinition = {
   ...officialSource,
@@ -306,20 +307,30 @@ test('malformed, prose-only and huge irrelevant scripts cannot invent event fact
   assert.equal(huge.parseFailureCount, 1);
 });
 
-test('web inspection strips website descriptions while bounding factual fields and unsafe booking URLs', async () => {
+test('approved official structured events retain bounded website copy as presentation-only text', async () => {
   const unsafe = extractStructuredEventsFromHtml(await html('unsafe-booking.html')).structuredEvents[0]!;
   assert.equal(unsafe.offers?.url, undefined);
   const sanitized = extractStructuredEventsFromHtml(
     await html('promotional-description.html'),
   ).structuredEvents[0]!;
   assert.equal(sanitized.name, 'Promotional Copy Event');
-  assert.equal('description' in sanitized, false);
+  assert.equal(sanitized.description, 'Amazing unbelievable event that will change your life.');
   const candidate = schemaOrgEventParser.parse(sanitized, {
     source: officialSource,
     sourceUrl: 'https://official.example/event',
     retrievedAt,
   })[0]!;
-  assert.equal(candidate.description, undefined);
+  assert.equal(candidate.description, sanitized.description);
+  assert.equal(schemaOrgEventParser.parse(sanitized, {
+    source: { ...officialSource, legalUsageStatus: 'REVIEW_REQUIRED' },
+    sourceUrl: 'https://official.example/event',
+    retrievedAt,
+  })[0]?.description, undefined);
+  assert.equal(schemaOrgEventParser.parse(sanitized, {
+    source: secondarySource,
+    sourceUrl: 'https://secondary.example/event',
+    retrievedAt,
+  })[0]?.description, undefined);
 
   const longName = extractStructuredEventsFromHtml(`<script type="application/ld+json">${JSON.stringify({
     '@type': 'Event', name: 'n'.repeat(400),

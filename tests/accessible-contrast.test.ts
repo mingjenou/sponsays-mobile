@@ -21,6 +21,10 @@ test('non-button blue brand marks retain an Ink foreground meeting WCAG AA', () 
   assert.ok(contrastRatio(colors.brandForeground, colors.blue) >= 4.5);
 });
 
+test('white result category text remains readable on its dark-blue pill', () => {
+  assert.ok(contrastRatio(colors.surface, colors.blueDark) >= 4.5);
+});
+
 test('the founder-selected Option 1 palette remains exact', () => {
   assert.equal(colors.blue, '#5BA7FF');
   assert.equal(colors.creamDeep, '#FFF6E6');

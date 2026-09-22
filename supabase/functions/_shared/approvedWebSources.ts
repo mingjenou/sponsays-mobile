@@ -1,4 +1,5 @@
 import type { BraveCoarseLocality, NormalizedBraveLead } from './braveWebSearch.ts';
+import type { WebSourceInspection } from './webSourceInspection.ts';
 
 export interface ApprovedWebSource {
   readonly id: string;
@@ -43,16 +44,35 @@ export const approvedWebSourcesForLocality = (
 const normalizedDomain = (value: string): string =>
   value.trim().toLocaleLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
 
+export const isApprovedWebSourceDomain = (
+  sourceDomain: string,
+  sources: readonly ApprovedWebSource[],
+): boolean => {
+  const actual = normalizedDomain(sourceDomain);
+  return sources.some(({ domain }) => {
+    const approved = normalizedDomain(domain);
+    return actual === approved || actual.endsWith(`.${approved}`);
+  });
+};
+
+/** Unreviewed pages may supply leads, never editorial text returned to the client. */
+export const retainApprovedEditorialDescriptions = (
+  inspections: readonly WebSourceInspection[],
+  sources: readonly ApprovedWebSource[],
+): readonly WebSourceInspection[] => inspections.map((page) => ({
+  ...page,
+  structuredEvents: page.structuredEvents.map((event) => {
+    if (isApprovedWebSourceDomain(page.sourceDomain, sources)) return event;
+    const { description: _unapprovedEditorialCopy, ...facts } = event;
+    return facts;
+  }),
+}));
+
 export const filterApprovedWebLeads = (
   leads: readonly NormalizedBraveLead[],
   sources: readonly ApprovedWebSource[],
-): readonly NormalizedBraveLead[] => {
-  const domains = sources.map(({ domain }) => normalizedDomain(domain));
-  return leads.filter((lead) => {
-    const actual = normalizedDomain(lead.sourceDomain);
-    return domains.some((domain) => actual === domain || actual.endsWith(`.${domain}`));
-  });
-};
+): readonly NormalizedBraveLead[] => leads.filter((lead) =>
+  isApprovedWebSourceDomain(lead.sourceDomain, sources));
 
 export const appendApprovedSourceScope = (
   query: string,

@@ -6,12 +6,14 @@ import {
   appendApprovedSourceScope,
   approvedWebSourcesForLocality,
   filterApprovedWebLeads,
+  retainApprovedEditorialDescriptions,
 } from '../supabase/functions/_shared/approvedWebSources';
 import {
   approvedStructuredWebSourcesFor,
   mvpSourceRegistry,
 } from '../src/features/discovery/sourceRegistry';
 import { acquireApprovedWebEvidence } from '../src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
+import { getCandidateResultCopy } from '../src/features/recommendations/candidateDescription';
 import type { WebEvidenceInspectionGateway } from '../src/features/discovery/searchIntelligence/webSearchGateway';
 import type { DiscoveryContext } from '../src/features/discovery/context';
 
@@ -65,6 +67,24 @@ test('server source scope retains approved subdomains and rejects unrelated resu
   assert.equal(APPROVED_STRUCTURED_WEB_SOURCES.length, 3);
 });
 
+test('only locality-approved official pages may return structured editorial descriptions', () => {
+  const sources = approvedWebSourcesForLocality(context.coarseLocality!);
+  const inspections = [
+    { sourceDomain: 'cityofadelaide.com.au', sourceUrl: 'https://cityofadelaide.com.au/event', status: 'INSPECTED' as const,
+      retrievedAt: context.requestedDateTime, latencyMs: 1,
+      structuredEvents: [{ '@type': 'Event' as const, name: 'Approved', description: 'Official event detail.' }],
+      diagnostics: { jsonLdBlockCount: 1, parseFailureCount: 0, redirectCount: 0, bytesRead: 100 } },
+    { sourceDomain: 'unknown.example', sourceUrl: 'https://unknown.example/event', status: 'INSPECTED' as const,
+      retrievedAt: context.requestedDateTime, latencyMs: 1,
+      structuredEvents: [{ '@type': 'Event' as const, name: 'Unknown', description: 'Unreviewed promotional copy.' }],
+      diagnostics: { jsonLdBlockCount: 1, parseFailureCount: 0, redirectCount: 0, bytesRead: 100 } },
+  ];
+  const safe = retainApprovedEditorialDescriptions(inspections, sources);
+  assert.equal(safe[0]?.structuredEvents[0]?.description, 'Official event detail.');
+  assert.equal(safe[1]?.structuredEvents[0]?.description, undefined);
+  assert.equal(retainApprovedEditorialDescriptions(inspections, [])[0]?.structuredEvents[0]?.description, undefined);
+});
+
 test('one bounded inspection can produce a verified official event with provenance', async () => {
   let calls = 0;
   const gateway: WebEvidenceInspectionGateway = {
@@ -96,6 +116,7 @@ test('one bounded inspection can produce a verified official event with provenan
             '@type': 'Event',
             '@id': 'night-concert-2030',
             name: 'Night concert',
+            description: 'Local musicians fill Town Hall with new songs. Hear an evening set from emerging Adelaide artists.',
             startDate: '2030-08-20T20:30:00+09:30',
             endDate: '2030-08-20T22:00:00+09:30',
             eventStatus: 'https://schema.org/EventScheduled',
@@ -119,6 +140,10 @@ test('one bounded inspection can produce a verified official event with provenan
   assert.equal(result.recommendationCandidates.length, 1);
   assert.equal(result.canonicalCandidates[0]?.provenance[0]?.sourceId, 'city-of-adelaide-events');
   assert.equal(result.recommendationCandidates[0]?.provider, 'official_web');
+  assert.equal(
+    getCandidateResultCopy(result.recommendationCandidates[0]!).subheading,
+    'Local musicians fill Town Hall with new songs.',
+  );
   assert.equal(result.diagnostics.inspectedSourceCount, 1);
 });
 

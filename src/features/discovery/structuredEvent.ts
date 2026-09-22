@@ -92,6 +92,8 @@ const parseEvent = (
   const essentialFieldsPresent = Boolean(startsAt && venueName && latitude !== undefined && longitude !== undefined);
   const sourceConfidence = official ? 0.95 : context.source.authority === 'TOURISM' ? 0.8 : 0.6;
   const webClassification = classifyWebSource(context.source);
+  const permittedOfficialDescription = safelySourced && webClassification === 'AUTHORITATIVE' &&
+    context.source.allowedUses?.includes('STRUCTURED_EVENT_FACTS');
   const fieldsSupported = [
     ...(venueName ? ['venue' as const] : []),
     ...(latitude !== undefined && longitude !== undefined ? ['location' as const] : []),
@@ -122,7 +124,9 @@ const parseEvent = (
     activityId: text(node['@id'], 500),
     kind: 'EVENT',
     title,
-    ...(text(node.description, 500) ? { description: text(node.description, 500) } : {}),
+    ...(permittedOfficialDescription && text(node.description, 500)
+      ? { description: text(node.description, 500) }
+      : {}),
     category: 'Event',
     subcategories: [],
     tags: ['event'],

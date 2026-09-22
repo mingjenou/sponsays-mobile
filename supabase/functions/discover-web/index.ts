@@ -10,6 +10,7 @@ import {
 } from '../_shared/webSourceInspection.ts';
 import {
   approvedWebSourcesForLocality,
+  retainApprovedEditorialDescriptions,
 } from '../_shared/approvedWebSources.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -88,10 +89,13 @@ Deno.serve(async (request) => {
   const inspection = inspectionMode === WEB_SOURCE_INSPECTION_MODE
     ? await inspectBraveWebLeads(eligibleLeads)
     : undefined;
+  const safeInspections = inspection
+    ? retainApprovedEditorialDescriptions(inspection.inspections, approvedSources)
+    : undefined;
 
   return json({
     leads: eligibleLeads,
-    ...(inspection ? { inspections: inspection.inspections } : {}),
+    ...(safeInspections ? { inspections: safeInspections } : {}),
     health: 'HEALTHY',
     provider: 'brave-search',
     diagnostics: {

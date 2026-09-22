@@ -8,6 +8,7 @@ import {
   getCandidateReadMoreLabel,
   getCandidateReadMoreSourceType,
   getCandidateReadMoreUrl,
+  getCandidateResultCopy,
   getCandidateSourceName,
   isSafeSourceUrl,
   MAX_CARD_DESCRIPTION_LENGTH,
@@ -52,6 +53,22 @@ test('trusted provider prose is sanitized and safely truncated for cards', () =>
   assert.ok(description.length <= MAX_CARD_DESCRIPTION_LENGTH);
   assert.ok(description.endsWith('…'));
   assert.doesNotMatch(description, /<p>/);
+});
+
+test('approved official website event copy personalizes subheading without duplicating its lead sentence', () => {
+  const approvedEvent: EventCandidate = {
+    ...event,
+    provider: 'official_web',
+    sourceType: 'official_site',
+    sourceUrl: 'https://official.example/event',
+    description: 'Local artists turn the hall into a gallery. Explore their new installations and meet the makers.',
+  };
+  const copy = getCandidateResultCopy(approvedEvent);
+  assert.equal(copy.subheading, 'Local artists turn the hall into a gallery.');
+  assert.match(copy.description, /Explore their new installations and meet the makers/);
+  assert.doesNotMatch(copy.description, /Local artists turn the hall into a gallery/);
+  assert.equal(getCandidateResultCopy({ ...approvedEvent, provider: 'ticketmaster' }).subheading, 'See this live music performance.');
+  assert.equal(getCandidateResultCopy(place).subheading, 'Try a vegetarian meal here.');
 });
 
 test('Ticketmaster fallback uses verified event time and venue and retains its event URL', () => {

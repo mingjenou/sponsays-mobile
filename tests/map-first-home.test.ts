@@ -80,3 +80,28 @@ test('the Explore SponSays action enters the existing one-result engine', async 
   assert.match(doScreen, /label="View Experience"/);
   assert.match(doScreen, /accessibilityLabel="Show me another"/);
 });
+
+test('Explore deciding state keeps only the deciding text and hides provider messages', async () => {
+  const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(doScreen, /<Text style=\{styles\.decidingTitle\}>SponSays is deciding…<\/Text>/);
+  assert.doesNotMatch(doScreen, /One good call\. No shortlist\.|decidingCopy/);
+  assert.match(doScreen, /providerMessage && status !== 'provider-error' && status !== 'deciding'/);
+});
+
+test('the result category pill uses white type on accessible blue', async () => {
+  const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(doScreen, /categoryPill: \{[\s\S]*backgroundColor: colors\.blueDark/);
+  assert.match(doScreen, /categoryText: \{[^\n]*color: colors\.surface/);
+});
+
+test('Explore result introduction is the single SPONSAYS label', async () => {
+  const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(doScreen, /<Text style=\{styles\.resultEyebrow\}>SPONSAYS…<\/Text>/);
+  assert.doesNotMatch(doScreen, /SPONSAYS SAYS|This is the one|resultTitle/);
+});
+
+test('the result ends at Show me another without a replacement caption', async () => {
+  const doScreen = await source('app/(tabs)/do.tsx');
+  assert.match(doScreen, /accessibilityLabel="Show me another"/);
+  assert.doesNotMatch(doScreen, /replacementCopy|replacementText|Not feeling it\? I can make another call/);
+});

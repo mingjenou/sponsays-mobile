@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  getCandidateDescription,
+  getCandidateResultCopy,
   getCandidateReadMoreLabel,
   getCandidateReadMoreUrl,
   isSafeSourceUrl,
@@ -11,7 +11,6 @@ import {
 } from '@/src/features/recommendations/candidateDescription';
 import { openCandidateLocation } from '@/src/features/places/placeLinks';
 import { getCandidateMapUrl } from '@/src/features/places/candidateLocation';
-import { getCandidateAction } from '@/src/features/recommendations/candidateAction';
 import type { CandidatePresentationContext } from '@/src/features/recommendations/candidatePresentation';
 import { colors, spacing, typography } from '@/src/theme';
 import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
@@ -100,11 +99,12 @@ export function CandidateSourceSummary({
 }) {
   const canShowLocation = showLocation && Boolean(getCandidateMapUrl(candidate));
   const locationName = isEventCandidate(candidate) ? candidate.venueName ?? candidate.name : candidate.name;
+  const resultCopy = getCandidateResultCopy(candidate, presentationContext);
   return (
     <ResultSourceSummary
-      action={showAction ? getCandidateAction(candidate) : undefined}
+      action={showAction ? resultCopy.subheading : undefined}
       compact={compact}
-      description={getCandidateDescription(candidate, presentationContext)}
+      description={resultCopy.description}
       descriptionNumberOfLines={descriptionNumberOfLines}
       media={showHeroImage ? <CandidateHeroImage candidate={candidate} /> : undefined}
       providerAttribution={!showHeroImage && candidate.provider === 'google_places' ? 'Google Maps' : undefined}

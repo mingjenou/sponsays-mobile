@@ -159,14 +159,6 @@ import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
 
-const replacementCopy = (count: number): string => {
-  if (count === 1) return 'Okay, another one.';
-  if (count === 2) return 'One more?';
-  if (count === 3) return 'Another direction, coming up.';
-  if (count === MAX_REPLACEMENTS_PER_SESSION) return 'Want a different direction? Adjust the search.';
-  return 'Not feeling it? I can make another call.';
-};
-
 export default function DoScreen() {
   const { user } = useAuth();
   const { mapDecisionId: rawMapDecisionId } = useLocalSearchParams<{ mapDecisionId?: string | string[] }>();
@@ -1148,7 +1140,7 @@ function DoContent({
           </Pressable>
         </View>
 
-        {providerMessage && status !== 'provider-error' ? (
+        {providerMessage && status !== 'provider-error' && status !== 'deciding' ? (
           <Text accessibilityLiveRegion="polite" style={styles.providerMessage}>{providerMessage}</Text>
         ) : null}
 
@@ -1156,12 +1148,10 @@ function DoContent({
           <View style={styles.deciding} accessibilityLiveRegion="polite">
             <DecisionMark />
             <Text style={styles.decidingTitle}>SponSays is deciding…</Text>
-            <Text style={styles.decidingCopy}>One good call. No shortlist.</Text>
           </View>
         ) : status === 'result' && recommendation ? (
           <View style={styles.resultContent}>
-            <Text style={styles.resultEyebrow}>SPONSAYS SAYS…</Text>
-            <Text style={styles.resultTitle}>This is the one.</Text>
+            <Text style={styles.resultEyebrow}>SPONSAYS…</Text>
             <RevealCard
               recommendation={recommendation}
               canReplace={replacementCount < MAX_REPLACEMENTS_PER_SESSION}
@@ -1172,7 +1162,6 @@ function DoContent({
               onReject={rejectRecommendation}
               onReport={reportRecommendation}
             />
-            <Text style={styles.replacementText}>{replacementCopy(replacementCount)}</Text>
           </View>
         ) : (
           <View style={styles.messageCard}>
@@ -1494,7 +1483,6 @@ const styles = StyleSheet.create({
   },
   deciding: { minHeight: 440, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xxl },
   decidingTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xl, textAlign: 'center' },
-  decidingCopy: { ...typography.body, color: colors.charcoalSoft, marginTop: spacing.xs, textAlign: 'center' },
   decisionMark: {
     width: 64,
     height: 64,
@@ -1506,8 +1494,7 @@ const styles = StyleSheet.create({
   },
   markSpark: { color: colors.brandForeground, fontSize: 28 },
   resultContent: { alignItems: 'center', paddingTop: spacing.lg },
-  resultEyebrow: { ...typography.eyebrow, color: colors.blueDark },
-  resultTitle: { ...typography.heading1, color: colors.charcoal, marginTop: spacing.xs, marginBottom: spacing.sm },
+  resultEyebrow: { ...typography.eyebrow, color: colors.blueDark, marginBottom: spacing.sm },
   revealCard: {
     width: '100%',
     maxWidth: 380,
@@ -1520,18 +1507,17 @@ const styles = StyleSheet.create({
   },
   categoryPill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.blueDark,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
   },
-  categoryText: { ...typography.eyebrow, color: colors.brandForeground, fontSize: 11, lineHeight: 14 },
+  categoryText: { ...typography.eyebrow, color: colors.surface, fontSize: 11, lineHeight: 14 },
   cardContent: { padding: spacing.sm, gap: spacing.sm },
   cardTitle: { ...typography.recommendationTitle, color: colors.charcoal },
   rejectButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   rejectPressed: { opacity: 0.65 },
   rejectText: { ...typography.bodyStrong, color: colors.charcoalSoft },
-  replacementText: { ...typography.caption, color: colors.charcoalMuted, marginTop: spacing.md, textAlign: 'center' },
   messageCard: {
     minHeight: 420,
     alignItems: 'center',

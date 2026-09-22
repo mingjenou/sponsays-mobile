@@ -5,7 +5,7 @@ import {
   isTwentyFourHourPlace,
 } from '@/src/features/discovery/placeAvailability';
 import type { CandidatePresentationContext } from './candidatePresentation';
-import { getVerifiedCandidateTypes } from './candidateAction';
+import { getCandidateAction, getVerifiedCandidateTypes } from './candidateAction';
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 export { isSafeReadMoreUrl, isSafeSourceUrl } from '@/src/utils/safeSourceUrl';
@@ -256,6 +256,25 @@ export const getCandidateDescription = (
     placeLocationSentence(candidate),
     placeRatingSentence(candidate),
   ].filter(Boolean).join(' '));
+};
+
+/** Approved official-site event copy is presentation-only, never decision evidence. */
+export const getCandidateResultCopy = (
+  candidate: DiscoveryCandidate,
+  presentation?: CandidatePresentationContext,
+): { readonly subheading: string; readonly description: string } => {
+  const fallback = {
+    subheading: getCandidateAction(candidate),
+    description: getCandidateDescription(candidate, presentation),
+  };
+  if (candidate.provider !== 'official_web' || candidate.sourceType !== 'official_site') return fallback;
+  const prose = usefulProviderProse(candidate);
+  const split = prose?.match(/^(.{20,100}?[.!?])\s+(.{30,})$/);
+  if (!split) return fallback;
+  return {
+    subheading: split[1]!,
+    description: getCandidateDescription({ ...candidate, description: split[2] }, presentation),
+  };
 };
 
 export interface CandidateReadMoreLink {
