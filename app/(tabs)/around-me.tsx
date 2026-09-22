@@ -646,18 +646,13 @@ function AroundMeContent({ user }: { user: User }) {
               <View accessibilityLabel="Selected SponSays pin" style={styles.selectedIndicator} />
               <View style={styles.previewCopy}>
                 <Text numberOfLines={1} style={styles.previewName}>{selected.name}</Text>
-                <Text style={styles.previewMeta}>
-                  {mapMarkerClass(selected).toUpperCase()}
-                  {selected.category ? ` · ${selected.category}` : ''}
-                  {selected.distanceKm === undefined ? '' : ` · ${selected.distanceKm} km`}
-                </Text>
                 {eventDateLabel(selected) ? <Text style={styles.eventTime}>{eventDateLabel(selected)}</Text> : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={() => selectMarker(undefined)} style={styles.close}>
                 <Ionicons name="close" size={20} color={colors.charcoalSoft} />
               </Pressable>
             </View>
-            <CandidateSourceSummary candidate={selected} compact descriptionNumberOfLines={1} />
+            <CandidateSourceSummary candidate={selected} compact descriptionNumberOfLines={3} showAction={false} />
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={() => void openDirections(selected)} style={styles.secondaryAction}>
                 <Ionicons name="navigate-outline" size={17} color={colors.blueDark} />
@@ -762,7 +757,6 @@ const styles = StyleSheet.create({
   selectedIndicator: { width: 9, height: 9, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.coral },
   previewCopy: { flex: 1 },
   previewName: { ...typography.bodyStrong, color: colors.charcoal },
-  previewMeta: { ...typography.caption, color: colors.blueDark, marginTop: spacing.xxs },
   eventTime: { ...typography.bodyStrong, color: colors.coralText, marginTop: spacing.xxs },
   close: { width: controlHeights.icon, height: controlHeights.icon, marginTop: -spacing.xs, marginRight: -spacing.xs, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },

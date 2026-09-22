@@ -128,16 +128,22 @@ test('provider IDs deduplicate while an event and its venue can coexist', () => 
 test('marker selection opens a sourced preview without immediate navigation', async () => {
   const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
   assert.match(screen, /onPress=\{\(\) => selectMarker\(identity, \{/);
-  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{1\} \/>/);
+  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{3\} showAction=\{false\} \/>/);
   assert.match(screen, />Get Directions</);
   assert.match(screen, />I’M IN</);
   assert.doesNotMatch(screen.match(/<Marker[\s\S]*?<\/Marker>/)?.[0] ?? '', /router\./);
 });
 
 test('selected preview stays compact below the centered pin', async () => {
-  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
+  const [screen, sourceSummary] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../src/components/cards/CandidateSourceSummary.tsx'), 'utf8'),
+  ]);
   const previewStyle = screen.match(/preview: \{[^\n]+/)?.[0] ?? '';
-  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{1\} \/>/);
+  assert.match(screen, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{3\} showAction=\{false\} \/>/);
+  assert.doesNotMatch(screen, /previewMeta|selected\.category \? ` ·/);
+  assert.match(sourceSummary, /showAction = true/);
+  assert.match(sourceSummary, /action=\{showAction \? getCandidateAction\(candidate\) : undefined\}/);
   assert.doesNotMatch(previewStyle, /minHeight|maxHeight/);
   assert.match(previewStyle, /paddingHorizontal: spacing\.sm, paddingVertical: spacing\.xs/);
   assert.match(screen, /previewName: \{ \.\.\.typography\.bodyStrong/);

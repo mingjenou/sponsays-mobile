@@ -85,6 +85,7 @@ export function CandidateSourceSummary({
   candidate,
   compact = false,
   descriptionNumberOfLines,
+  showAction = true,
   showLocation = false,
   showHeroImage = false,
   presentationContext,
@@ -92,6 +93,7 @@ export function CandidateSourceSummary({
   candidate: DiscoveryCandidate;
   compact?: boolean;
   descriptionNumberOfLines?: number;
+  showAction?: boolean;
   showLocation?: boolean;
   showHeroImage?: boolean;
   presentationContext?: CandidatePresentationContext;
@@ -100,7 +102,7 @@ export function CandidateSourceSummary({
   const locationName = isEventCandidate(candidate) ? candidate.venueName ?? candidate.name : candidate.name;
   return (
     <ResultSourceSummary
-      action={getCandidateAction(candidate)}
+      action={showAction ? getCandidateAction(candidate) : undefined}
       compact={compact}
       description={getCandidateDescription(candidate, presentationContext)}
       descriptionNumberOfLines={descriptionNumberOfLines}
