@@ -36,7 +36,8 @@ test('Explore keeps search, filters and one decision while Around Me keeps nativ
   assert.match(explore, /<DiscoveryFilterModal/);
   assert.match(explore, /label="SponSays"/);
   assert.match(explore, /One recommendation\. That’s the point\./);
-  assert.match(explore, /Live places and events/);
+  assert.match(explore, /Real places when live discovery is configured/);
+  assert.match(explore, /Location is requested only when you SponSay/);
   assert.doesNotMatch(explore, /locationPill/);
   assert.ok(explore.indexOf('label="SponSays"') < explore.indexOf('<Text style={styles.actionNote}>'));
   assert.ok(explore.indexOf('<Text style={styles.actionNote}>') < explore.indexOf('<View style={styles.discoveryCard}>'));

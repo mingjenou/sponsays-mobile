@@ -1280,10 +1280,7 @@ function DoContent({
             onPress={() => void decide()}
             accessibilityHint="Ask SponSays to decide on one experience from your idea and filters"
           />
-          <Text style={styles.actionNote}>
-            One recommendation. That’s the point.{"\n"}
-            {filters.location.mode === 'destination' ? `Planning in ${locationLabel}` : locationLabel}
-          </Text>
+          <Text style={styles.actionNote}>One recommendation. That’s the point.</Text>
         </View>
 
         <View style={styles.discoveryCard}>
@@ -1291,8 +1288,12 @@ function DoContent({
             <Ionicons name="navigate" size={18} color={colors.blueDark} />
           </View>
           <View style={styles.discoveryCopy}>
-            <Text style={styles.discoveryTitle}>Live places and events</Text>
-            <Text style={styles.discoveryDetail}>Sourced for your chosen time and place</Text>
+            <Text style={styles.discoveryTitle}>Real places when live discovery is configured</Text>
+            <Text style={styles.discoveryDetail}>
+              {filters.location.mode === 'destination'
+                ? `Planning in ${locationLabel}`
+                : 'Location is requested only when you SponSay'}
+            </Text>
           </View>
           <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>

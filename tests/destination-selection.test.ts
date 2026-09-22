@@ -125,8 +125,8 @@ test('UI shows the selected destination in Explore and applies it without anothe
   assert.match(modal, /location: appliedLocation/);
   assert.doesNotMatch(modal.match(/const applyDraft = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '', /resolveDestination/);
   assert.match(doScreen, /getIdleDiscoveryLocationLabel\(filters\.location, Boolean\(authIdentity\)\)/);
-  assert.match(doScreen, /filters\.location\.mode === 'destination' \? `Planning in \$\{locationLabel\}` : locationLabel/);
-  assert.match(doScreen, /<Text style=\{styles\.actionNote\}>/);
+  assert.match(doScreen, /filters\.location\.mode === 'destination'[\s\S]*\? `Planning in \$\{locationLabel\}`[\s\S]*: 'Location is requested only when you SponSay'/);
+  assert.match(doScreen, /<Text style=\{styles\.discoveryDetail\}>/);
 });
 
 test('lookup-destination preserves server stages and the exact success contract', async () => {
