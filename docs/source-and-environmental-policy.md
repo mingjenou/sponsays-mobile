@@ -1,6 +1,6 @@
 # Discovery source and environmental policy
 
-Status: implemented candidate policy; not deployment, legal advice or release approval.
+Status: implemented candidate policy. Development `discover-web` v5 was separately deployed from the tagged `MVP-1.6.0` files; authenticated event behavior, legal/source sign-off and release approval remain open. See `docs/build-state.md` for the deployment evidence.
 
 ## Source participation boundary
 
@@ -75,6 +75,6 @@ Lighting or shelter exceptions must be structured `ActivityCandidate.attributes.
 - no unrestricted crawling, pagination, recursive link following or arbitrary URL proxy;
 - no social scraping, booking integration or user-generated factual promotion;
 - no client-side provider credentials;
-- no migration or Edge Function deployment in this milestone;
+- no migration, secret change or additional Edge Function deployment in the bounded `discover-web` deployment step;
 - no claim that broad global discovery equals globally approved factual coverage;
 - no production-readiness claim from automated tests.

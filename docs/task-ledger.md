@@ -6,9 +6,11 @@ Review state `branch-tested` means represented by the current branch and automat
 
 ## MVP-1.6.0 — event-focused bounded web discovery
 
+Separate deployment evidence, 2026-09-23 Adelaide: after clean fetched remote-equal preflight at publication SHA `0895589f33a9340447e377d1a6b1f30adc8e544d`, the founder authorized deployment. The development project `fygrpfhdfxbetpqrbame` advanced only `discover-web` v4 → v5 with all four function files byte-equal to the tagged checkout. Bundle SHA-256 `63af757ebbbc982fdab7e9f89f3feeee100987be329aae029feed8172571c5fb`; `verify_jwt=true`; unauthenticated POST HTTP 401. Authenticated event search and source configuration are **NOT VERIFIED** without a signed-in test session. No secret, migration, other function, release or production deployment changed; `discover-weather` remains absent.
+
 Implementation `593c085e749b8f60c7529f89d8a41460a13a7e81` makes blank and standalone open-ended SponSays use their one bounded, destination-local, dated web search for official events while preserving Places/Nearby as broader venue supply. Broad search leads remain non-recommendable classified pages; only approved locality-matching sources may be inspected for structured Event facts, and the three-page budget gives each matching source an initial slot. Out-of-market registered domains cannot verify an event. Existing provenance, entity/temporal, environmental, Result Controls, Decision Policy and finalist gates remain unchanged.
 
-Node 22.23.2 passed **589/589** tests, typecheck and warning-free ESLint. Host lint, Expo Doctor **21/21** and iOS/Android exports passed. Deno CLI was unavailable. No function, secret or migration was changed in the development backend. Its older deployed `discover-web` does not support structured inspection, and reviewed Sydney/Melbourne/Tokyo listing terms do not justify factual-source approval. Live event parity, physical iPhone/Android acceptance and production gates remain open.
+Node 22.23.2 passed **589/589** tests, typecheck and warning-free ESLint. Host lint, Expo Doctor **21/21** and iOS/Android exports passed. Deno CLI was unavailable. The original implementation changed no function, secret or migration in the development backend; its older `discover-web` was subsequently replaced by the separately recorded v5 deployment above. Reviewed Sydney/Melbourne/Tokyo listing terms do not justify factual-source approval. Authenticated live event parity, physical iPhone/Android acceptance and production gates remain open.
 
 ## MVP-1.5.3 — future destination finalist opening correction
 
