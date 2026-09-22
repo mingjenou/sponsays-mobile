@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.4.4 — compact result card and verified bakery copy
+
+Implementation `bbaf844c2a85a20780ef91a943e42583c3a5d74c` removes the category pill above the result title and places the retained three-dot moderation menu alongside it. Result top spacing is reduced. Bakery type evidence now wins over secondary café/vegetarian-restaurant labels for presentation, and verified day-specific opening evidence alone permits “24-hour bakery” copy. A special-day closure or missing opening periods never gains that claim. Selection, eligibility, source/provider contracts and the one-result action flow are unchanged.
+
+Node 22.23.2/npm 10.9.3 passed **578/578** tests, typecheck and lint. Expo Doctor passed **21/21** and iOS/Android/web exports completed. No dependency, credential, auth/RLS, Edge Function, migration or deployment changed. Physical-device acceptance and production readiness remain open.
+
 ## MVP-1.4.3 — Explore result copy and approved-site descriptions
 
 Implementation `d3050b7a94a9be56ba3899da13df1a74a67aaa2a` applies the five requested result-surface changes in sequence: clean deciding state; white-on-dark-blue category pill; bounded personalized subheading/description from approved authoritative structured event pages when present; “SPONSAYS…” alone above the card; and no caption below “Show me another”. Google-linked business About pages remain unapproved for fetching and retain honest category-based fallback copy. Website prose is presentation-only and cannot create eligibility, environmental exceptions or verified operating facts.
@@ -46,7 +52,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.4.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.4.4` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 
