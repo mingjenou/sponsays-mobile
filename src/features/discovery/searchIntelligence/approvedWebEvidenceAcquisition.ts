@@ -1,6 +1,7 @@
 import { entityResolution } from '../entityResolution';
 import type { ActivityCandidate } from '../activityCandidate';
 import type { DiscoveryContext } from '../context';
+import { DEFAULT_OPEN_ENDED_DISCOVERY_QUERY } from '../openEndedQuery';
 import { mvpSourceRegistry, type WebSourceClassification } from '../sourceRegistry';
 import { projectVerifiedStructuredEvent } from '../structuredEvent';
 import type { DiscoveryCandidate } from '@/src/types/place';
@@ -58,7 +59,7 @@ export const acquireClassifiedWebEvidence = async (
   gateway: WebEvidenceInspectionGateway = new SupabaseWebSearchGateway({ context }),
 ): Promise<ClassifiedWebEvidenceResult> => {
   const request = createResolvedSearchRequest(
-    context.query.trim() || 'official events and local experiences',
+    context.query.trim() || DEFAULT_OPEN_ENDED_DISCOVERY_QUERY,
     context,
     'QUICK',
     now,

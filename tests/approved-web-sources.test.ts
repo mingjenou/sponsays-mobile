@@ -185,3 +185,32 @@ test('an unregistered market performs one bounded discovery and keeps unknown pa
   assert.equal(result.diagnostics.pageClassificationCounts.DISCOVERY_ONLY, 1);
   assert.deepEqual(result.recommendationCandidates, []);
 });
+
+test('blank SponSays uses the same bounded web-evidence plan as the open-ended question', async () => {
+  const planned: { query: string; intent: string; dateKey: string }[] = [];
+  const gateway: WebEvidenceInspectionGateway = {
+    id: 'blank-open-ended-parity',
+    async search() { throw new Error('Raw lead search must not be used.'); },
+    async inspectStructuredEvents(query) {
+      planned.push({ query: query.query, intent: query.intent, dateKey: query.timeWindow.dateKey });
+      return {
+        status: 'DISABLED', latencyMs: 0, leads: [], inspections: [],
+        inspectionDiagnostics: {
+          attemptedCount: 0, successCount: 0, structuredEventCount: 0, parseFailureCount: 0, latencyMs: 0,
+        },
+      };
+    },
+  };
+  const blank: DiscoveryContext = { ...context, query: '', searchMode: 'EMPTY_SURPRISE' };
+  const explicit: DiscoveryContext = { ...context, query: 'What is there to do?', searchMode: 'TYPED_INTENT' };
+  const at = new Date(context.requestedDateTime);
+  const blankResult = await acquireApprovedWebEvidence(blank, at, gateway);
+  const explicitResult = await acquireApprovedWebEvidence(explicit, at, gateway);
+  assert.equal(planned.length, 2);
+  assert.deepEqual(planned[0], planned[1]);
+  assert.match(planned[0]!.query, /What is there to do\? Adelaide/);
+  assert.equal(planned[0]!.intent, 'open_discovery');
+  assert.equal(blank.query, '');
+  assert.equal(blankResult.diagnostics.status, 'DISABLED');
+  assert.equal(explicitResult.diagnostics.status, 'DISABLED');
+});

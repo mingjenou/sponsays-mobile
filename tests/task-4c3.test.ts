@@ -193,6 +193,22 @@ test('open-ended question retains user context while broad providers receive pro
   );
 });
 
+test('blank and explicit open-ended searches build the same bounded place-and-event pool', async () => {
+  const semantic = [place('museum', 'museum')];
+  const nearby = [place('cafe', 'cafe', { source: 'google_places_nearby_search' })];
+  const scheduled = [event('concert')];
+  const blank = await discoverSurpriseCandidates(
+    discoveryContext(), options, providerFixture(semantic, nearby, scheduled).providers,
+  );
+  const explicit = await discoverSurpriseCandidates(
+    discoveryContext(undefined, 'What is there to do?'), options,
+    providerFixture(semantic, nearby, scheduled).providers,
+  );
+  assert.deepEqual(explicit.candidates.map(({ providerId }) => providerId),
+    blank.candidates.map(({ providerId }) => providerId));
+  assert.deepEqual(explicit.diagnostics.sourceDistribution, blank.diagnostics.sourceDistribution);
+});
+
 test('typed discovery remains distinct from the internal Empty Surprise intent', () => {
   const blank = discoveryContext();
   const typed = discoveryContext(blank.requestedDateTime, 'Japanese food');
