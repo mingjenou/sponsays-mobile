@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.5.2 — changed-city and future-time result recovery
+
+Implementation `f6fa34ab831a92b2b418b1bcf4fd914cb244a250` feeds typed recommendation selection from the exact Result Controls eligible pool, as blank Surprise already did. Previously, a typed search could choose an environmentally excluded or suppressed raw candidate and show a finalist-verification error even while an eligible alternative existed. The date/time wheel also commits gentle drags that produce no momentum-end event. Destination/time provider-request and rainy future-city selection regressions were added without relaxing opening, source, weather, darkness, suppression or finalist gates.
+
+Node 22.23.2 passed **586/586** tests, typecheck and warning-free direct ESLint. Host lint, Expo Doctor **21/21** and iOS/Android exports passed. No provider function was deployed, no migration was applied and no credential or authentication/RLS changed. The exact physical iPhone/Android behavior, authenticated live-provider parity and the founder's failing city/time case are **NOT TESTED**.
+
 ## MVP-1.5.1 — blank input uses open-ended evidence sourcing
 
 Implementation `dc61edc8baacd3ef8d014f589f9cdab7f54ace87` aligns the approved-web evidence plan for blank Explore input with the explicit “What is there to do?” question. Blank user context stays blank for spontaneous selection; the existing broad Nearby, Ticketmaster and classified-web candidates enter the same governed in-memory pool and exactly one result. It adds no persistent candidate database, provider call, source authority or eligibility exception.
@@ -64,7 +70,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.5.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.5.2` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 

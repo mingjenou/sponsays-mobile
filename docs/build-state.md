@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.5.1` (`sponsays-mvp-v1.5.1`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.5.2` (`sponsays-mvp-v1.5.2`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -102,6 +102,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.5.2 — changed-city and future-time result recovery — 2026-09-23 Adelaide
+
+- Implementation `f6fa34ab831a92b2b418b1bcf4fd914cb244a250` makes typed searches pass only the centrally Result-Controlled eligible pool into one-result selection. This closes the path where an excluded outdoor, suppressed or otherwise unverified candidate could be selected and then fail the finalist gate despite another valid candidate in the selected city/time pool. The prior edition's raw-pool handoff is not restored because it bypassed the newer safety controls.
+- The date/time wheel now commits gentle drags without momentum while preserving its momentum-end behavior. A combined destination/future-time test confirms selected city coordinates, IANA timezone and local instant reach Places, Nearby and event provider requests; a rainy future-city regression confirms the safe indoor candidate remains selectable. No eligibility rule, source authority, 1 km map viewport, authentication/RLS, provider function, migration or credential changed.
+- Node 22.23.2 passed **586/586** tests, typecheck and warning-free direct ESLint; host lint, Expo Doctor **21/21** and iOS/Android exports passed. Physical iPhone/Android gesture and result acceptance are **NOT TESTED**. Live deployed-provider parity and the user's specific failing city/time remain unverified; production-readiness gates remain open.
 
 ## MVP-1.5.1 — blank input uses open-ended evidence sourcing — 2026-09-22 Adelaide
 
