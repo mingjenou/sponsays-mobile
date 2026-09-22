@@ -21,7 +21,12 @@ import {
   getDoSearchRadiusMeters,
 } from '../src/features/recommendations/distanceStrategy';
 import { SPONTANEOUS_CONFIG } from '../src/features/recommendations/engine/weights';
-import { applyHardFilters } from '../src/features/recommendations/engine/filters';
+import {
+  applyHardFilters,
+  createEligibilityContextFromRecommendation,
+} from '../src/features/recommendations/engine/filters';
+import { makeRecommendation } from '../src/features/recommendations/engine';
+import { buildResultControlledPool } from '../src/features/recommendations/resultControls';
 import type { RecommendationContext } from '../src/features/recommendations/engine';
 import type { DiscoveryFilters } from '../src/features/discovery/types';
 import type { EventCandidate, PlaceCandidate } from '../src/types/place';
@@ -259,4 +264,30 @@ test('provider-incomplete recovery uses friendly copy instead of the genuine-zer
   assert.match(doScreen, /providerContractRecovery/);
   assert.match(doScreen, /We couldn't verify opening hours for this search\. Try again shortly\./);
   assert.match(doScreen, /providerContractRecovery[\s\S]*'provider-error'/);
+});
+
+test('typed searches select only the Result Controls eligible pool', async () => {
+  const doScreen = await readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8');
+  assert.match(doScreen, /let balancedRecommendationCandidates = sharedEligibilityPool\.eligibleCandidates;/);
+  assert.match(doScreen, /makeRecommendation\(\s*activeCandidates,/);
+});
+
+test('a rainy future city search keeps the verified indoor option instead of the excluded outdoor place', () => {
+  const hours = [{ open: { day: 3, hour: 18, minute: 0 }, close: { day: 3, hour: 23, minute: 0 } }];
+  const outdoor = { ...place('park', hours), primaryType: 'park', types: ['park'], tags: ['outdoors'] };
+  const indoor = place('restaurant', hours);
+  const context = recommendationContext('FUTURE', selected, 'Australia/Melbourne');
+  const controlled = buildResultControlledPool(
+    [outdoor, indoor],
+    createEligibilityContextFromRecommendation(context, beforeSelected),
+    { evidenceFor: () => ({
+      environmentalAssessmentRequired: true,
+      environmentalContext: {
+        observedAt: selected, retrievedAt: beforeSelected.toISOString(),
+        precipitation: 'rain', provider: 'test-weather', legalUsageStatus: 'APPROVED',
+      },
+    }) },
+  );
+  assert.deepEqual(controlled.eligibleCandidates.map(({ id }) => id), ['restaurant']);
+  assert.equal(makeRecommendation(controlled.eligibleCandidates, context, () => 0.5, undefined, beforeSelected)?.place.id, 'restaurant');
 });

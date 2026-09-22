@@ -772,7 +772,10 @@ function DoContent({
       );
     }
     const hardEligibleCount = sharedEligibilityPool.eligibleCandidates.length;
-    let balancedRecommendationCandidates = candidates ?? [];
+    // The exact pool passed to selection must retain Result Controls decisions.
+    // Typed searches do not create a Surprise session, but still need the same
+    // environmental, suppression and source-policy exclusions before selection.
+    let balancedRecommendationCandidates = sharedEligibilityPool.eligibleCandidates;
     if (surpriseSession.current) {
       const recommendationPool = buildSurpriseRecommendationPool(
         surpriseSession.current,

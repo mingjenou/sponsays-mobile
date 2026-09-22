@@ -382,6 +382,8 @@ test('the visible discovery CTA is exactly SponSays and filter editing remains s
   assert.doesNotMatch(modal, /DateSlider|TimeSlider|horizontal/);
   assert.match(modal, /DateTimeWheelPicker/);
   assert.match(wheel, /snapToInterval=\{DATE_TIME_WHEEL_ROW_HEIGHT\}/);
+  assert.match(wheel, /onScrollEndDrag=\{settleAfterDrag\}/);
+  assert.match(wheel, /onMomentumScrollBegin=\{clearDragSettle\}/);
   assert.match(wheel, /onMomentumScrollEnd=\{settleSelection\}/);
   assert.match(wheel, /accessibilityRole="adjustable"/);
   assert.match(doScreen, /onChangeText=\{\(nextQuery\) => \{[\s\S]*invalidateDiscoverySession\(\)/);

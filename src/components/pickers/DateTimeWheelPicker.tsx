@@ -101,6 +101,7 @@ function WheelColumn({
   selectedKey: string;
 }) {
   const scrollRef = useRef<ScrollView>(null);
+  const dragSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canonicalSelectedIndex = Math.max(0, options.findIndex((option) => option.key === selectedKey));
   const selectedIndex = circular
     ? getRollingTimeMiddleIndex(canonicalSelectedIndex, options.length)
@@ -115,6 +116,8 @@ function WheelColumn({
     scrollRef.current?.scrollTo({ y: index * DATE_TIME_WHEEL_ROW_HEIGHT, animated });
   };
   const selectIndex = (index: number) => {
+    if (dragSettleTimer.current) clearTimeout(dragSettleTimer.current);
+    dragSettleTimer.current = null;
     const canonicalIndex = circular
       ? normalizeRollingTimeIndex(index, options.length)
       : Math.max(0, Math.min(options.length - 1, index));
@@ -143,8 +146,26 @@ function WheelColumn({
   };
 
   useEffect(() => { scrollToIndex(selectedIndex, false); }, [selectedIndex]);
+  useEffect(() => () => {
+    if (dragSettleTimer.current) clearTimeout(dragSettleTimer.current);
+  }, []);
+  const clearDragSettle = () => {
+    if (dragSettleTimer.current) clearTimeout(dragSettleTimer.current);
+    dragSettleTimer.current = null;
+  };
   const settleSelection = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    clearDragSettle();
     selectIndex(Math.round(event.nativeEvent.contentOffset.y / DATE_TIME_WHEEL_ROW_HEIGHT));
+  };
+  const settleAfterDrag = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    clearDragSettle();
+    const index = Math.round(event.nativeEvent.contentOffset.y / DATE_TIME_WHEEL_ROW_HEIGHT);
+    // A gentle drag may not produce a momentum-end event. Commit its snapped
+    // row after a short delay, cancelled if momentum starts in the meantime.
+    dragSettleTimer.current = setTimeout(() => {
+      dragSettleTimer.current = null;
+      selectIndex(index);
+    }, 180);
   };
 
   return (
@@ -165,6 +186,8 @@ function WheelColumn({
         importantForAccessibility="no-hide-descendants"
         nestedScrollEnabled
         onContentSizeChange={() => scrollToIndex(selectedIndex, false)}
+        onScrollEndDrag={settleAfterDrag}
+        onMomentumScrollBegin={clearDragSettle}
         onMomentumScrollEnd={settleSelection}
         showsVerticalScrollIndicator={false}
         snapToInterval={DATE_TIME_WHEEL_ROW_HEIGHT}

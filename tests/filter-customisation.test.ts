@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildDiscoveryCacheKey } from '../src/features/discovery/cacheKey';
+import { createDoDiscoveryContext } from '../src/features/discovery/context';
 import {
   changeFilterLocation,
   commitDiscoveryFilterDraft,
@@ -34,7 +35,9 @@ import {
   PARTY_SIZE_OPTIONS,
 } from '../src/features/discovery/options';
 import type { DiscoveryFilters, DiscoveryLocationSelection } from '../src/features/discovery/types';
+import { buildDiscoveryProviderRequests } from '../src/features/discovery/providerRequests';
 import { getEffectiveAvailabilityMinutes } from '../src/features/discovery/whatsOnNow';
+import { resolveZonedDateTime } from '../src/features/discovery/zonedWhen';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const now = new Date('2030-08-20T00:00:00.000Z');
@@ -186,6 +189,34 @@ test('draft cancellation leaves active filters unchanged while Apply commits the
   const applied = commitDiscoveryFilterDraft(draft);
   assert.equal(applied.customAvailabilityMinutes, 45);
   assert.notEqual(applied, draft);
+});
+
+test('applying another city and future time sends that city and local instant to live providers', () => {
+  const changed = changeFilterLocation(createDefaultDiscoveryFilters(now), destination, now);
+  const requestedDateTime = resolveZonedDateTime('2030-08-28', '19:30', destination.timeZone);
+  const applied = commitDiscoveryFilterDraft({
+    ...changed,
+    timeMode: 'FUTURE',
+    requestedLocalDate: '2030-08-28',
+    requestedLocalTime: '19:30',
+    requestedDateTime,
+  });
+  const context = createDoDiscoveryContext({
+    mode: 'destination', source: 'destination',
+    latitude: destination.latitude, longitude: destination.longitude,
+    label: destination.label, placeId: destination.placeId, timeZone: destination.timeZone,
+  }, '', applied);
+  assert.ok(context);
+  const requests = buildDiscoveryProviderRequests({
+    context, radiusMeters: 20_000, maxCandidates: 20,
+    availabilityMinutes: 180, nowWindowMinutes: 180,
+  });
+  assert.equal(requestedDateTime, '2030-08-28T10:30:00.000Z');
+  assert.deepEqual([requests.places.latitude, requests.places.longitude], [destination.latitude, destination.longitude]);
+  assert.equal(requests.places.requestedDateTime, requestedDateTime);
+  assert.equal(requests.events.destinationTimeZone, destination.timeZone);
+  assert.equal(requests.events.requestedDateTime, requestedDateTime);
+  assert.equal(requests.nearby.requireConfirmedOpenNow, false);
 });
 
 test('custom values participate in candidate-session identity and concise summary copy', () => {
