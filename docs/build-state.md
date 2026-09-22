@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.5.3` (`sponsays-mvp-v1.5.3`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.6.0` (`sponsays-mvp-v1.6.0`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -50,7 +50,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed search-first Explore / separate Around Me shell and bounded open-ended discovery routing; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for event-focused open-ended web evidence and the search-first Explore / separate Around Me shell; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -102,6 +102,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.6.0 — event-focused bounded web discovery — 2026-09-23 Adelaide
+
+- Implementation `593c085e749b8f60c7529f89d8a41460a13a7e81` sends the single blank/open-ended web-evidence search toward dated official events while Places/Nearby retain enduring-venue supply. Specific typed searches keep their own intent. Up to eight safe search leads remain classified; only approved locality-matching domains are eligible for the three-page structured-event inspection, with first-page source diversity. A registered Adelaide page cannot verify an event for London or another out-of-market request.
+- Existing schema.org extraction, provenance, entity/temporal checks, Result Controls, Decision Policy, one-result output and selected-finalist validation remain mandatory. Sydney, Melbourne and Tokyo listing sites reviewed in `docs/source-and-environmental-policy.md` remain discovery-only pending source-use approval. No unrestricted crawl, auth/RLS change, client credential, migration or deployment occurred.
+- Node 22.23.2 passed **589/589** tests, typecheck and warning-free direct ESLint; host lint, Expo Doctor **21/21**, and iOS/Android exports passed. Deno CLI was unavailable for a separate function check. This is local source/export evidence only. The development backend still runs an older `discover-web` without structured inspection, so this version does **not** establish live web-event results; authenticated provider parity and physical iPhone/Android acceptance remain open.
 
 ## MVP-1.5.3 — future destination finalist opening correction — 2026-09-23 Adelaide
 

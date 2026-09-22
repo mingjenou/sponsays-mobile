@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.6.0 — event-focused bounded web discovery
+
+Implementation `593c085e749b8f60c7529f89d8a41460a13a7e81` makes blank and standalone open-ended SponSays use their one bounded, destination-local, dated web search for official events while preserving Places/Nearby as broader venue supply. Broad search leads remain non-recommendable classified pages; only approved locality-matching sources may be inspected for structured Event facts, and the three-page budget gives each matching source an initial slot. Out-of-market registered domains cannot verify an event. Existing provenance, entity/temporal, environmental, Result Controls, Decision Policy and finalist gates remain unchanged.
+
+Node 22.23.2 passed **589/589** tests, typecheck and warning-free ESLint. Host lint, Expo Doctor **21/21** and iOS/Android exports passed. Deno CLI was unavailable. No function, secret or migration was changed in the development backend. Its older deployed `discover-web` does not support structured inspection, and reviewed Sydney/Melbourne/Tokyo listing terms do not justify factual-source approval. Live event parity, physical iPhone/Android acceptance and production gates remain open.
+
 ## MVP-1.5.3 — future destination finalist opening correction
 
 Implementation `d78c547093260bbb9b43e277ecf751f094146505` fixes a contradictory final gate for future places: central eligibility checked verified opening periods at the destination-local requested instant, while the selected-finalist check could still reject that same place because it was closed now. Final validation now rechecks retained future hours at the selected instant; future closed/unknown status still fails closed, and current-time, environmental, source, Result Controls and identity gates are unchanged. A Sydney 24 September 2026, 3:00 pm regression covers the open, closed, unknown and NOW cases.
@@ -76,7 +82,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.5.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.6.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 
