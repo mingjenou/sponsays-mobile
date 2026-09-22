@@ -214,7 +214,7 @@ test('persistence maps real and mock source provenance correctly', () => {
 
 test('normal entry routes skip legacy onboarding and Settings remains linked from Me', async () => {
   assert.equal(getInitialRoute(false), '/(auth)/welcome');
-  assert.equal(getInitialRoute(true), '/(tabs)/around-me');
+  assert.equal(getInitialRoute(true), '/(tabs)/do');
   const testDirectory = dirname(fileURLToPath(import.meta.url));
   const [welcome, signIn, splash, me] = await Promise.all([
     readFile(resolve(testDirectory, '../app/(auth)/welcome.tsx'), 'utf8'),
@@ -226,7 +226,7 @@ test('normal entry routes skip legacy onboarding and Settings remains linked fro
   assert.match(welcome, /isConfigured[\s\S]*?\/\(auth\)\/sign-in/);
   assert.doesNotMatch(welcome, /demo|\/\(tabs\)\/do/i);
   assert.doesNotMatch(welcome, /\/\(auth\)\/onboarding/);
-  assert.match(signIn, /router\.replace\('\/\(tabs\)\/around-me'\)/);
+  assert.match(signIn, /router\.replace\('\/\(tabs\)\/do'\)/);
   assert.doesNotMatch(signIn, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.doesNotMatch(splash, /onboarding_complete|\/\(auth\)\/onboarding/);
   assert.match(me, /\/settings/);

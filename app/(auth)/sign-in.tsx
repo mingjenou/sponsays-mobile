@@ -55,7 +55,7 @@ export default function SignInScreen() {
       return;
     }
 
-    router.replace('/(tabs)/around-me');
+    router.replace('/(tabs)/do');
   };
 
   const formDisabled = !isConfigured || authLoading || pendingAction !== null;

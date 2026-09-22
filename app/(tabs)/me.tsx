@@ -132,6 +132,13 @@ function MeContent() {
       <PreferenceSection title="YOUR VIBE" items={authenticatedVibe} />
       <PreferenceSection title="PREFERENCES" items={authenticatedPreferences} />
 
+      <Text style={styles.sectionLabel}>SAVED</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="View Saved experiences" onPress={() => router.push('/(tabs)/memories')} style={styles.plannedCard}>
+        <View style={styles.iconCircle}><Ionicons name="bookmark-outline" size={20} color={colors.blueDark} /></View>
+        <View style={styles.preferenceCopy}><Text style={styles.preferenceLabel}>Saved</Text><Text style={styles.preferenceValue}>Your completed SponSays</Text></View>
+        <Ionicons name="chevron-forward" size={19} color={colors.charcoalMuted} />
+      </Pressable>
+
       <Pressable accessibilityRole="button" accessibilityLabel="View Planned experiences" onPress={() => router.push('/planned')} style={styles.plannedCard}>
         <View style={styles.iconCircle}><Ionicons name="calendar-outline" size={20} color={colors.blueDark} /></View>
         <View style={styles.preferenceCopy}><Text style={styles.preferenceLabel}>Planned</Text><Text style={styles.preferenceValue}>Upcoming SponSays</Text></View>

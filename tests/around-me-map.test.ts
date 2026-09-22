@@ -34,13 +34,18 @@ const event: EventCandidate = {
   verificationConfidence: { placeExistence: 'high', scheduledTime: 'high' },
 };
 
-test('Explore is map-first with in-place search and filters but no category directory or Search this area action', async () => {
-  const screen = await readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8');
-  assert.match(screen, /<ScreenContainer keyboardAware scroll=\{false\}/);
+test('Around Me owns the live map without duplicating Explore search controls', async () => {
+  const [screen, explore] = await Promise.all([
+    readFile(resolve(directory, '../app/(tabs)/around-me.tsx'), 'utf8'),
+    readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
+  ]);
+  assert.match(screen, /<ScreenContainer scroll=\{false\}/);
   assert.match(screen, /<MapView/);
-  assert.match(screen, /<TextInput/);
-  assert.match(screen, /<DiscoveryFilterModal/);
-  assert.doesNotMatch(screen, /Search this area|const categories|applyCategory/);
+  assert.match(screen, /<Text style=\{styles\.title\}>Around Me<\/Text>/);
+  assert.doesNotMatch(screen, /<TextInput|<DiscoveryFilterModal|label="SponSays"|Search this area/);
+  assert.match(explore, /<TextInput/);
+  assert.match(explore, /<DiscoveryFilterModal/);
+  assert.match(explore, /label="SponSays"/);
 });
 
 test('material map movement offers a centered explicit area refresh below search', async () => {

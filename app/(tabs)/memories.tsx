@@ -92,7 +92,7 @@ export default function MemoriesScreen() {
             title="Your first good call will show up here."
             message="Ask SponSays what to do, say I'm in, and we'll remember it for you."
           />
-          <PrimaryButton label="BACK TO EXPLORE" onPress={() => router.push('/(tabs)/around-me')} />
+          <PrimaryButton label="BACK TO EXPLORE" onPress={() => router.push('/(tabs)/do')} />
         </View>
       ) : (
         <>

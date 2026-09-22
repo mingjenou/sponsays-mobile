@@ -1240,7 +1240,6 @@ function DoContent({
 
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>SponSays, what should I do?</Text>
-          <Text style={styles.heroCopy}>Give me an idea, or leave it blank and let me surprise you.</Text>
         </View>
 
         <View style={styles.searchSection}>
@@ -1284,18 +1283,6 @@ function DoContent({
             onPress={() => void decide()}
             accessibilityHint="Ask SponSays to decide on one experience from your idea and filters"
           />
-          <Text style={styles.actionNote}>One recommendation. That’s the point.</Text>
-        </View>
-
-        <View style={styles.locationPreview}>
-          <View style={styles.locationIcon}>
-            <Ionicons name="navigate" size={18} color={colors.blueDark} />
-          </View>
-          <View style={styles.locationCopy}>
-            <Text style={styles.locationTitle}>{filters.location.mode === 'destination' ? `Planning in ${filters.location.label.split(',')[0]}` : 'Live places and events'}</Text>
-            <Text style={styles.locationMeta}>{filters.location.mode === 'destination' ? `${filters.location.timeZone} · time interpreted locally` : 'Location is requested only when you SponSay'}</Text>
-          </View>
-          <Ionicons name="checkmark-circle" size={20} color={colors.blueDark} />
         </View>
       </ScreenContainer>
       {filtersVisible ? (
@@ -1406,7 +1393,6 @@ const styles = StyleSheet.create({
   locationText: { ...typography.caption, color: colors.blueDark, fontSize: 11 },
   hero: { gap: spacing.xs, marginTop: spacing.xl },
   heroTitle: { ...typography.display, color: colors.charcoal },
-  heroCopy: { ...typography.body, color: colors.charcoalSoft },
   searchSection: {
     gap: spacing.sm,
     marginTop: spacing.xl,
@@ -1439,29 +1425,7 @@ const styles = StyleSheet.create({
   filterPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
   filterSummary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xxs },
   filterSummaryText: { ...typography.caption, color: colors.charcoalSoft },
-  actionSection: { gap: spacing.xs, marginTop: spacing.lg },
-  actionNote: { ...typography.caption, color: colors.charcoalMuted, textAlign: 'center' },
-  locationPreview: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: colors.blueSoft,
-  },
-  locationIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locationCopy: { flex: 1, gap: 2 },
-  locationTitle: { ...typography.caption, color: colors.charcoal },
-  locationMeta: { ...typography.caption, color: colors.charcoalMuted, fontSize: 10 },
+  actionSection: { marginTop: spacing.lg },
   revealPage: { minHeight: '100%', paddingTop: spacing.md, paddingBottom: spacing.xl },
   overlayRoot: { flex: 1, backgroundColor: 'transparent' },
   overlayScrim: {

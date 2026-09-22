@@ -113,7 +113,7 @@ test('cancel edit retains Melbourne and only explicit Current location clears it
   assert.deepEqual(getLocationForDestinationApply(state, current), current);
 });
 
-test('UI renders the selected destination card and applies the resolved location without another lookup', async () => {
+test('UI shows the selected destination in Explore and applies it without another lookup', async () => {
   const [modal, doScreen] = await Promise.all([
     readFile(resolve(directory, '../src/features/discovery/DiscoveryFilterModal.tsx'), 'utf8'),
     readFile(resolve(directory, '../app/(tabs)/do.tsx'), 'utf8'),
@@ -124,7 +124,8 @@ test('UI renders the selected destination card and applies the resolved location
   assert.match(modal, /onApply\(commitDiscoveryFilterDraft\(\{/);
   assert.match(modal, /location: appliedLocation/);
   assert.doesNotMatch(modal.match(/const applyDraft = \(\) => \{[\s\S]*?\n  \};/)?.[0] ?? '', /resolveDestination/);
-  assert.match(doScreen, /Planning in \$\{filters\.location\.label\.split\(','\)\[0\]\}/);
+  assert.match(doScreen, /getIdleDiscoveryLocationLabel\(filters\.location, Boolean\(authIdentity\)\)/);
+  assert.match(doScreen, /<Text style=\{styles\.locationText\}>\{locationLabel\}<\/Text>/);
 });
 
 test('lookup-destination preserves server stages and the exact success contract', async () => {

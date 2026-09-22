@@ -60,7 +60,7 @@ export default function RecommendationActionScreen() {
           label={planId ? 'VIEW PLAN' : 'BACK TO EXPLORE'}
           onPress={() => planId
             ? router.replace({ pathname: '/planned/[id]', params: { id: planId } })
-            : router.replace('/(tabs)/around-me')}
+            : router.replace('/(tabs)/do')}
         />
       </ScreenContainer>
     );

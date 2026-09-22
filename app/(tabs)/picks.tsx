@@ -75,7 +75,7 @@ export default function PicksScreen() {
             icon="sparkles-outline"
             title="Nothing picked yet."
           />
-          <PrimaryButton label="EXPLORE" onPress={() => router.push('/(tabs)/around-me')} />
+          <PrimaryButton label="EXPLORE" onPress={() => router.push('/(tabs)/do')} />
         </View>
       ) : (
         <View accessibilityLabel="Your Picks" style={styles.list}>

@@ -305,3 +305,17 @@ Weather is a server-side environmental evidence provider. The mobile client neve
 Worldwide spontaneity requires location-grounded search breadth, but breadth cannot grant factual authority. `discover-web` therefore searches broadly from a verified coarse locality while retaining its existing one-request/eight-lead/three-inspection/size/redirect/time limits and SSRF controls. Every returned page becomes a non-recommendable `ActivityCandidate` classified as authoritative, corroborated, discovery-only or signal-only. Discovery-only and signal-only pages never establish event facts. One approved corroborated source is insufficient; two independent matching approved sources may promote a resolved event. All promoted events still traverse the canonical entity, temporal, Result Controls, Decision Policy and selected-finalist gates.
 
 Completed plans are the existing private record that an activity was done. Their exact provider identities are excluded by central eligibility, except for at most one deterministic revisit identity on approximately one in ten user/locality/date contexts. This exception is only a novelty control and cannot bypass safety or availability. The existing RLS-backed table is reused; no migration, alternate candidate pipeline or long-term raw web storage is introduced.
+
+## ADR-023 — Search-first Explore and separate Around Me
+
+**Decision**
+
+Explore is the authenticated landing tab for the existing search field, shared filters and single SponSays action. Around Me is a separate tab for the existing live native map, approximately 1 km initial/current-location viewport, explicit moved-area refresh, selectable pins and selected-finalist validation. Picks replaces Saved in the tab bar; the existing completed-experience screen moves beneath Me as a Saved entry. This supersedes only the earlier map-first Explore navigation and presentation decisions, not their discovery, decision or safety contracts.
+
+**Reason**
+
+The founder wants spontaneous one-result discovery to start from a simple prompt rather than from a map. The map remains available for spatial exploration without duplicating search, filters or the decision CTA on that tab.
+
+**Consequences**
+
+Authenticated entry and home-return links target Explore. The existing Do engine remains the only search/filter recommendation path; moving the map does not change `ActivityCandidate`, provider acquisition, Result Controls, Decision Policy, finalist validation, persistence or credentials. Around Me's pin-to-plan path remains governed. The Saved entry preserves the existing completed-experience content; it is not a newly implemented bookmark feature. Physical iOS/Android navigation, map framing and result-flow acceptance remain open gates.

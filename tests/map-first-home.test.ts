@@ -7,38 +7,44 @@ import { createDefaultDiscoveryFilters } from '../src/features/discovery/options
 
 const source = (path: string) => readFile(resolve(path), 'utf8');
 
-test('authenticated tabs land on the map-first Explore surface', async () => {
-  const [tabs, signIn, entryRoute] = await Promise.all([
+test('authenticated tabs land on search-first Explore with a separate Around Me map', async () => {
+  const [tabs, signIn, entryRoute, me] = await Promise.all([
     source('app/(tabs)/_layout.tsx'),
     source('app/(auth)/sign-in.tsx'),
     source('src/features/auth/entryRoute.ts'),
+    source('app/(tabs)/me.tsx'),
   ]);
-  assert.match(tabs, /initialRouteName="around-me"/);
-  assert.match(tabs, /name="around-me" options=\{\{ title: 'Explore' \}\}/);
+  assert.match(tabs, /initialRouteName="do"/);
+  assert.match(tabs, /name="do" options=\{\{ title: 'Explore' \}\}/);
+  assert.match(tabs, /name="around-me" options=\{\{ title: 'Around Me' \}\}/);
   assert.match(tabs, /name="picks" options=\{\{ title: 'Picks' \}\}/);
-  assert.match(tabs, /name="do" options=\{\{ href: null \}\}/);
-  assert.match(signIn, /router\.replace\('\/\(tabs\)\/around-me'\)/);
-  assert.match(entryRoute, /hasAuthenticatedUser \? '\/\(tabs\)\/around-me'/);
+  assert.match(tabs, /name="memories" options=\{\{ href: null \}\}/);
+  assert.match(signIn, /router\.replace\('\/\(tabs\)\/do'\)/);
+  assert.match(entryRoute, /hasAuthenticatedUser \? '\/\(tabs\)\/do'/);
+  assert.match(me, /SAVED[\s\S]*router\.push\('\/\(tabs\)\/memories'\)/);
 });
 
-test('map home keeps search, filters, coral decision action, and native selected pins together', async () => {
-  const mapHome = await source('app/(tabs)/around-me.tsx');
-  assert.match(mapHome, /Explore Nearby/);
-  assert.match(mapHome, /placeholder="What feels good right now\?"/);
-  assert.match(mapHome, /accessibilityLabel="Open filters"/);
-  assert.match(mapHome, /applyLabel="SponSays"/);
-  assert.match(mapHome, /presentation="map-overlay"/);
-  assert.match(mapHome, /label="SponSays"/);
-  assert.match(mapHome, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
-  assert.match(mapHome, /stageMapHomeDecision\(query, nextFilters\)/);
+test('Explore keeps search, filters and one decision while Around Me keeps native pins', async () => {
+  const [explore, aroundMe] = await Promise.all([
+    source('app/(tabs)/do.tsx'),
+    source('app/(tabs)/around-me.tsx'),
+  ]);
+  assert.match(explore, /placeholder="Surprise me\.\.\."/);
+  assert.match(explore, /accessibilityLabel="Filters"/);
+  assert.match(explore, /<DiscoveryFilterModal/);
+  assert.match(explore, /label="SponSays"/);
+  assert.doesNotMatch(explore, /<MapView/);
+  assert.match(aroundMe, /pinColor=\{mapState\.selectedCandidateId === identity \? colors\.coral : colors\.blue\}/);
+  assert.doesNotMatch(aroundMe, /<TextInput|<DiscoveryFilterModal|label="SponSays"/);
 });
 
-test('map home follows the reference composition without legacy overlay clutter', async () => {
-  const mapHome = await source('app/(tabs)/around-me.tsx');
-  assert.match(mapHome, /<ScreenContainer keyboardAware scroll=\{false\}/);
-  assert.ok(mapHome.indexOf('<View style={styles.homeHeader}>') < mapHome.indexOf('<View style={styles.mapStage}>'));
-  assert.match(mapHome, /accessibilityLabel="Update current location and reload nearby results"/);
-  assert.doesNotMatch(mapHome, /filterSummary|Tap a pin to explore|headerOverlay|Open or happening now/);
+test('Around Me preserves location refresh and selected pin presentation', async () => {
+  const aroundMe = await source('app/(tabs)/around-me.tsx');
+  assert.match(aroundMe, /<ScreenContainer scroll=\{false\}/);
+  assert.ok(aroundMe.indexOf('<View style={styles.homeHeader}>') < aroundMe.indexOf('<View style={styles.mapStage}>'));
+  assert.match(aroundMe, /accessibilityLabel="Update current location and reload nearby results"/);
+  assert.match(aroundMe, /<CandidateSourceSummary candidate=\{selected\} compact descriptionNumberOfLines=\{3\} showAction=\{false\}/);
+  assert.doesNotMatch(aroundMe, /filterSummary|Tap a pin to explore|headerOverlay|Open or happening now/);
 });
 
 test('map decision handoff clones filters and remains idempotent during development renders', () => {
@@ -53,27 +59,15 @@ test('map decision handoff clones filters and remains idempotent during developm
   assert.deepEqual(readMapHomeDecision(id), consumed);
 });
 
-test('the Explore SponSays action enters deciding immediately and starts the existing one-result engine', async () => {
-  const [mapHome, rootLayout, decisionRoute] = await Promise.all([
+test('the Explore SponSays action enters the existing one-result engine', async () => {
+  const [aroundMe, doScreen] = await Promise.all([
     source('app/(tabs)/around-me.tsx'),
-    source('app/_layout.tsx'),
-    source('app/decision.tsx'),
+    source('app/(tabs)/do.tsx'),
   ]);
-  const doScreen = await source('app/(tabs)/do.tsx');
-  assert.match(mapHome, /label="SponSays"[\s\S]*onPress=\{\(\) => launchDecision\(\)\}/);
-  assert.match(mapHome, /pathname: '\/decision'/);
-  assert.match(rootLayout, /name="decision"[\s\S]*presentation: 'transparentModal'/);
-  assert.match(rootLayout, /contentStyle: \{ backgroundColor: 'transparent' \}/);
-  assert.match(decisionRoute, /export \{ default \} from '\.\/\(tabs\)\/do'/);
+  assert.match(doScreen, /label="SponSays"[\s\S]*onPress=\{\(\) => void decide\(\)\}/);
   assert.match(doScreen, /readMapHomeDecision\(mapDecisionId\)/);
   assert.match(doScreen, /useState<DecisionStatus>\(\(\) => initialDecision \? 'deciding' : 'idle'\)/);
-  assert.match(doScreen, /const initialDecisionTimer = setTimeout\(\(\) => void decide\(\), 0\)/);
-  assert.match(doScreen, /return \(\) => clearTimeout\(initialDecisionTimer\)/);
-  assert.doesNotMatch(doScreen, /initialDecisionStarted/);
-  assert.match(doScreen, /<BlurView[\s\S]*blurMethod="dimezisBlurViewSdk31Plus"/);
-  assert.match(doScreen, /<View accessibilityViewIsModal style=\{styles\.overlayWindow\}>/);
-  assert.match(doScreen, /if \(initialDecision\) router\.back\(\)/);
-  assert.doesNotMatch(doScreen, /router\.replace\('\/\(tabs\)\/around-me'\)/);
+  assert.doesNotMatch(aroundMe, /pathname: '\/decision'|stageMapHomeDecision/);
   assert.equal((doScreen.match(/<RevealCard/g) ?? []).length, 1);
   assert.match(doScreen, /label="View Experience"/);
   assert.match(doScreen, /accessibilityLabel="Show me another"/);

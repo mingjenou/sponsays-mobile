@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, BackHandler, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
-import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { CandidateSourceSummary } from '@/src/components/cards/CandidateSourceSummary';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { DateTimeWheelPicker } from '@/src/components/pickers/DateTimeWheelPicker';
 import { useAuth } from '@/src/features/auth/useAuth';
-import { DiscoveryFilterModal } from '@/src/features/discovery/DiscoveryFilterModal';
 import {
   createCurrentLocationViewport,
   mapMarkerClass,
@@ -33,9 +31,6 @@ import {
 } from '@/src/features/discovery/aroundMeController';
 import { SPONSAYS_AROUND_ME_MAP_STYLE } from '@/src/features/discovery/aroundMeMapStyle';
 import { acquireDiscoveryLocation, type DiscoveryLocation } from '@/src/features/discovery/locationService';
-import { stageMapHomeDecision } from '@/src/features/discovery/mapHomeDecisionDraft';
-import { createDefaultDiscoveryFilters } from '@/src/features/discovery/options';
-import type { DiscoveryFilters } from '@/src/features/discovery/types';
 import {
   createZonedDateOptions,
   getDeviceTimeZone,
@@ -64,8 +59,8 @@ import { colors, controlHeights, radius, shadows, spacing, typography } from '@/
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
 
 const initialRegion: Region = { latitude: 0, longitude: 0, latitudeDelta: 90, longitudeDelta: 90 };
-const MAP_DECISION_OFFSET = controlHeights.primary + spacing.xl;
-const MAP_ATTRIBUTION_OFFSET = MAP_DECISION_OFFSET + 264 + spacing.xs;
+const MAP_PREVIEW_OFFSET = spacing.sm;
+const MAP_ATTRIBUTION_OFFSET = MAP_PREVIEW_OFFSET + 264 + spacing.xs;
 const identityFor = (candidate: DiscoveryCandidate): string => `${candidate.provider}:${candidate.providerId}`;
 
 const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
@@ -109,9 +104,6 @@ function AroundMeContent({ user }: { user: User }) {
   const locationRetry = useRef(createAroundMeLocationRetryController(acquireDiscoveryLocation));
   const selectedMarkerCenter = useRef<{ latitude: number; longitude: number } | undefined>(undefined);
   const [deviceTimeZone] = useState(() => getDeviceTimeZone());
-  const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<DiscoveryFilters>(() => createDefaultDiscoveryFilters());
-  const [filtersVisible, setFiltersVisible] = useState(false);
   const [mapState, dispatchMap] = useReducer(
     aroundMeReducer,
     createAroundMeState(initialRegion, deviceTimeZone),
@@ -168,17 +160,6 @@ function AroundMeContent({ user }: { user: User }) {
       ...coordinate,
     }, 350);
   }, [mapState.viewport, suppressNativeMarkerSelection]);
-
-  const launchDecision = (nextFilters: DiscoveryFilters = filters) => {
-    Keyboard.dismiss();
-    setFilters(nextFilters);
-    setFiltersVisible(false);
-    const mapDecisionId = stageMapHomeDecision(query, nextFilters);
-    router.push({
-      pathname: '/decision',
-      params: { mapDecisionId },
-    });
-  };
 
   const loadViewport = async (
     viewport: Region,
@@ -481,7 +462,7 @@ function AroundMeContent({ user }: { user: User }) {
       : 'Available locally. Not synced to your account.';
 
   return (
-    <ScreenContainer keyboardAware scroll={false} contentStyle={styles.page}>
+    <ScreenContainer scroll={false} contentStyle={styles.page}>
       <View style={styles.homeHeader}>
         <View style={styles.exploreHeader}>
           <Pressable
@@ -492,31 +473,8 @@ function AroundMeContent({ user }: { user: User }) {
           >
             <Ionicons name="person" size={21} color={colors.charcoal} />
           </Pressable>
-          <Text style={styles.title}>Explore Nearby</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open filters"
-            onPress={() => setFiltersVisible(true)}
-            style={styles.headerIconButton}
-          >
-            <Ionicons name="options-outline" size={22} color={colors.charcoal} />
-          </Pressable>
-        </View>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={19} color={colors.charcoalMuted} />
-          <TextInput
-            accessibilityLabel="What feels good right now?"
-            autoCapitalize="sentences"
-            enterKeyHint="go"
-            onChangeText={setQuery}
-            onSubmitEditing={() => launchDecision()}
-            placeholder="What feels good right now?"
-            placeholderTextColor={colors.charcoalMuted}
-            returnKeyType="go"
-            style={styles.searchInput}
-            value={query}
-          />
-          <Ionicons name="navigate" size={18} color={colors.blueDark} />
+          <Text style={styles.title}>Around Me</Text>
+          <View style={styles.headerSpacer} />
         </View>
       </View>
 
@@ -632,14 +590,6 @@ function AroundMeContent({ user }: { user: User }) {
           </View>
         ) : null}
 
-        <View style={styles.decisionAction}>
-          <PrimaryButton
-            accessibilityHint="Ask SponSays to choose one live result using this search and these filters"
-            label="SponSays"
-            onPress={() => launchDecision()}
-          />
-        </View>
-
         {selected ? (
           <View style={styles.preview}>
             <View style={styles.previewHeading}>
@@ -704,37 +654,26 @@ function AroundMeContent({ user }: { user: User }) {
           </View>
         </View>
       </Modal>
-      {filtersVisible ? (
-        <DiscoveryFilterModal
-          applyLabel="SponSays"
-          filters={filters}
-          presentation="map-overlay"
-          visible
-          onApply={launchDecision}
-          onClose={() => setFiltersVisible(false)}
-        />
-      ) : null}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
-  homeHeader: { zIndex: 2, gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: colors.cream },
+  homeHeader: { zIndex: 2, paddingHorizontal: spacing.md, paddingTop: spacing.xs, backgroundColor: colors.cream },
   mapStage: { flex: 1, overflow: 'hidden', backgroundColor: colors.creamDeep },
   map: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   mapPlaceholder: { backgroundColor: colors.creamDeep },
   exploreHeader: { minHeight: controlHeights.icon, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   headerIconButton: { width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
+  headerSpacer: { width: controlHeights.icon, height: controlHeights.icon },
   profileButton: { backgroundColor: colors.mistSoft },
   title: { ...typography.heading2, color: colors.charcoal, textAlign: 'center' },
-  searchBar: { zIndex: 3, minHeight: controlHeights.input, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: -spacing.lg, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
-  searchInput: { ...typography.body, flex: 1, color: colors.charcoal, paddingVertical: 0 },
   searchAreaButton: { position: 'absolute', top: spacing.xl, alignSelf: 'center', minHeight: controlHeights.compact, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.blue, backgroundColor: colors.mapOverlaySurface, ...shadows.card },
   searchAreaButtonRetry: { borderColor: colors.coral },
   searchAreaButtonText: { ...typography.caption, color: colors.blueDark },
   searchAreaButtonTextRetry: { color: colors.coralText },
-  mapControl: { position: 'absolute', right: spacing.md, bottom: MAP_DECISION_OFFSET + spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
+  mapControl: { position: 'absolute', right: spacing.md, bottom: MAP_PREVIEW_OFFSET + spacing.sm, width: controlHeights.icon, height: controlHeights.icon, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.mapOverlaySurface, borderWidth: 1, borderColor: colors.border, ...shadows.card },
   mapControlWithPreview: { bottom: MAP_ATTRIBUTION_OFFSET },
   loadingPanel: { position: 'absolute', top: '38%', left: spacing.xl, right: spacing.xl, alignItems: 'center', gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.mapOverlayCream, ...shadows.card },
   loadingTitle: { ...typography.bodyStrong, color: colors.charcoal, textAlign: 'center' },
@@ -751,8 +690,7 @@ const styles = StyleSheet.create({
   viewPlannedText: { ...typography.caption, color: colors.surface },
   attributionRow: { position: 'absolute', right: spacing.sm, bottom: MAP_ATTRIBUTION_OFFSET, alignItems: 'flex-end', gap: 2, padding: spacing.xxs, borderRadius: radius.sm, backgroundColor: colors.mapOverlaySurface },
   attribution: { ...typography.caption, color: colors.charcoalSoft, fontSize: 9 },
-  decisionAction: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.sm },
-  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: MAP_DECISION_OFFSET, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
+  preview: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: MAP_PREVIEW_OFFSET, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.mapOverlaySurface, borderWidth: 2, borderColor: colors.coral, ...shadows.card },
   previewHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   selectedIndicator: { width: 9, height: 9, marginTop: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.coral },
   previewCopy: { flex: 1 },
