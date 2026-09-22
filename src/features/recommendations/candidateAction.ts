@@ -69,11 +69,13 @@ export const getCandidateActionFromDetails = (candidate: CandidateActionDetails)
   if (isNonExperientialPlace(candidate)) return 'Explore this place.';
   const verifiedPlaceTypes = getVerifiedProviderPlaceTypes(candidate);
 
+  // A bakery may also carry restaurant/café types. Keep its primary experience
+  // visible instead of turning a bakery result into an assumed meal.
+  if (verifiedPlaceTypes.has('bakery')) return 'Stop by this bakery.';
   for (const [type, action] of cuisineActions) {
     if (verifiedPlaceTypes.has(type)) return action;
   }
   if (verifiedPlaceTypes.has('vegetarian_restaurant')) return 'Try a vegetarian meal here.';
-  if (verifiedPlaceTypes.has('bakery')) return 'Pick up something from the bakery.';
   if (hasAny(verifiedPlaceTypes, ['cafe', 'coffee_shop'])) return 'Stop in for a coffee.';
   if (verifiedPlaceTypes.has('cocktail_bar')) return 'Grab a cocktail here.';
   if (hasAny(verifiedPlaceTypes, ['bar', 'pub', 'night_club', 'bar_and_grill', 'beer_garden', 'brewpub'])) return 'Grab a drink here.';

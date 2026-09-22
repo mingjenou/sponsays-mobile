@@ -4,6 +4,7 @@ import {
   getPlaceOpeningStatusAt,
   isTwentyFourHourPlace,
 } from '@/src/features/discovery/placeAvailability';
+import { getVerifiedProviderPlaceTypes } from '@/src/features/discovery/explorationSuitability';
 import type { CandidatePresentationContext } from './candidatePresentation';
 import { getCandidateAction, getVerifiedCandidateTypes } from './candidateAction';
 import { GLOBAL_MVP_DISPLAY_LOCALE } from '@/src/features/platform/presentation';
@@ -118,11 +119,11 @@ const placeExperienceSentence = (
   if (hasAny(types, ['bar', 'pub', 'night_club', 'cocktail_bar', 'bar_and_grill', 'beer_garden', 'brewpub'])) {
     return 'Stop at this nightlife venue for a drink and a change of scene.';
   }
+  if (types.has('bakery')) {
+    return 'Stop by this bakery to see what is available.';
+  }
   if (hasAny(types, ['cafe', 'coffee_shop', 'coffee'])) {
     return 'Stop at this café for coffee or a casual break.';
-  }
-  if (types.has('bakery')) {
-    return 'Stop at this bakery for something baked and make it a quick food detour.';
   }
   if (hasAny(types, ['dessert_shop', 'ice_cream_shop', 'candy_store'])) {
     return 'Stop here for dessert and make it a quick spontaneous food detour.';
@@ -267,6 +268,10 @@ export const getCandidateResultCopy = (
     subheading: getCandidateAction(candidate),
     description: getCandidateDescription(candidate, presentation),
   };
+  if (!isEventCandidate(candidate) && getVerifiedProviderPlaceTypes(candidate).has('bakery') &&
+    presentation && isTwentyFourHourPlace(candidate, presentation.requestedDateTime, presentation.timeZone)) {
+    return { ...fallback, subheading: 'Stop by this 24-hour bakery.' };
+  }
   if (candidate.provider !== 'official_web' || candidate.sourceType !== 'official_site') return fallback;
   const prose = usefulProviderProse(candidate);
   const split = prose?.match(/^(.{20,100}?[.!?])\s+(.{30,})$/);

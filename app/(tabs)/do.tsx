@@ -155,7 +155,7 @@ import { createMyPlannedExperience } from '@/src/features/planned/plannedService
 import { getMyCompletedExperienceHistory } from '@/src/features/memories/completedExperienceService';
 import { createPersistenceId, logDataError } from '@/src/services/supabase/service';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
-import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
+import type { DiscoveryCandidate } from '@/src/types/place';
 
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
 
@@ -1337,13 +1337,12 @@ function RevealCard({
   return (
     <View style={styles.revealCard}>
       <View style={styles.cardContent}>
-        {moderationEnabled ? (
-          <RecommendationModerationActions onBlock={onBlock} onReport={onReport} />
-        ) : null}
-        <View style={styles.categoryPill}>
-          <Text style={styles.categoryText}>{isEventCandidate(place) ? 'EVENT' : place.category ?? 'Place'}</Text>
+        <View style={styles.cardHeadingRow}>
+          <Text style={styles.cardTitle}>{place.name}</Text>
+          {moderationEnabled ? (
+            <RecommendationModerationActions onBlock={onBlock} onReport={onReport} />
+          ) : null}
         </View>
-        <Text style={styles.cardTitle}>{place.name}</Text>
         <CandidateSourceSummary
           candidate={place}
           compact
@@ -1493,8 +1492,8 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   markSpark: { color: colors.brandForeground, fontSize: 28 },
-  resultContent: { alignItems: 'center', paddingTop: spacing.lg },
-  resultEyebrow: { ...typography.eyebrow, color: colors.blueDark, marginBottom: spacing.sm },
+  resultContent: { alignItems: 'center', paddingTop: spacing.sm },
+  resultEyebrow: { ...typography.eyebrow, color: colors.blueDark, marginBottom: spacing.xs },
   revealCard: {
     width: '100%',
     maxWidth: 380,
@@ -1505,16 +1504,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
-  categoryPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.blueDark,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-  },
-  categoryText: { ...typography.eyebrow, color: colors.surface, fontSize: 11, lineHeight: 14 },
   cardContent: { padding: spacing.sm, gap: spacing.sm },
-  cardTitle: { ...typography.recommendationTitle, color: colors.charcoal },
+  cardHeadingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  cardTitle: { ...typography.recommendationTitle, color: colors.charcoal, flex: 1 },
   rejectButton: { minHeight: controlHeights.secondary, alignItems: 'center', justifyContent: 'center' },
   rejectPressed: { opacity: 0.65 },
   rejectText: { ...typography.bodyStrong, color: colors.charcoalSoft },

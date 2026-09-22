@@ -47,6 +47,40 @@ test('Google fallback description uses only verified category, address, and dist
   assert.equal(getCandidateSourceName(place), 'Google Maps');
 });
 
+test('merged bakery types cannot turn a verified 24-hour bakery into a vegetarian meal or café', () => {
+  const bakery: PlaceCandidate = {
+    ...place,
+    name: "Bakery on O'Connell",
+    primaryType: 'bakery',
+    category: 'Bakery',
+    types: ['bakery', 'cafe', 'vegetarian_restaurant'],
+    regularOpeningPeriods: [{ open: { day: 0, hour: 0, minute: 0 } }],
+  };
+  const presentation = {
+    requestedDateTime: '2030-08-20T08:30:00.000Z',
+    timeZone: 'Australia/Adelaide',
+    timeMode: 'NOW' as const,
+  };
+  const copy = getCandidateResultCopy(bakery, presentation);
+  assert.equal(copy.subheading, 'Stop by this 24-hour bakery.');
+  assert.match(copy.description, /this bakery/);
+  assert.match(copy.description, /Open around the clock/);
+  assert.doesNotMatch(copy.description, /café|vegetarian meal/);
+  const unverified = getCandidateResultCopy({ ...bakery, regularOpeningPeriods: undefined }, presentation);
+  assert.equal(unverified.subheading, 'Stop by this bakery.');
+  assert.doesNotMatch(unverified.description, /around the clock/);
+  const specialClosure = getCandidateResultCopy({
+    ...bakery,
+    currentOpeningSpecialDays: [{ year: 2030, month: 8, day: 20 }],
+    currentOpeningPeriods: [{
+      open: { day: 2, hour: 9, minute: 0, date: { year: 2030, month: 8, day: 20 } },
+      close: { day: 2, hour: 17, minute: 0, date: { year: 2030, month: 8, day: 20 } },
+    }],
+  }, presentation);
+  assert.equal(specialClosure.subheading, 'Stop by this bakery.');
+  assert.doesNotMatch(specialClosure.description, /around the clock/);
+});
+
 test('trusted provider prose is sanitized and safely truncated for cards', () => {
   const long = `<p>${'Verified provider detail '.repeat(20)}</p>`;
   const description = getCandidateDescription({ ...place, description: long });

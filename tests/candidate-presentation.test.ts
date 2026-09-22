@@ -62,6 +62,11 @@ test('action copy comes from verified type metadata without fabricating cuisine'
   assert.equal(getCandidateAction(place('bar')), 'Grab a drink here.');
   assert.equal(getCandidateAction(place('cocktail_bar')), 'Grab a cocktail here.');
   assert.equal(getCandidateAction(place('cafe')), 'Stop in for a coffee.');
+  assert.equal(getCandidateAction(place('bakery')), 'Stop by this bakery.');
+  assert.equal(getCandidateAction(place('bakery', {
+    types: ['bakery', 'cafe', 'vegetarian_restaurant'],
+    category: 'Bakery',
+  })), 'Stop by this bakery.');
   assert.equal(getCandidateAction(place('museum')), 'Explore the museum.');
   assert.equal(getCandidateAction(place('art_gallery')), 'Browse the gallery.');
   assert.equal(getCandidateAction(place('park')), 'Take a walk through the park.');

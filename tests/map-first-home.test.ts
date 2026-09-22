@@ -88,10 +88,12 @@ test('Explore deciding state keeps only the deciding text and hides provider mes
   assert.match(doScreen, /providerMessage && status !== 'provider-error' && status !== 'deciding'/);
 });
 
-test('the result category pill uses white type on accessible blue', async () => {
+test('Explore result has no category pill and puts the options menu beside the title', async () => {
   const doScreen = await source('app/(tabs)/do.tsx');
-  assert.match(doScreen, /categoryPill: \{[\s\S]*backgroundColor: colors\.blueDark/);
-  assert.match(doScreen, /categoryText: \{[^\n]*color: colors\.surface/);
+  assert.doesNotMatch(doScreen, /categoryPill|categoryText/);
+  assert.match(doScreen, /<View style=\{styles\.cardHeadingRow\}>[\s\S]*?<Text style=\{styles\.cardTitle\}>\{place\.name\}<\/Text>[\s\S]*?<RecommendationModerationActions/);
+  assert.match(doScreen, /cardHeadingRow: \{ flexDirection: 'row'/);
+  assert.match(doScreen, /resultContent: \{ alignItems: 'center', paddingTop: spacing\.sm \}/);
 });
 
 test('Explore result introduction is the single SPONSAYS label', async () => {
