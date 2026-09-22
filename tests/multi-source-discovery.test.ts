@@ -666,6 +666,49 @@ test('existing local final-validation status authority remains unchanged', async
   }
 });
 
+test('Sydney future finalist uses selected local opening hours, not current openNow', async () => {
+  const sydneyContext: DiscoveryContext = {
+    ...context,
+    searchCenter: { latitude: -33.8688, longitude: 151.2093, source: 'destination' },
+    locationLabel: 'Sydney, NSW, Australia',
+    placeId: 'sydney',
+    timeZone: 'Australia/Sydney',
+    temporalMode: 'FUTURE',
+    requestedDateTime: '2026-09-24T05:00:00.000Z', // 24 Sep, 3:00 pm in Sydney.
+  };
+  const sydneyPlace: PlaceCandidate = {
+    ...place,
+    id: 'google:sydney-museum',
+    providerId: 'sydney-museum',
+    name: 'Sydney Museum',
+    latitude: -33.8688,
+    longitude: 151.2093,
+    isOpen: false,
+    regularOpeningPeriods: [{
+      open: { day: 4, hour: 9, minute: 0 },
+      close: { day: 4, hour: 17, minute: 0 },
+    }],
+  };
+  const finalist = normalizeDiscoveryCandidate(sydneyPlace, '2026-09-23T05:00:00.000Z');
+  const decisionInstant = new Date('2026-09-23T05:00:00.000Z');
+  assert.equal(finalist.openNow, false);
+  assert.deepEqual(await createMultiSourceDiscoveryPipeline().finalValidate(
+    finalist, sydneyContext, localFinalRecommendationValidator, snapshotFor(finalist), decisionInstant,
+  ), { valid: true });
+  assert.deepEqual(await localFinalRecommendationValidator.validate(finalist, {
+    ...sydneyContext,
+    requestedDateTime: '2026-09-24T08:00:00.000Z', // 6:00 pm, after closing.
+  }, decisionInstant), { valid: false, reason: 'CLOSED' });
+  assert.deepEqual(await localFinalRecommendationValidator.validate({
+    ...finalist,
+    recommendationCandidate: { ...sydneyPlace, regularOpeningPeriods: undefined },
+  }, sydneyContext, decisionInstant), { valid: false, reason: 'UNVERIFIED' });
+  assert.deepEqual(await localFinalRecommendationValidator.validate(finalist, {
+    ...sydneyContext,
+    temporalMode: 'NOW',
+  }, decisionInstant), { valid: false, reason: 'CLOSED' });
+});
+
 test('multi-source boundary still returns one recommendation record for one eligible candidate', async () => {
   const provider: DiscoveryProvider = {
     id: 'google-test',

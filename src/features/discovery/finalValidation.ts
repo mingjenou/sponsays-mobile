@@ -7,7 +7,9 @@ import type {
 } from './activityCandidate';
 import type { DiscoveryContext } from './context';
 import type { EnvironmentalContext } from './environmentalContext';
+import { getPlaceOpeningStatusAt } from './placeAvailability';
 import { evaluateEnvironmentalControl } from '../recommendations/resultControls/environmentalControl';
+import { isEventCandidate } from '../../types/place';
 import { isSafeSourceUrl } from '../../utils/safeSourceUrl.ts';
 
 export type FinalistIdentityField =
@@ -413,7 +415,7 @@ export const compareFinalistIdentity = (
 };
 
 export const localFinalRecommendationValidator: FinalRecommendationValidator = {
-  async validate(candidate, _context, now = new Date()) {
+  async validate(candidate, context, now = new Date()) {
     if (candidate.eligibilityStatus !== 'RECOMMENDATION_ELIGIBLE' || candidate.verificationStatus !== 'VERIFIED') {
       return { valid: false, reason: 'UNVERIFIED' };
     }
@@ -425,7 +427,14 @@ export const localFinalRecommendationValidator: FinalRecommendationValidator = {
       return { valid: false, reason: 'CANCELLED' };
     }
     if (candidate.endsAt && Date.parse(candidate.endsAt) < now.getTime()) return { valid: false, reason: 'EXPIRED' };
-    if (candidate.openNow === false) return { valid: false, reason: 'CLOSED' };
+    if (candidate.kind !== 'EVENT' && context.temporalMode === 'FUTURE') {
+      const place = candidate.recommendationCandidate;
+      if (!place || isEventCandidate(place)) return { valid: false, reason: 'UNVERIFIED' };
+      const opening = getPlaceOpeningStatusAt(place, context.requestedDateTime, context.timeZone);
+      if (opening !== 'OPEN') return { valid: false, reason: opening === 'CLOSED' ? 'CLOSED' : 'UNVERIFIED' };
+    } else if (candidate.openNow === false) {
+      return { valid: false, reason: 'CLOSED' };
+    }
     return { valid: true };
   },
 };
