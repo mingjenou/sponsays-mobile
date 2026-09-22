@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.5.3 — future destination finalist opening correction
+
+Implementation `d78c547093260bbb9b43e277ecf751f094146505` fixes a contradictory final gate for future places: central eligibility checked verified opening periods at the destination-local requested instant, while the selected-finalist check could still reject that same place because it was closed now. Final validation now rechecks retained future hours at the selected instant; future closed/unknown status still fails closed, and current-time, environmental, source, Result Controls and identity gates are unchanged. A Sydney 24 September 2026, 3:00 pm regression covers the open, closed, unknown and NOW cases.
+
+Node 22.23.2 passed **587/587** tests, typecheck and warning-free direct ESLint. Host lint, Expo Doctor **21/21** and credential-free iOS/Android exports passed. Read-only development-backend inventory found Places, Nearby and Events deployed, but no `discover-weather` and an older `discover-web`; nothing was deployed or migrated. Authenticated live Sydney/Melbourne/London and physical iPhone/Android acceptance remain **NOT TESTED**.
+
 ## MVP-1.5.2 — changed-city and future-time result recovery
 
 Implementation `f6fa34ab831a92b2b418b1bcf4fd914cb244a250` feeds typed recommendation selection from the exact Result Controls eligible pool, as blank Surprise already did. Previously, a typed search could choose an environmentally excluded or suppressed raw candidate and show a finalist-verification error even while an eligible alternative existed. The date/time wheel also commits gentle drags that produce no momentum-end event. Destination/time provider-request and rainy future-city selection regressions were added without relaxing opening, source, weather, darkness, suppression or finalist gates.
@@ -70,7 +76,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.5.2` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.5.3` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 

@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.5.2` (`sponsays-mvp-v1.5.2`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.5.3` (`sponsays-mvp-v1.5.3`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -102,6 +102,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.5.3 — future destination finalist opening correction — 2026-09-23 Adelaide
+
+- Implementation `d78c547093260bbb9b43e277ecf751f094146505` corrects the selected-finalist check for future place searches. Central eligibility already accepted a place using verified hours at the requested destination-local time, but final validation could reject it solely because Google's `openNow` was false at the present instant. The finalist now independently rechecks those retained hours at the immutable requested time. Future closed or unknown hours still fail closed; NOW, source, environmental, Result Controls and identity gates remain unchanged.
+- A fixed Sydney 24 September 2026, 3:00 pm `Australia/Sydney` regression covers a presently closed venue verified open then, plus future closed/unknown and NOW-closed rejection. Node 22.23.2 passed **587/587** tests, typecheck and warning-free direct ESLint; host lint, Expo Doctor **21/21**, and credential-free iOS/Android exports passed. This is local evidence, not an authenticated live Sydney pass or a physical-device pass.
+- Read-only development-backend inventory confirmed deployed Places, Nearby and Events, but no deployed `discover-weather` and an older `discover-web`. No function, secret or migration was changed. Broader global source parity and physical iPhone/Android acceptance remain open; this code fix does not establish that a live Sydney result will appear for every request.
 
 ## MVP-1.5.2 — changed-city and future-time result recovery — 2026-09-23 Adelaide
 
