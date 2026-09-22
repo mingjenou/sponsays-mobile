@@ -4,7 +4,7 @@ Status: implemented candidate policy; not deployment, legal advice or release ap
 
 ## Source participation boundary
 
-SponSays does not crawl the open web. The authenticated `discover-web` function may issue one location-grounded, bounded search request for a recommendation acquisition, retain at most eight safe leads, inspect at most three public HTTPS pages concurrently and read at most 512 KiB of HTML per page. It follows at most three redirects, executes no page JavaScript, extracts at most twelve schema.org Event records per source and never accepts caller-selected URLs, pagination, headers or crawl depth.
+SponSays does not crawl the open web. The authenticated `discover-web` function may issue one location-grounded, bounded search request for a recommendation acquisition, retain at most eight safe leads, inspect at most three approved, in-scope public HTTPS pages concurrently and read at most 512 KiB of HTML per page. It follows at most three redirects, executes no page JavaScript, extracts at most twelve schema.org Event records per source and never accepts caller-selected URLs, pagination, headers or crawl depth. A blank or standalone open-ended SponSays request spends this one web search on dated official events; the separate Places and Nearby providers continue supplying enduring venues. A specific typed query retains its own intent.
 
 Search breadth is global wherever a verified coarse locality can be resolved. Search rank grants no authority. Every returned page is represented by one non-recommendable `ActivityCandidate` and receives exactly one source classification:
 
@@ -17,6 +17,8 @@ Search breadth is global wherever a verified coarse locality can be resolved. Se
 
 Unknown domains remain `UNKNOWN` for legal usage and `DISCOVERY_ONLY` for authority. Their snippets are not copied into factual descriptions. Only registered sources with explicit `APPROVED` legal status and `STRUCTURED_EVENT_FACTS` permission may contribute structured facts. Two corroborated sources must independently match through entity resolution; duplicated pages or repeated records from one source do not satisfy corroboration. For an approved authoritative event/tourism page only, a bounded schema.org Event description may supply result-card editorial copy after the event passes all recommendation gates. It is presentation-only: no description can establish hours, price, availability, lighting, shelter or safety. Unapproved-page descriptions are removed before the server returns inspections; generic copy remains the fallback. This does not authorize arbitrary venue-site or About-page fetching, and source terms and reuse rights remain a release gate.
 
+Search leads from any location remain classified discovery-only leads, but only registered sources matching the selected country, region and city may be fetched for structured-event inspection or promoted as event evidence. The three-page inspection budget reserves the first approved lead from each matching source before considering another page from the same source. A registered Adelaide page returned for another city cannot verify an event there.
+
 The initial reviewed Adelaide scope is deliberately small:
 
 | Source id | Domain | Scope | Authority | Allowed use |
@@ -26,6 +28,8 @@ The initial reviewed Adelaide scope is deliberately small:
 | `adelaide-festival-centre-events` | `adelaidefestivalcentre.com.au` | Adelaide, AU | official venue | search discovery, public structured event facts, attributed source link |
 
 `APPROVED` means approved by this repository policy for bounded factual discovery; it does not represent external legal advice or production approval. Before release, the owner must re-check current source terms, robots behavior, attribution, commercial-use permission and provider agreements and record that evidence in the production-readiness gate matrix. Any uncertainty changes the source to `REVIEW_REQUIRED` or disables it.
+
+The following out-of-market sources are **not** added to the approved registry: [City of Sydney What's On](https://whatson.cityofsydney.nsw.gov.au/pages/terms-and-conditions) restricts automated scripting and reuse, [What's On Melbourne](https://whatson.melbourne.vic.gov.au/disclaimer) restricts commercial reuse, and [GO TOKYO](https://www.gotokyo.org/en/about-tcvb/index.html) restricts copying and redistribution. They may appear as unverified search leads, but their pages must not be inspected or used to verify event facts without a separate source-use review and permission where needed. This is a product-policy classification, not legal advice.
 
 ## Evidence-to-recommendation boundary
 

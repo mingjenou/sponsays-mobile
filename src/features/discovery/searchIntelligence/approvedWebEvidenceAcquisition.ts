@@ -1,7 +1,7 @@
 import { entityResolution } from '../entityResolution';
 import type { ActivityCandidate } from '../activityCandidate';
 import type { DiscoveryContext } from '../context';
-import { DEFAULT_OPEN_ENDED_DISCOVERY_QUERY } from '../openEndedQuery';
+import { isOpenEndedDiscoveryQuery } from '../openEndedQuery';
 import { mvpSourceRegistry, type WebSourceClassification } from '../sourceRegistry';
 import { projectVerifiedStructuredEvent } from '../structuredEvent';
 import type { DiscoveryCandidate } from '@/src/types/place';
@@ -58,8 +58,13 @@ export const acquireClassifiedWebEvidence = async (
   now: Date,
   gateway: WebEvidenceInspectionGateway = new SupabaseWebSearchGateway({ context }),
 ): Promise<ClassifiedWebEvidenceResult> => {
+  // Broad Places and Nearby already cover enduring venues. Spend the single
+  // bounded web inspection on dated events for blank/open-ended discovery.
+  const webQuery = !context.query.trim() || isOpenEndedDiscoveryQuery(context.query)
+    ? 'official events'
+    : context.query.trim();
   const request = createResolvedSearchRequest(
-    context.query.trim() || DEFAULT_OPEN_ENDED_DISCOVERY_QUERY,
+    webQuery,
     context,
     'QUICK',
     now,
@@ -79,6 +84,7 @@ export const acquireClassifiedWebEvidence = async (
     discoveryIntents: request.discoveryIntents,
     originalQuery: request.originalQuery,
     sourceRegistry: mvpSourceRegistry,
+    coarseLocality: context.coarseLocality,
     now,
   });
   const recommendationReady = verified.evidence.flatMap((evidence) => {

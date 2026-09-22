@@ -1,4 +1,5 @@
 import type { ActivityCandidate } from '../activityCandidate';
+import type { DiscoveryCoarseLocality } from '../types';
 import {
   entityResolution,
   type EntityResolution,
@@ -86,6 +87,7 @@ export interface VerifyWebEvidenceInput {
   readonly discoveryIntents: readonly DiscoverySearchIntent[];
   readonly originalQuery: string;
   readonly sourceRegistry?: SourceRegistry;
+  readonly coarseLocality?: DiscoveryCoarseLocality;
   readonly entityResolver?: EntityResolution;
   readonly now?: Date;
 }
@@ -100,12 +102,23 @@ const domainMatches = (registered: string | undefined, discovered: string): bool
   return actual === expected || actual.endsWith(`.${expected}`);
 };
 
+const sourceMatchesLocality = (
+  source: SourceDefinition,
+  locality: DiscoveryCoarseLocality | undefined,
+): boolean => (
+  (!source.country || source.country.toLocaleUpperCase() === locality?.countryCode?.toLocaleUpperCase()) &&
+  (!source.region || source.region.toLocaleLowerCase() === locality?.regionLabel?.toLocaleLowerCase()) &&
+  (!source.city || source.city.toLocaleLowerCase() === locality?.localityLabel?.toLocaleLowerCase())
+);
+
 export const sourceDefinitionForWebEvidence = (
   sourceDomain: string,
   registry: SourceRegistry = mvpSourceRegistry,
+  locality?: DiscoveryCoarseLocality,
 ): SourceDefinition => {
   const registered = registry.sources.find((source) =>
     source.enabled &&
+    sourceMatchesLocality(source, locality) &&
     (source.accessMethod === 'STRUCTURED_WEB' || source.accessMethod === 'OFFICIAL_WEBSITE' ||
       source.accessMethod === 'SOCIAL_SIGNAL') &&
     domainMatches(source.domain, sourceDomain));
@@ -145,8 +158,9 @@ const stablePageIdentity = (value: string): string => {
 export const createDiscoveredPageCandidate = (
   lead: WebSearchLead,
   registry: SourceRegistry = mvpSourceRegistry,
+  locality?: DiscoveryCoarseLocality,
 ): ActivityCandidate => {
-  const source = sourceDefinitionForWebEvidence(lead.sourceDomain, registry);
+  const source = sourceDefinitionForWebEvidence(lead.sourceDomain, registry, locality);
   const classification = classifyWebSource(source);
   const evidence = {
     sourceId: source.id,
@@ -240,13 +254,15 @@ export const verifyExtractedWebEvidence = ({
   discoveryIntents,
   originalQuery,
   sourceRegistry = mvpSourceRegistry,
+  coarseLocality,
   entityResolver = entityResolution,
   now = new Date(),
 }: VerifyWebEvidenceInput): WebEvidenceVerificationResult => {
-  const discoveredPageCandidates = leads.map((lead) => createDiscoveredPageCandidate(lead, sourceRegistry));
+  const discoveredPageCandidates = leads.map((lead) =>
+    createDiscoveredPageCandidate(lead, sourceRegistry, coarseLocality));
   const extractedCandidates = inspections.flatMap((inspection) => {
     if (inspection.status !== 'INSPECTED') return [];
-    const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry);
+    const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry, coarseLocality);
     const classification = classifyWebSource(source);
     if (classification === 'DISCOVERY_ONLY' || classification === 'SIGNAL_ONLY') return [];
     return inspection.structuredEvents.flatMap((payload) => schemaOrgEventParser.parse(payload, {
@@ -284,7 +300,7 @@ export const verifyExtractedWebEvidence = ({
     };
   });
   const pageOutcomes = inspections.map((inspection) => {
-    const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry);
+    const source = sourceDefinitionForWebEvidence(inspection.sourceDomain, sourceRegistry, coarseLocality);
     const matching = evidence.filter(({ candidate }) => candidate.provenance.some(({ url }) =>
       url === inspection.sourceUrl));
     const sourceVerificationStatus = inspection.status === 'NO_STRUCTURED_EVENT'

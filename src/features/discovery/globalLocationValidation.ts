@@ -338,6 +338,7 @@ const runSearchVariant = async (
         freshnessPolicy: request.freshnessPolicy,
         discoveryIntents: request.discoveryIntents,
         originalQuery: request.originalQuery,
+        coarseLocality: context.coarseLocality,
         now,
       })
     : undefined;

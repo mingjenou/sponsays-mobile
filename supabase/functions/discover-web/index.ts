@@ -10,6 +10,7 @@ import {
 } from '../_shared/webSourceInspection.ts';
 import {
   approvedWebSourcesForLocality,
+  selectApprovedWebLeadsForInspection,
   retainApprovedEditorialDescriptions,
 } from '../_shared/approvedWebSources.ts';
 
@@ -87,7 +88,7 @@ Deno.serve(async (request) => {
 
   const eligibleLeads = result.leads;
   const inspection = inspectionMode === WEB_SOURCE_INSPECTION_MODE
-    ? await inspectBraveWebLeads(eligibleLeads)
+    ? await inspectBraveWebLeads(selectApprovedWebLeadsForInspection(eligibleLeads, approvedSources))
     : undefined;
   const safeInspections = inspection
     ? retainApprovedEditorialDescriptions(inspection.inspections, approvedSources)

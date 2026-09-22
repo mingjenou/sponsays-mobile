@@ -6,6 +6,7 @@ import {
   appendApprovedSourceScope,
   approvedWebSourcesForLocality,
   filterApprovedWebLeads,
+  selectApprovedWebLeadsForInspection,
   retainApprovedEditorialDescriptions,
 } from '../supabase/functions/_shared/approvedWebSources';
 import {
@@ -65,6 +66,32 @@ test('server source scope retains approved subdomains and rejects unrelated resu
   ], sources);
   assert.deepEqual(leads.map(({ title }) => title), ['Official']);
   assert.equal(APPROVED_STRUCTURED_WEB_SOURCES.length, 3);
+});
+
+test('bounded inspection reserves the first page from each in-scope approved source', () => {
+  const leads = [
+    ['Unknown one', 'unknown.example'],
+    ['Adelaide one', 'cityofadelaide.com.au'],
+    ['Unknown two', 'another.example'],
+    ['Adelaide two', 'events.cityofadelaide.com.au'],
+    ['Festival Centre', 'adelaidefestivalcentre.com.au'],
+  ].map(([title, domain]) => ({
+    kind: 'DISCOVERY_LEAD' as const,
+    title: title!,
+    url: `https://${domain}/event`,
+    snippet: '',
+    sourceDomain: domain!,
+    retrievedAt: context.requestedDateTime,
+  }));
+  const reordered = selectApprovedWebLeadsForInspection(
+    leads,
+    approvedWebSourcesForLocality(context.coarseLocality!),
+  );
+  assert.deepEqual(reordered.map(({ title }) => title), [
+    'Adelaide one', 'Festival Centre', 'Adelaide two',
+  ]);
+  assert.deepEqual(selectApprovedWebLeadsForInspection(leads, []), []);
+  assert.deepEqual(leads[0]?.title, 'Unknown one');
 });
 
 test('only locality-approved official pages may return structured editorial descriptions', () => {
@@ -186,7 +213,46 @@ test('an unregistered market performs one bounded discovery and keeps unknown pa
   assert.deepEqual(result.recommendationCandidates, []);
 });
 
-test('blank SponSays uses the same bounded web-evidence plan as the open-ended question', async () => {
+test('a registered Adelaide page cannot verify an event for an out-of-market search', async () => {
+  const gateway: WebEvidenceInspectionGateway = {
+    id: 'out-of-market-official-page',
+    async search() { throw new Error('Raw lead search must not be used.'); },
+    async inspectStructuredEvents() {
+      return {
+        status: 'SUCCESS', latencyMs: 1, leads: [{
+          kind: 'DISCOVERY_LEAD', title: 'Night concert',
+          url: 'https://cityofadelaide.com.au/event/night-concert', snippet: '',
+          sourceDomain: 'cityofadelaide.com.au', retrievedAt: context.requestedDateTime,
+        }],
+        inspections: [{
+          sourceDomain: 'cityofadelaide.com.au',
+          sourceUrl: 'https://cityofadelaide.com.au/event/night-concert',
+          status: 'INSPECTED', retrievedAt: context.requestedDateTime, latencyMs: 1,
+          structuredEvents: [{
+            '@type': 'Event', name: 'Night concert', startDate: '2030-08-20T20:30:00+09:30',
+            location: { name: 'Town Hall', geo: { latitude: -34.925, longitude: 138.599 } },
+          }],
+          diagnostics: { jsonLdBlockCount: 1, parseFailureCount: 0, redirectCount: 0, bytesRead: 1_000 },
+        }],
+        inspectionDiagnostics: {
+          attemptedCount: 1, successCount: 1, structuredEventCount: 1,
+          parseFailureCount: 0, latencyMs: 1,
+        },
+      };
+    },
+  };
+  const result = await acquireApprovedWebEvidence({
+    ...context,
+    locationLabel: 'London, United Kingdom',
+    coarseLocality: { localityLabel: 'London', regionLabel: 'England', countryCode: 'GB' },
+    timeZone: 'Europe/London',
+  }, new Date(context.requestedDateTime), gateway);
+  assert.deepEqual(result.recommendationCandidates, []);
+  assert.equal(result.diagnostics.verifiedEventCount, 0);
+  assert.equal(result.diagnostics.pageClassificationCounts.DISCOVERY_ONLY, 1);
+});
+
+test('blank and open-ended SponSays use one dated official-event web evidence plan', async () => {
   const planned: { query: string; intent: string; dateKey: string }[] = [];
   const gateway: WebEvidenceInspectionGateway = {
     id: 'blank-open-ended-parity',
@@ -208,8 +274,8 @@ test('blank SponSays uses the same bounded web-evidence plan as the open-ended q
   const explicitResult = await acquireApprovedWebEvidence(explicit, at, gateway);
   assert.equal(planned.length, 2);
   assert.deepEqual(planned[0], planned[1]);
-  assert.match(planned[0]!.query, /What is there to do\? Adelaide/);
-  assert.equal(planned[0]!.intent, 'open_discovery');
+  assert.match(planned[0]!.query, /official events Adelaide/);
+  assert.equal(planned[0]!.intent, 'whats_on');
   assert.equal(blank.query, '');
   assert.equal(blankResult.diagnostics.status, 'DISABLED');
   assert.equal(explicitResult.diagnostics.status, 'DISABLED');

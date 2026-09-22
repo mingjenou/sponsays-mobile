@@ -647,7 +647,7 @@ test('client contract cannot choose upstream URLs and never receives raw HTML', 
     readFile(resolve('src/features/discovery/searchIntelligence/supabaseWebSearchGateway.ts'), 'utf8'),
   ]);
   assert.match(edge, /const eligibleLeads = result\.leads/);
-  assert.match(edge, /inspectBraveWebLeads\(eligibleLeads\)/);
+  assert.match(edge, /inspectBraveWebLeads\(selectApprovedWebLeadsForInspection\(eligibleLeads, approvedSources\)\)/);
   assert.doesNotMatch(edge, /appendApprovedSourceScope|filterApprovedWebLeads/);
   assert.match(gateway, /inspectionMode: 'STRUCTURED_EVENT_EVIDENCE'/);
   assert.doesNotMatch(gateway, /inspectionUrls|upstreamUrl|rawHtml|responseBody/);

@@ -74,6 +74,25 @@ export const filterApprovedWebLeads = (
 ): readonly NormalizedBraveLead[] => leads.filter((lead) =>
   isApprovedWebSourceDomain(lead.sourceDomain, sources));
 
+/** Search leads remain broad; only in-scope approved pages may be inspected. */
+export const selectApprovedWebLeadsForInspection = (
+  leads: readonly NormalizedBraveLead[],
+  sources: readonly ApprovedWebSource[],
+): readonly NormalizedBraveLead[] => {
+  const firstBySource = new Map<string, NormalizedBraveLead>();
+  const remainingApproved: NormalizedBraveLead[] = [];
+  leads.forEach((lead) => {
+    const source = sources.find((candidate) => isApprovedWebSourceDomain(lead.sourceDomain, [candidate]));
+    if (!source) return;
+    if (!firstBySource.has(source.id)) {
+      firstBySource.set(source.id, lead);
+    } else {
+      remainingApproved.push(lead);
+    }
+  });
+  return [...firstBySource.values(), ...remainingApproved];
+};
+
 export const appendApprovedSourceScope = (
   query: string,
   sources: readonly ApprovedWebSource[],

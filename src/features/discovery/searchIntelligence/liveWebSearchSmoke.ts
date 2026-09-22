@@ -239,6 +239,7 @@ const runVariant = async ({
         freshnessPolicy: resolvedRequest.freshnessPolicy,
         discoveryIntents: resolvedRequest.discoveryIntents,
         originalQuery: resolvedRequest.originalQuery,
+        coarseLocality: resolvedRequest.discoveryContext.coarseLocality,
       })
     : undefined;
   const webEvidence: LiveWebEvidenceSmokeItem[] = verified
