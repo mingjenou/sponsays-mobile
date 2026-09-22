@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.4.4` (`sponsays-mvp-v1.4.4`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.5.0` (`sponsays-mvp-v1.5.0`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -50,7 +50,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for the committed search-first Explore / separate Around Me shell; authenticated physical iPhone/Android and deployment parity remain open
+- Current state: automated checks pass for the committed search-first Explore / separate Around Me shell and bounded open-ended discovery routing; authenticated physical iPhone/Android and deployment parity remain open
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -102,6 +102,13 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.5.0 — bounded open-ended discovery routing — 2026-09-22 Adelaide
+
+- Implementation `b721bce259c5c037ab1fac9ef6ad0031a9fe0e33` recognizes only standalone generic questions such as “What is there to do?” and routes them through the existing Surprise broad-nearby, events and classified approved-web supply. It retains the original entered query for web planning, cache, diagnostics and intent, while broad providers receive provider-only intent. Specific typed queries and blank Surprise retain their prior paths.
+- Existing current/selected-destination identity, explicit local time and filters, one immutable decision instant, completed-history policy, Result Controls, weather/daylight gates, one-result selection, replacement limits and finalist validation remain authoritative. No provider function, migration, dependency, credential, authentication/RLS or map viewport changed.
+- Node 22.23.2/npm 10.9.3 passed **581/581** tests and typecheck. Direct ESLint under Node 22, Expo Doctor **21/21**, and iOS/Android exports passed. The Expo lint wrapper returned npm `EUSAGE` under Node 22/npm 10, while direct ESLint and the host `npm run lint` passed. The browser-preview candidate was removed before this work and archived outside the repository; it is not part of the build.
+- `LIVE_TEST_BLOCKED`: deployed `discover-web`/`discover-weather` hashes, authenticated provider parity and required server configuration have not been verified; prior repository evidence says those function updates were not deployed. Physical iPhone and Android are **NOT TESTED**. Production-readiness gates remain open in `docs/production-readiness-gates.md`.
 
 ## MVP-1.4.4 — compact result card and verified bakery copy — 2026-09-22 Adelaide
 
