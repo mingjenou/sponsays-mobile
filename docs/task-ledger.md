@@ -4,6 +4,14 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.6.1 — contextual activity and event discovery layers
+
+Starting from clean, fetched, remote-equal `origin/codex/mvp-controlled-rebuild` at `d1d7a6b8e5240b07fa1a0209ad123eadc6d1581d`, implementation `f3bd72aa7553c3b54ddc2c492bcbfe293331dbcc` makes blank/open-ended SponSays coordinate an activity question with a separate scheduled-event question. Both derive from the same selected location, destination-local date/time and filters; current NOW uses “What is there to do?” and “What events are happening today?”.
+
+Places Text/Nearby retain activity supply. Ticketmaster plus the existing one-request classified-web path retain event supply. Ticketmaster receives structured coordinates and the exact time window without a generic sentence as a keyword. Both layers retain one canonical pool and the existing eligibility, source, environmental, Result Controls, Decision Policy and selected-finalist gates; the UI still reveals one recommendation.
+
+Node 22.23.2 passed **590/590** tests, typecheck and warning-free ESLint. Expo Doctor passed **21/21**; iOS and Android exports passed at 1,550 and 1,676 modules. No dependency, provider-call expansion, unrestricted crawl, Edge Function, secret, authentication/RLS, migration or deployment changed. Physical-device, authenticated live-event, deployment-parity and production-release gates remain open.
+
 ## MVP-1.6.0 — event-focused bounded web discovery
 
 Separate deployment evidence, 2026-09-23 Adelaide: after clean fetched remote-equal preflight at publication SHA `0895589f33a9340447e377d1a6b1f30adc8e544d`, the founder authorized deployment. The development project `fygrpfhdfxbetpqrbame` advanced only `discover-web` v4 → v5 with all four function files byte-equal to the tagged checkout. Bundle SHA-256 `63af757ebbbc982fdab7e9f89f3feeee100987be329aae029feed8172571c5fb`; `verify_jwt=true`; unauthenticated POST HTTP 401. Authenticated event search and source configuration are **NOT VERIFIED** without a signed-in test session. No secret, migration, other function, release or production deployment changed; `discover-weather` remains absent.
@@ -84,7 +92,7 @@ Publication validation under Node 22.23.0/npm 10.9.3 passed a clean install, typ
 
 ## Founder-reviewable version control
 
-`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.6.0` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
+`MVP-1.0.0` is the first numbered founder-reviewable build. `MVP-1.6.1` is the current numbered build. Future reviewable builds must increment the version and append `docs/version-history.md`. Published tags are immutable; returning to an older version requires a controlled new branch or forward revert rather than a reset or history rewrite.
 
 ## MVP-1.2.6 — selected live-map finalist validation
 

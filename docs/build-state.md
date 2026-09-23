@@ -6,8 +6,8 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.6.0` (`sponsays-mvp-v1.6.0`); see `VERSION` and `docs/version-history.md`
+- Current scoped MVP candidate: `codex/blank-dual-discovery`, isolated from the separate dirty `codex/discover-web-v5-hardening` task
+- Current founder-reviewable version: `MVP-1.6.1` (`sponsays-mvp-v1.6.1`); see `VERSION` and `docs/version-history.md`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -50,7 +50,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
-- Current state: automated checks pass for event-focused open-ended web evidence and the search-first Explore / separate Around Me shell. Development `discover-web` v5 is deployed from the exact `MVP-1.6.0` function files, but authenticated event smoke, `discover-weather` deployment and physical iPhone/Android acceptance remain open.
+- Current state: automated checks pass for coordinated contextual activity/event layers and the search-first Explore / separate Around Me shell. Development `discover-web` v5 remains deployed from the unchanged `MVP-1.6.0` function files; `MVP-1.6.1` changes no Edge Function. Authenticated event smoke, `discover-weather` deployment and physical iPhone/Android acceptance remain open.
 - Historical legacy integration branch: `codex/real-location-discovery`
 - Verified `origin/main`: `25d82761d3eb922476e6464662b5044cee9adb6b`
 - Pre-stabilisation relationship: integration is 55 commits ahead and 0 behind main.
@@ -102,6 +102,13 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.6.1 — contextual activity and event discovery layers — 2026-09-23 Adelaide
+
+- Governed work moved to isolated branch `codex/blank-dual-discovery` from clean, fetched, remote-equal `origin/codex/mvp-controlled-rebuild` at `d1d7a6b8e5240b07fa1a0209ad123eadc6d1581d` because the shared checkout contained a separate dirty `codex/discover-web-v5-hardening` task. That checkout and its files were not changed.
+- Implementation `f3bd72aa7553c3b54ddc2c492bcbfe293331dbcc` derives separate activity and event questions from the same immutable location/date/time context. NOW/current-location uses “What is there to do?” and “What events are happening today?”; future and destination choices appear in both questions using destination-local time.
+- The activity layer continues through bounded Places Text/Nearby supply. The event layer continues through Ticketmaster and the existing single bounded classified-web request. The generic event question is removed from Ticketmaster's keyword field because structured coordinates and the exact event window remain authoritative. No additional provider request, crawler, pagination, secret, auth/RLS change, migration or deployment was introduced.
+- Node 22.23.2 passed **590/590** tests, typecheck and warning-free ESLint. Expo Doctor passed **21/21**; iOS exported 1,550 modules and Android exported 1,676 modules. These are checkout checks only. Physical iPhone/Android acceptance, authenticated live event behavior, provider/deployment parity and every production-readiness gate remain open.
 
 ## MVP-1.6.0 — event-focused bounded web discovery — 2026-09-23 Adelaide
 

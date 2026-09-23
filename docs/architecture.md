@@ -319,3 +319,15 @@ The founder wants spontaneous one-result discovery to start from a simple prompt
 **Consequences**
 
 Authenticated entry and home-return links target Explore. The existing Do engine remains the only search/filter recommendation path; moving the map does not change `ActivityCandidate`, provider acquisition, Result Controls, Decision Policy, finalist validation, persistence or credentials. Around Me's pin-to-plan path remains governed. The Saved entry preserves the existing completed-experience content; it is not a newly implemented bookmark feature. Physical iOS/Android navigation, map framing and result-flow acceptance remain open gates.
+
+## ADR-024 — Contextual activity and event layers for blank SponSays
+
+**Decision**
+
+A blank or standalone open-ended SponSays request derives two internal questions from one immutable `DiscoveryContext`. The activity layer asks what there is to do and continues through the existing bounded Places Text/Nearby acquisition. The scheduled-event layer asks what events are happening and continues through the existing Ticketmaster adapter plus the single bounded classified-web evidence request. Current-location NOW retains the simple “today” wording; destination or FUTURE selections include the selected location and destination-local date/time in both questions.
+
+The questions are intent framing only. Provider requests retain structured coordinates, radius and exact time windows as authority. The generic event question is not sent as a Ticketmaster keyword, so it cannot accidentally narrow the scheduled-event pool. Both layers converge into the same canonical candidate pool, hard eligibility, Result Controls, Decision Policy and selected-finalist validation and still reveal exactly one recommendation.
+
+**Consequences**
+
+This adds no provider fan-out, crawler, pagination, credential, persistence table or migration. The web layer remains one request with the existing lead, inspection, source-policy and safety caps. Specific typed searches remain specific. Physical-device behavior, authenticated live event results, deployment parity and release approval remain separate gates.
