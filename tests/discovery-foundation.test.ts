@@ -12,6 +12,7 @@ import {
 import { createMapViewportSearchContext, type DiscoverySearchContext } from '../src/features/discovery/destination';
 import { mapDiscoveryContextToSessionFields } from '../src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
+import { createOpenDiscoveryQuestions } from '../src/features/discovery/openEndedQuery';
 import { buildDiscoveryProviderRequests } from '../src/features/discovery/providerRequests';
 import type { DiscoveryFilters } from '../src/features/discovery/types';
 import { createRecommendationContext } from '../src/features/recommendations/recommendationContext';
@@ -48,6 +49,20 @@ test('one Melbourne DiscoveryContext drives providers, recommendation controls, 
   assert.equal(requests.events.destinationTimeZone, 'Australia/Melbourne');
   assert.equal(requests.events.requestedDateTime, '2030-08-20T09:00:00.000Z');
   assert.equal('partySize' in requests.places, false);
+  const eventLayerContext = rebaseDoDiscoveryContext(
+    context,
+    createOpenDiscoveryQuestions(context).events,
+    melbourneFilters,
+  )!;
+  const eventLayerRequests = buildDiscoveryProviderRequests({
+    context: eventLayerContext,
+    radiusMeters: 20_000,
+    maxCandidates: 20,
+    availabilityMinutes: 180,
+    nowWindowMinutes: 180,
+  });
+  assert.equal(eventLayerRequests.events.query, '');
+  assert.equal(eventLayerRequests.events.requestedDateTime, context.requestedDateTime);
 
   const recommendation = createRecommendationContext({
     discoveryContext: context,

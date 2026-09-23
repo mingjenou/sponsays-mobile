@@ -13,7 +13,7 @@ import { isTwentyFourHourPlace } from './placeAvailability';
 import type { MapIntelligenceProvider } from './mapIntelligence';
 import type { EventIntelligenceProvider } from './eventIntelligence';
 import type { DiscoveryContext } from './context';
-import { isOpenEndedDiscoveryQuery } from './openEndedQuery';
+import { createOpenDiscoveryQuestions, isOpenEndedDiscoveryQuery } from './openEndedQuery';
 import type { ProviderHealth } from './providerTypes';
 import {
   CURRENT_LOCATION_DISCOVERY_PROFILE,
@@ -314,9 +314,15 @@ export const discoverSurpriseCandidates = async (
   // Preserve the entered question on the caller's context; broad providers receive
   // a blank provider-only context so they never text-search the generic sentence.
   const broadContext: DiscoveryContext = { ...context, query: '', searchMode: 'EMPTY_SURPRISE' };
+  const questions = createOpenDiscoveryQuestions(context);
   const semanticContext: DiscoveryContext = {
     ...broadContext,
-    query: buildSurpriseProviderIntent(broadContext),
+    query: `${questions.activities.replace(/\?$/, '')}, ${buildSurpriseProviderIntent(broadContext)}`.slice(0, 120),
+    searchMode: 'TYPED_INTENT',
+  };
+  const eventContext: DiscoveryContext = {
+    ...broadContext,
+    query: questions.events,
     searchMode: 'TYPED_INTENT',
   };
   const common = {
@@ -336,7 +342,7 @@ export const discoverSurpriseCandidates = async (
       nearbyProfile: CURRENT_LOCATION_DISCOVERY_PROFILE,
       maxCandidates: SURPRISE_NEARBY_CANDIDATES,
     }),
-    providers.events.discover(broadContext, {
+    providers.events.discover(eventContext, {
       ...common,
       maxCandidates: SURPRISE_EVENT_CANDIDATES,
     }),

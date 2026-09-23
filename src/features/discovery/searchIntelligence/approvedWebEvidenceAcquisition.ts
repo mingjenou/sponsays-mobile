@@ -1,7 +1,7 @@
 import { entityResolution } from '../entityResolution';
 import type { ActivityCandidate } from '../activityCandidate';
 import type { DiscoveryContext } from '../context';
-import { isOpenEndedDiscoveryQuery } from '../openEndedQuery';
+import { createOpenDiscoveryQuestions, isOpenEndedDiscoveryQuery } from '../openEndedQuery';
 import { mvpSourceRegistry, type WebSourceClassification } from '../sourceRegistry';
 import { projectVerifiedStructuredEvent } from '../structuredEvent';
 import type { DiscoveryCandidate } from '@/src/types/place';
@@ -61,7 +61,7 @@ export const acquireClassifiedWebEvidence = async (
   // Broad Places and Nearby already cover enduring venues. Spend the single
   // bounded web inspection on dated events for blank/open-ended discovery.
   const webQuery = !context.query.trim() || isOpenEndedDiscoveryQuery(context.query)
-    ? 'official events'
+    ? createOpenDiscoveryQuestions(context).events
     : context.query.trim();
   const request = createResolvedSearchRequest(
     webQuery,

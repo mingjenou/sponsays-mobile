@@ -252,7 +252,7 @@ test('a registered Adelaide page cannot verify an event for an out-of-market sea
   assert.equal(result.diagnostics.pageClassificationCounts.DISCOVERY_ONLY, 1);
 });
 
-test('blank and open-ended SponSays use one dated official-event web evidence plan', async () => {
+test('blank and open-ended SponSays use one contextual event-question web evidence plan', async () => {
   const planned: { query: string; intent: string; dateKey: string }[] = [];
   const gateway: WebEvidenceInspectionGateway = {
     id: 'blank-open-ended-parity',
@@ -274,7 +274,8 @@ test('blank and open-ended SponSays use one dated official-event web evidence pl
   const explicitResult = await acquireApprovedWebEvidence(explicit, at, gateway);
   assert.equal(planned.length, 2);
   assert.deepEqual(planned[0], planned[1]);
-  assert.match(planned[0]!.query, /official events Adelaide/);
+  assert.match(planned[0]!.query, /What events are happening in Adelaide/);
+  assert.match(planned[0]!.query, /2030-08-20/);
   assert.equal(planned[0]!.intent, 'whats_on');
   assert.equal(blank.query, '');
   assert.equal(blankResult.diagnostics.status, 'DISABLED');

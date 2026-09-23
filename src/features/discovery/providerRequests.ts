@@ -2,6 +2,7 @@ import type { DiscoveryContext } from './context';
 import type { NearbyDiscoveryProfile, NearbyRequest } from './nearbyPlaces';
 import type { DiscoveryProviderRequest } from './providerTypes';
 import type { EventProviderRequest } from './ticketmaster';
+import { isOpenEndedEventQuery } from './openEndedQuery';
 
 interface ProviderRequestInput {
   context: DiscoveryContext;
@@ -47,7 +48,10 @@ export const buildDiscoveryProviderRequests = ({
       maxCandidates,
     },
     events: {
-      query: context.query,
+      // Ticketmaster already receives the authoritative coordinates and exact
+      // time window. A generic event-layer question must not become a literal
+      // keyword filter that hides otherwise relevant scheduled events.
+      query: isOpenEndedEventQuery(context.query) ? '' : context.query,
       latitude: context.searchCenter.latitude,
       longitude: context.searchCenter.longitude,
       radiusMeters,

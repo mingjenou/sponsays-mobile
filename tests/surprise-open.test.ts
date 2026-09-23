@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createDiscoveryIntent } from '../src/features/discovery/intent';
+import type { DiscoveryContext } from '../src/features/discovery/context';
 import {
   buildBroadNearbySearches,
   isCurrentlyOpenNearbyCandidate,
@@ -16,6 +17,11 @@ import {
   getPlaceDiscoveryStrategy,
 } from '../src/features/discovery/sourceStrategy';
 import { isOpenEndedDiscoveryQuery } from '../src/features/discovery/searchIntelligence/intentClassifier';
+import {
+  createOpenDiscoveryQuestions,
+  DEFAULT_OPEN_ENDED_DISCOVERY_QUERY,
+  DEFAULT_OPEN_ENDED_EVENT_QUERY,
+} from '../src/features/discovery/openEndedQuery';
 import {
   isAroundMeCandidateVisible,
   mergeAroundMeCandidates,
@@ -89,6 +95,38 @@ test('only standalone generic questions use broad events-and-places discovery', 
     assert.equal(isOpenEndedDiscoveryQuery(query), false, query);
     if (query) assert.equal(getPlaceDiscoveryStrategy(query), 'text_search', query);
   }
+});
+
+test('blank discovery creates separate activity and event questions from authoritative filters', () => {
+  const currentNow: DiscoveryContext = {
+    locationMode: 'CURRENT',
+    searchCenter: { latitude: -34.9285, longitude: 138.6007, source: 'device' },
+    locationLabel: 'Current location',
+    timeZone: 'Australia/Adelaide',
+    temporalMode: 'NOW',
+    requestedDateTime: '2030-08-20T00:30:00.000Z',
+    query: '',
+    searchMode: 'EMPTY_SURPRISE',
+    filters: null,
+  };
+  assert.deepEqual(createOpenDiscoveryQuestions(currentNow), {
+    activities: DEFAULT_OPEN_ENDED_DISCOVERY_QUERY,
+    events: DEFAULT_OPEN_ENDED_EVENT_QUERY,
+  });
+
+  const sydneyFuture: DiscoveryContext = {
+    ...currentNow,
+    locationMode: 'DESTINATION',
+    searchCenter: { latitude: -33.8688, longitude: 151.2093, source: 'destination' },
+    locationLabel: 'Sydney, New South Wales, Australia',
+    placeId: 'selected-sydney',
+    timeZone: 'Australia/Sydney',
+    temporalMode: 'FUTURE',
+    requestedDateTime: '2030-09-24T05:00:00.000Z',
+  };
+  const questions = createOpenDiscoveryQuestions(sydneyFuture);
+  assert.match(questions.activities, /^What is there to do at 3:00 pm on Tuesday 24 September 2030 in Sydney/);
+  assert.match(questions.events, /^What events are happening at 3:00 pm on Tuesday 24 September 2030 in Sydney/);
 });
 
 test('broad searches use the supplied current or destination center without provider fan-out', () => {

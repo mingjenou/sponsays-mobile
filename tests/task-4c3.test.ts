@@ -100,7 +100,7 @@ const providerFixture = (
   eventCandidates: EventCandidate[],
 ) => {
   const mapCalls: { query: string; strategy: string; context: DiscoveryContext; profile?: string }[] = [];
-  let eventCalls = 0;
+  const eventCalls: DiscoveryContext[] = [];
   const maps: MapIntelligenceProvider = {
     provider: 'google_maps',
     semantic: {
@@ -125,12 +125,17 @@ const providerFixture = (
   };
   const events: EventIntelligenceProvider = {
     provider: 'ticketmaster',
-    async discover() {
-      eventCalls += 1;
+    async discover(context) {
+      eventCalls.push(context);
       return { candidates: eventCandidates, health: 'HEALTHY' };
     },
   };
-  return { providers: { maps, events }, mapCalls, getEventCalls: () => eventCalls };
+  return {
+    providers: { maps, events },
+    mapCalls,
+    getEventCalls: () => eventCalls.length,
+    getEventContexts: () => eventCalls,
+  };
 };
 
 const options = { radiusMeters: 20_000, availabilityMinutes: 360, nowWindowMinutes: 180 };
@@ -146,6 +151,7 @@ test('Empty Surprise combines semantic search, broad Around Me supply, and event
   assert.equal(fixture.mapCalls[1]?.profile, CURRENT_LOCATION_DISCOVERY_PROFILE);
   assert.notEqual(fixture.mapCalls[0]?.query, '');
   assert.equal(fixture.getEventCalls(), 1);
+  assert.equal(fixture.getEventContexts()[0]?.query, 'What events are happening at 11:00 am on Wednesday 16 January 2030 near my current location?');
   assert.equal(result.candidates.length, 3);
   assert.deepEqual(result.diagnostics, {
     semanticRawCount: 1,
@@ -169,6 +175,8 @@ test('open-ended question retains user context while broad providers receive pro
   assert.notEqual(fixture.mapCalls[0]?.query, context.query);
   assert.equal(fixture.mapCalls[1]?.query, '');
   assert.equal(fixture.getEventCalls(), 1);
+  assert.equal(fixture.getEventContexts()[0]?.query,
+    'What events are happening at 11:00 am on Wednesday 16 January 2030 near my current location?');
   assert.equal(result.candidates.length, 2);
   const destination: DiscoveryContext = {
     ...context,
@@ -187,6 +195,8 @@ test('open-ended question retains user context while broad providers receive pro
   assert.equal(destinationFixture.mapCalls[1]?.context.timeZone, 'Europe/London');
   assert.equal(destinationFixture.mapCalls[1]?.context.requestedDateTime, destination.requestedDateTime);
   assert.equal(destinationFixture.mapCalls[1]?.context.filters?.availability, destination.filters?.availability);
+  assert.match(destinationFixture.getEventContexts()[0]?.query ?? '',
+    /^What events are happening at 7:30 pm on Saturday 15 June 2030 in London, United Kingdom\?$/);
   await assert.rejects(
     discoverSurpriseCandidates(discoveryContext(context.requestedDateTime, 'vegetarian bakery'), options, fixture.providers),
     /empty or open-ended context/,
