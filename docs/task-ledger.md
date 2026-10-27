@@ -4,6 +4,12 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.7.0 — Expo SDK 58 / Expo Go compatibility
+
+Implementation `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` upgrades immutable `MVP-1.6.0` to Expo SDK 58.0.19, React Native 0.88, React 19.3 and SDK 58-compatible Expo/native packages. It migrates Router startup configuration, React Native scroll refs and AppState typing and retains the existing calendar behavior through Expo Calendar's explicit legacy entrypoint. Discovery, source/environmental controls, one-result selection, the 1 km Around Me viewport, authentication/RLS, provider boundaries and migration history are unchanged.
+
+Node 22.23.2/npm 10.9.3 passed a clean install, Expo dependency check, typecheck, warning-free direct ESLint and **589/589** tests. Host lint, Expo Doctor **20/20**, iOS/Android exports and a QR-ready SDK 58 Expo tunnel passed. The production audit reports three high-severity transitive advisories; no force fix was run. No function, migration, secret or deployment changed. Physical iPhone/Android acceptance and every production-readiness gate remain open.
+
 ## MVP-1.6.0 — event-focused bounded web discovery
 
 Implementation `593c085e749b8f60c7529f89d8a41460a13a7e81` makes blank and standalone open-ended SponSays use their one bounded, destination-local, dated web search for official events while preserving Places/Nearby as broader venue supply. Broad search leads remain non-recommendable classified pages; only approved locality-matching sources may be inspected for structured Event facts, and the three-page budget gives each matching source an initial slot. Out-of-market registered domains cannot verify an event. Existing provenance, entity/temporal, environmental, Result Controls, Decision Policy and finalist gates remain unchanged.

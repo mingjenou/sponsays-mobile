@@ -6,8 +6,9 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current scoped MVP candidate: `codex/mvp-controlled-rebuild`
-- Current founder-reviewable version: `MVP-1.6.0` (`sponsays-mvp-v1.6.0`); see `VERSION` and `docs/version-history.md`
+- Current scoped MVP candidate: `codex/sdk58-expo-go`
+- Current founder-reviewable version: `MVP-1.7.0` (`sponsays-mvp-v1.7.0`); see `VERSION` and `docs/version-history.md`
+- Expo SDK 58 implementation commit: `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` (`chore: upgrade SponSays to Expo SDK 58`), based on immutable `MVP-1.6.0` publication `0895589f33a9340447e377d1a6b1f30adc8e544d`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
 - Map-first home implementation commit: `577d01b9759a4f2c03f9a7f3696ee50a1a8beb8b` (`feat: make live map the product home`)
@@ -79,7 +80,7 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 
 ## Implemented systems
 
-- Expo SDK 57.0.24, React Native 0.86, React 19, TypeScript 6 and Expo Router with the shared decision-first Option 1 visual system; dependency and lockfile generation use npm 10.9.3.
+- Expo SDK 58.0.19, React Native 0.88, React 19.3, TypeScript 6 and Expo Router 58 with the shared decision-first Option 1 visual system; dependency and lockfile generation use npm 10.9.3.
 - Required Supabase email authentication, private profiles/preferences and signed-in persistence with RLS-protected user data.
 - Google Places Text and Nearby discovery through authenticated server boundaries; credentials never enter the mobile client.
 - Ticketmaster scheduled-event discovery normalized into the shared candidate pipeline.
@@ -102,6 +103,12 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.7.0 — Expo SDK 58 / Expo Go compatibility — 2026-10-27 Adelaide
+
+- Implementation `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` upgrades the exact immutable `MVP-1.6.0` product to Expo SDK 58.0.19, React Native 0.88, React/React DOM 19.3 and the SDK 58-compatible Expo/native package set. Router tab startup, React Native scroll refs and AppState typing were migrated without changing their behavior; calendar integration uses Expo Calendar's explicit supported legacy entrypoint so the existing calendar contract remains intact.
+- Node 22.23.2/npm 10.9.3 passed a clean `npm ci`, Expo dependency alignment, typecheck, warning-free direct ESLint and **589/589** tests. Host `npm run lint` passed; Expo Doctor passed **20/20**; credential-free iOS export bundled 1,598 modules/62 files and Android export bundled 1,593 modules/65 files. The SDK 58 Expo tunnel reached a QR-ready Expo Go URL while authenticated to Expo. Production dependency audit reports three high-severity transitive advisories; no force audit fix was applied.
+- The approximately 1 km Around Me viewport, selected-finalist validation, one-result discovery, source policy, weather/daylight controls, authentication/RLS and existing migrations are unchanged. No function, migration, secret or deployment changed. Physical iPhone and Android acceptance are **NOT TESTED**, and automated/export/QR evidence does not establish production readiness.
 
 ## MVP-1.6.0 — event-focused bounded web discovery — 2026-09-23 Adelaide
 
