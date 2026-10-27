@@ -14,7 +14,7 @@ test('authenticated tabs land on search-first Explore with a separate Around Me 
     source('src/features/auth/entryRoute.ts'),
     source('app/(tabs)/me.tsx'),
   ]);
-  assert.match(tabs, /initialRouteName="do"/);
+  assert.match(tabs, /unstable_settings[\s\S]*initialRouteName: 'do'/);
   assert.match(tabs, /name="do" options=\{\{ title: 'Explore' \}\}/);
   assert.match(tabs, /name="around-me" options=\{\{ title: 'Around Me' \}\}/);
   assert.match(tabs, /name="picks" options=\{\{ title: 'Picks' \}\}/);

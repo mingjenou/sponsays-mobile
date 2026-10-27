@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -34,7 +35,7 @@ export function ValueWheelPicker({
   options,
   selectedValue,
 }: ValueWheelPickerProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const lastNotifiedValue = useRef(selectedValue);
   const selectedIndex = Math.max(0, options.findIndex(({ value }) => value === selectedValue));
   const selected = options[selectedIndex] ?? options[0];

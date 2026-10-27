@@ -13,6 +13,10 @@ const TAB_ICONS = {
   me: ['person-circle', 'person-circle-outline'],
 } as const;
 
+export const unstable_settings = {
+  initialRouteName: 'do',
+};
+
 export default function TabLayout() {
   const { loading, user } = useAuth();
 
@@ -30,7 +34,6 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      initialRouteName="do"
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.blueDark,
@@ -45,7 +48,8 @@ export default function TabLayout() {
         },
         tabBarIcon: ({ color, focused }) => {
           const icons = TAB_ICONS[route.name as keyof typeof TAB_ICONS] ?? TAB_ICONS.do;
-          return <Ionicons name={focused ? icons[0] : icons[1]} color={color} size={iconSizes.tab} />;
+          const iconColor = typeof color === 'number' ? colors.charcoalMuted : (color ?? colors.charcoalMuted);
+          return <Ionicons name={focused ? icons[0] : icons[1]} color={iconColor} size={iconSizes.tab} />;
         },
       })}
     >

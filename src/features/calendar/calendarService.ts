@@ -1,4 +1,4 @@
-import * as Calendar from 'expo-calendar';
+import * as Calendar from 'expo-calendar/legacy';
 import type { PlannedExperience } from '@/src/features/planned/types';
 import { addPlanToCalendarWithGateway } from './calendarCore';
 

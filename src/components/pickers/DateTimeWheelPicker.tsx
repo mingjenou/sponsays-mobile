@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -100,7 +101,7 @@ function WheelColumn({
   options: WheelOption[];
   selectedKey: string;
 }) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canonicalSelectedIndex = Math.max(0, options.findIndex((option) => option.key === selectedKey));
   const selectedIndex = circular

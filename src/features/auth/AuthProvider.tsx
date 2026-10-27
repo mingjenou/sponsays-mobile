@@ -1,6 +1,6 @@
 import { createContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { isSupabaseAvailable, setSupabaseAutoRefresh } from '@/src/services/supabase/client';
 import {
   getCurrentSession,
@@ -48,8 +48,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!isSupabaseAvailable || Platform.OS === 'web') return;
 
-    const syncRefreshState = (state: string) => setSupabaseAutoRefresh(state === 'active');
-    syncRefreshState(AppState.currentState);
+    const syncRefreshState = (state: AppStateStatus) => setSupabaseAutoRefresh(state === 'active');
+    setSupabaseAutoRefresh(AppState.currentState === 'active');
     const subscription = AppState.addEventListener('change', syncRefreshState);
 
     return () => {
