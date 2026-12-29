@@ -2,7 +2,7 @@ import type { EventCandidate } from '@/src/types/place';
 import { supabase } from '@/src/services/supabase/client';
 import { withRequestTimeout } from '@/src/services/supabase/service';
 import type { ProviderHealth } from './providerTypes';
-import type { EventProviderRequest } from './ticketmaster';
+import { toEventSearchRequest, type EventProviderRequest } from './ticketmaster';
 
 export interface LiveEventResult { candidates: EventCandidate[]; health: ProviderHealth; message?: string }
 
@@ -18,7 +18,7 @@ export const discoverRealEvents = async (request: EventProviderRequest): Promise
   if (!supabase) return { candidates: [], health: 'UNAVAILABLE', message: 'Live event discovery is not configured.' };
   try {
     const { data, error } = await withRequestTimeout(
-      supabase.functions.invoke('discover-events', { body: request }),
+      supabase.functions.invoke('discover-events', { body: toEventSearchRequest(request) }),
       'discover-events',
     );
     if (error || !data || typeof data !== 'object') return { candidates: [], health: 'UNAVAILABLE', message: 'Live event discovery is unavailable right now.' };

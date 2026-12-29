@@ -13,6 +13,7 @@ import { createMapViewportSearchContext, type DiscoverySearchContext } from '../
 import { mapDiscoveryContextToSessionFields } from '../src/features/discovery/intent';
 import { createDefaultDiscoveryFilters } from '../src/features/discovery/options';
 import { buildDiscoveryProviderRequests } from '../src/features/discovery/providerRequests';
+import { toEventSearchRequest } from '../src/features/discovery/ticketmaster';
 import type { DiscoveryFilters } from '../src/features/discovery/types';
 import { createRecommendationContext } from '../src/features/recommendations/recommendationContext';
 
@@ -32,6 +33,25 @@ const melbourneFilters: DiscoveryFilters = {
   requestedLocalTime: '19:00',
   requestedDateTime: '2030-08-20T09:00:00.000Z',
 };
+
+test('event transport uses whole seconds without moving the shared decision clock', () => {
+  const instant = '2030-08-20T13:59:59.999Z';
+  const context = createDoDiscoveryContext(melbourneSearch, '', {
+    ...melbourneFilters, timeMode: 'NOW', requestedDateTime: instant,
+  })!;
+  const requests = buildDiscoveryProviderRequests({
+    context, radiusMeters: 20_000, maxCandidates: 20, availabilityMinutes: 180, nowWindowMinutes: 180,
+  });
+  assert.deepEqual(toEventSearchRequest(Object.freeze(requests.events)), {
+    ...requests.events, requestedDateTime: '2030-08-20T13:59:59.000Z',
+  });
+  assert.equal(context.requestedDateTime, instant);
+  assert.equal(requests.events.requestedDateTime, instant);
+  assert.equal(requests.places.requestedDateTime, instant);
+  const future = { ...requests.events, timeMode: 'FUTURE' as const, requestedDateTime: melbourneFilters.requestedDateTime };
+  assert.deepEqual(toEventSearchRequest(future), future);
+  assert.throws(() => toEventSearchRequest({ ...future, requestedDateTime: 'invalid' }), RangeError);
+});
 
 test('one Melbourne DiscoveryContext drives providers, recommendation controls, sessions, and cache', () => {
   const context = createDoDiscoveryContext(melbourneSearch, '', melbourneFilters)!;

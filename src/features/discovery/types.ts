@@ -32,6 +32,7 @@ export type DiscoveryLocationSelection =
     };
 
 export interface DestinationSuggestion {
+  nativeCity?: Extract<DiscoveryLocationSelection, { mode: 'destination' }>;
   placeId: string;
   label: string;
   mainText: string;

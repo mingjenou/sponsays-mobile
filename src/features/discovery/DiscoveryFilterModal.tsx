@@ -23,6 +23,8 @@ import { ValueWheelPicker } from '@/src/components/pickers/ValueWheelPicker';
 import { colors, controlHeights, radius, shadows, spacing, typography } from '@/src/theme';
 import { AGE_OPTIONS, AVAILABILITY_OPTIONS, BUDGET_OPTIONS, normalizeDiscoveryAvailability, PARTY_SIZE_OPTIONS } from './options';
 import { resolveDestination, searchDestinations } from './destinationService';
+import { findNativeCity } from './nativeCity';
+import { withRequestTimeout } from '@/src/services/supabase/service';
 import {
   createDestinationUiState,
   destinationResolutionMessage,
@@ -208,13 +210,31 @@ export function DiscoveryFilterModal({
     }
   };
 
+  const searchNativeCity = async () => {
+    if (!user || Platform.OS !== 'ios' || destinationState.status !== 'ERROR') return;
+    const id = ++destinationResolutionId.current;
+    const isCurrent = () => id === destinationResolutionId.current;
+    dispatchDestination({ type: 'SEARCH_STARTED' });
+    const lookup = async () => findNativeCity(destinationState.inputText, await import('expo-location'), isCurrent);
+    const city = await withRequestTimeout(lookup(), 'ios-city').catch(() => undefined);
+    if (!isCurrent()) return;
+    destinationResolutionId.current += 1;
+    if (city) dispatchDestination({ type: 'SEARCH_SUCCEEDED', suggestions: [city] });
+    else dispatchDestination({
+      type: 'FAILED', code: 'SUGGEST_FAILED',
+      message: 'Couldn’t confirm the city and its time zone. Try the full city and country.',
+    });
+  };
+
   const chooseDestination = async (suggestion: (typeof destinationState.suggestions)[number]) => {
     const resolutionId = destinationResolutionId.current + 1;
     destinationResolutionId.current = resolutionId;
     dispatchDestination({ type: 'RESOLVE_STARTED', suggestion });
     if (__DEV__) console.info(`[destination] suggestion selected label=${suggestion.label} placeId=${suggestion.placeId.slice(0, 8)}…`);
     if (__DEV__) console.info(`[destination] resolving place placeId=${suggestion.placeId.slice(0, 8)}…`);
-    const result = await resolveDestination(suggestion.placeId);
+    const result = suggestion.nativeCity
+      ? { ok: true as const, value: suggestion.nativeCity }
+      : await resolveDestination(suggestion.placeId);
     if (destinationResolutionId.current !== resolutionId) return;
     if (!result.ok) {
       dispatchDestination({
@@ -418,7 +438,15 @@ export function DiscoveryFilterModal({
                     <Ionicons name="chevron-forward" size={18} color={colors.charcoalMuted} />
                   </Pressable>
                 ))}
-                {destinationState.suggestions.length ? <Text style={styles.attribution}>Suggestions · Google Maps</Text> : null}
+                {destinationState.suggestions.length ? (
+                  <Text style={styles.attribution}>
+                    {destinationState.suggestions[0]?.nativeCity ? 'City lookup · Apple' : 'Suggestions · Google Maps'}
+                  </Text>
+                ) : null}
+                {Platform.OS === 'ios' && user && destinationState.status === 'ERROR' &&
+                  destinationState.errorCode !== 'UNAUTHENTICATED' && destinationState.inputText.trim().length >= 2 ? (
+                  <TextButton label="Look up this city with Apple" onPress={() => void searchNativeCity()} />
+                ) : null}
                 <TextButton label="Done" onPress={cancelDestinationChange} />
               </View>
             ) : null}

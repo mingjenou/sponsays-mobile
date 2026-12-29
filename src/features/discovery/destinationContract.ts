@@ -67,7 +67,10 @@ export const parseDestinationSuggestions = (
     ok: true,
     value: (payload as { suggestions: unknown[] }).suggestions
       .filter(validSuggestion)
-      .slice(0, maximum),
+      .slice(0, maximum)
+      .map(({ placeId, label, mainText, secondaryText }) => ({
+        placeId, label, mainText, ...(typeof secondaryText === 'string' ? { secondaryText } : {}),
+      })),
   };
 };
 

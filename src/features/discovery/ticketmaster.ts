@@ -23,6 +23,17 @@ export interface EventProviderRequest {
   maxCandidates?: number;
 }
 
+// Ticketmaster rejects fractional seconds. Limit rounding to the outbound
+// search window so eligibility and finalist validation retain the decision clock.
+export const toEventSearchRequest = (request: EventProviderRequest): EventProviderRequest => {
+  const instant = Date.parse(request.requestedDateTime);
+  if (!Number.isFinite(instant)) throw new RangeError('Invalid event search time');
+  return {
+    ...request,
+    requestedDateTime: new Date(Math.floor(instant / 1_000) * 1_000).toISOString(),
+  };
+};
+
 export type ValidatedEventProviderRequest = EventProviderRequest & {
   query: string;
   latitude: number;
