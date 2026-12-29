@@ -16,7 +16,17 @@
 Repository: `mingjenou/sponsays-mobile`
 Visibility: **PRIVATE**
 
-Current founder-reviewable version: `MVP-1.8.0`, published through immutable tag `sponsays-mvp-v1.8.0`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+Current founder-reviewable version: `MVP-1.8.1`, published through immutable tag `sponsays-mvp-v1.8.1`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+
+## MVP-1.8.1 — Live guest events — 2026-12-29 Adelaide
+
+Implementation `0be575beb8e77449c436b05c58d01f16942c267e` sends whole-second timestamps only to the event provider. The decision clock retains full precision. When Google city lookup fails, iOS offers an explicit Apple lookup. Selection requires coordinates, city, country and timezone followed by a tap on the displayed city.
+
+Supabase was already healthy. Anonymous sign-ins were enabled on the development project. Email confirmation, JWT verification and RLS remain in place. Guest smoke tests with test coordinates at 18:00 local time on 29 December found five Sydney events and twenty London events. Both searches passed selected-finalist validation. Adelaide had no eligible result for the current window. Web searches returned leads but no verified event. Google Places and Time Zone requests were denied. The linked Google Cloud billing account is closed. Weather returned 404 and exposed outdoor results still require safety evidence.
+
+599/599 tests, typecheck, lint and both mobile exports passed. Metro served the updated iOS bundle and SDK 58 Expo Go QR on port 8083. Physical iPhone and Android **NOT TESTED**. No function deployments, migrations, billing changes or production approval.
+
+## Earlier versions
 
 Implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` starts Explore without an email prompt. Me offers optional sign-in. The first live action requests an isolated Supabase anonymous session when needed. Switching to a personal account ends access to guest picks and plans. No user data is merged. The live provider, finalist and RLS boundaries are unchanged.
 
@@ -127,10 +137,10 @@ Extend existing contracts through explicit adapters and review gates.
 
 ## Next transition
 
-Scan the Expo Go LAN QR on the same Wi-Fi network. Check guest launch, local filters, the current-location map and optional sign-in under Me. Verify clean failure when live access is unavailable. After authorized service restoration, verify anonymous access, request cancellation, account separation and sign-out on both devices.
+Scan the Expo Go LAN QR on the same Wi-Fi network. Check guest launch, local filters, the current-location map and optional sign-in under Me. Verify clean failure when live access is unavailable. Verify guest access, request cancellation, account separation and sign-out on both devices. On iPhone, test the Apple city lookup after Google fails. After billing is active, recheck Google city, place, nearby and timezone responses.
 
 ```bash
-cd /Users/mingvivana/.codex/worktrees/sdk58-expo-go/SponSays && node --env-file=/Users/mingvivana/Documents/SponSays/.env ./node_modules/.bin/expo start --go --lan --clear --port 8082
+cd /Users/mingvivana/.codex/worktrees/sdk58-expo-go/SponSays && node --env-file=/Users/mingvivana/Documents/SponSays/.env ./node_modules/.bin/expo start --go --lan --clear --port 8083
 ```
 
 `MVP-1.4.0` implementation `daf670b` passed 571/571 tests and the automated checks recorded above. Physical iPhone and Android acceptance remain **NOT TESTED**; no manual row or overall physical pass may be inferred from automation.

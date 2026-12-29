@@ -7,7 +7,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
 - Current scoped MVP candidate: `codex/guest-testing`
-- Current founder-reviewable version: `MVP-1.8.0` (`sponsays-mvp-v1.8.0`); see `VERSION` and `docs/version-history.md`
+- Current founder-reviewable version: `MVP-1.8.1` (`sponsays-mvp-v1.8.1`); see `VERSION` and `docs/version-history.md`
 - Guest testing implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` from immutable SDK 58 publication `bc4884e07d4fc7aeb44dbb77c3053ae7a2c2cae7`
 - Expo SDK 58 implementation commit: `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` (`chore: upgrade SponSays to Expo SDK 58`), based on immutable `MVP-1.6.0` publication `0895589f33a9340447e377d1a6b1f30adc8e544d`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
@@ -104,6 +104,14 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
 - Without configuration the local shell remains usable. Live services stay unavailable and no mock results are shown. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.8.1 — Live guest events — 2026-12-29 Adelaide
+
+Implementation `0be575beb8e77449c436b05c58d01f16942c267e` sends whole-second timestamps only to the event provider. The decision clock retains full precision. When Google city lookup fails, iOS offers an explicit Apple lookup. Selection requires coordinates, city, country and timezone followed by a tap on the displayed city.
+
+Supabase was already healthy. Anonymous sign-ins were enabled on the development project. Email confirmation, JWT verification and RLS remain in place. Guest smoke tests with test coordinates at 18:00 local time on 29 December found five Sydney events and twenty London events. Both searches passed selected-finalist validation. Adelaide had no eligible result for the current window. Web searches returned leads but no verified event. Google Places and Time Zone requests were denied. The linked Google Cloud billing account is closed. Weather returned 404 and exposed outdoor results still require safety evidence.
+
+599/599 tests, typecheck, lint and both mobile exports passed. Metro served the updated iOS bundle and SDK 58 Expo Go QR on port 8083. Physical iPhone and Android **NOT TESTED**. No function deployments, migrations, billing changes or production approval.
 
 ## MVP-1.8.0 — Guest testing — 2026-12-29 Adelaide
 
