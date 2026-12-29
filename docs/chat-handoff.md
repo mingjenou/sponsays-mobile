@@ -16,7 +16,13 @@
 Repository: `mingjenou/sponsays-mobile`
 Visibility: **PRIVATE**
 
-Current founder-reviewable version: `MVP-1.7.0`, published through immutable tag `sponsays-mvp-v1.7.0`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+Current founder-reviewable version: `MVP-1.8.0`, published through immutable tag `sponsays-mvp-v1.8.0`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+
+Implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` starts Explore without an email prompt. Me offers optional sign-in. The first live action requests an isolated Supabase anonymous session when needed. Switching to a personal account ends access to guest picks and plans. No user data is merged. The live provider, finalist and RLS boundaries are unchanged.
+
+Node 22.23.2 and npm 10.9.3 passed 595/595 tests and typecheck. Host lint and iOS and Android exports passed. Metro printed the Expo Go QR on LAN port 8082 and served the SDK 58 manifest and iOS guest bundle with HTTP 200. Expo Doctor passed 19/20 checks and flagged 17 outdated packages on the unchanged SDK 58 baseline.
+
+The configured Supabase project reported INACTIVE. Email sign-in, anonymous sessions and live discovery remain unverified and blocked. Physical iPhone and Android acceptance remain **NOT TESTED**. No backend configuration, deployment, migration, merge or release approval occurred.
 
 `MVP-1.7.0` implementation `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` upgrades the exact immutable `MVP-1.6.0` product to Expo SDK 58.0.19, React Native 0.88 and React 19.3. SDK 58 type/API compatibility is resolved for Router startup, scroll refs, AppState and Calendar without changing the product contract. Node 22.23.2/npm 10.9.3 passed a clean install, dependency alignment, typecheck, direct ESLint and 589/589 tests; host lint, Expo Doctor 20/20, iOS/Android exports and a QR-ready authenticated Expo tunnel passed. The audit retains three high-severity transitive advisories. No function, migration, secret or deployment changed. Physical iPhone/Android acceptance remains **NOT TESTED** and production-readiness gates remain open.
 
@@ -30,7 +36,7 @@ Current founder-reviewable version: `MVP-1.7.0`, published through immutable tag
 
 `MVP-1.5.0` implementation `b721bce259c5c037ab1fac9ef6ad0031a9fe0e33` makes narrow standalone questions such as “What is there to do?” use the existing bounded broad-nearby, event and classified approved-web acquisition path. The original question remains in the governing context; provider-only broad intent is separate. Specific typed searches, blank Surprise, explicit destination/time/filters, one-result selection, replacement, Result Controls and selected-finalist validation remain intact. The unrelated browser-preview candidate was removed from the checkout and archived outside the repository before this build. Node 22/npm 10 passed 581/581 tests and typecheck; direct ESLint, Expo Doctor 21/21 and iOS/Android exports passed. The Expo lint wrapper returned npm `EUSAGE` under Node 22/npm 10, while direct ESLint and host-runner lint passed. No function was deployed or migration applied. Authenticated provider deployment parity is `LIVE_TEST_BLOCKED`; physical iPhone/Android are **NOT TESTED**.
 
-The current scoped MVP candidate is `codex/sdk58-expo-go`. It was created only after exact clean, fetched, remote-equal preflight of immutable `sponsays-mvp-v1.6.0` at `0895589f33a9340447e377d1a6b1f30adc8e544d`. `codex/mvp-controlled-rebuild`, `codex/live-build-soft-coral`, `codex/sdk57-mvp-candidate`, `codex/gate-2-ux-remediation` and `codex/real-location-discovery` are historical/recovery evidence, not alternative product versions. Do not merge them wholesale or resume product work on them.
+The current scoped MVP candidate is `codex/guest-testing`, created after clean remote-equal preflight of `sponsays-mvp-v1.7.0` at `bc4884e07d4fc7aeb44dbb77c3053ae7a2c2cae7`. `codex/mvp-controlled-rebuild`, `codex/live-build-soft-coral`, `codex/sdk57-mvp-candidate`, `codex/gate-2-ux-remediation` and `codex/real-location-discovery` are historical/recovery evidence, not alternative product versions. Do not merge them wholesale or resume product work on them.
 
 The active branch combines Expo SDK 58, the current results engine, authenticated live provider paths and the founder-selected Option 1 palette: Location Blue `#5BA7FF`, Warm Cream `#FFF6E6`, Ink `#1F1F23`, Action Coral `#FF6B57`, and Mist `#E6E9EE`. Search-first Explore remains the authenticated landing tab and Around Me retains the live map. Picks is visible in tabs, while the completed-experience Saved screen is reached from Me. It does not authorize numeric match scores or multi-result recommendation browsing. Runtime demo entry and Adelaide fallback candidates remain removed.
 
@@ -57,7 +63,7 @@ SponSays is a global platform physically validated first in Adelaide. Adelaide i
 ## Implemented architecture
 
 - Expo SDK 58 / React Native 0.88 / React 19.3 / TypeScript 6 / Expo Router 58; Node 22 and npm 10.9.3 are the CI/install baseline.
-- Required Supabase authentication and private RLS-backed persistence; signed-out users cannot enter product routes.
+- Local guest entry. Supabase anonymous or email authentication is required for live requests and private RLS-backed persistence.
 - Google Places and Ticketmaster via authenticated Edge Functions.
 - Destination identity plus destination-local timezone and datetime.
 - Shared `DiscoveryContext`, `DiscoveryCandidate`/`ActivityCandidate`, eligibility and final validation.
@@ -120,6 +126,12 @@ Extend existing contracts through explicit adapters and review gates.
 - Replace the active engineering conversation after a major milestone, context drift, task-number drift or when canonical repo docs can reconstruct state.
 
 ## Next transition
+
+Scan the Expo Go LAN QR on the same Wi-Fi network. Check guest launch, local filters, the current-location map and optional sign-in under Me. Verify clean failure when live access is unavailable. After authorized service restoration, verify anonymous access, request cancellation, account separation and sign-out on both devices.
+
+```bash
+cd /Users/mingvivana/.codex/worktrees/sdk58-expo-go/SponSays && node --env-file=/Users/mingvivana/Documents/SponSays/.env ./node_modules/.bin/expo start --go --lan --clear --port 8082
+```
 
 `MVP-1.4.0` implementation `daf670b` passed 571/571 tests and the automated checks recorded above. Physical iPhone and Android acceptance remain **NOT TESTED**; no manual row or overall physical pass may be inferred from automation.
 

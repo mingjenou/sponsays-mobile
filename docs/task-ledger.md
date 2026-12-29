@@ -4,6 +4,14 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.8.0 — Guest testing
+
+Implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` starts Explore without an email prompt. Me offers optional sign-in. The first live action requests an isolated Supabase anonymous session when needed. Switching to a personal account ends access to guest picks and plans. No user data is merged. The live provider, finalist and RLS boundaries are unchanged.
+
+Node 22.23.2 and npm 10.9.3 passed 595/595 tests and typecheck. Host lint and iOS and Android exports passed. Metro printed the Expo Go QR on LAN port 8082 and served the SDK 58 manifest and iOS guest bundle with HTTP 200. Expo Doctor passed 19/20 checks and flagged 17 outdated packages on the unchanged SDK 58 baseline.
+
+The configured Supabase project reported INACTIVE. Email sign-in, anonymous sessions and live discovery remain unverified and blocked. Physical iPhone and Android acceptance remain **NOT TESTED**. No backend configuration, deployment, migration, merge or release approval occurred.
+
 ## MVP-1.7.0 — Expo SDK 58 / Expo Go compatibility
 
 Implementation `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` upgrades immutable `MVP-1.6.0` to Expo SDK 58.0.19, React Native 0.88, React 19.3 and SDK 58-compatible Expo/native packages. It migrates Router startup configuration, React Native scroll refs and AppState typing and retains the existing calendar behavior through Expo Calendar's explicit legacy entrypoint. Discovery, source/environmental controls, one-result selection, the 1 km Around Me viewport, authentication/RLS, provider boundaries and migration history are unchanged.

@@ -6,8 +6,9 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current scoped MVP candidate: `codex/sdk58-expo-go`
-- Current founder-reviewable version: `MVP-1.7.0` (`sponsays-mvp-v1.7.0`); see `VERSION` and `docs/version-history.md`
+- Current scoped MVP candidate: `codex/guest-testing`
+- Current founder-reviewable version: `MVP-1.8.0` (`sponsays-mvp-v1.8.0`); see `VERSION` and `docs/version-history.md`
+- Guest testing implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` from immutable SDK 58 publication `bc4884e07d4fc7aeb44dbb77c3053ae7a2c2cae7`
 - Expo SDK 58 implementation commit: `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` (`chore: upgrade SponSays to Expo SDK 58`), based on immutable `MVP-1.6.0` publication `0895589f33a9340447e377d1a6b1f30adc8e544d`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`
 - Controlled-rebuild implementation commit: `0d0e8a9bb73a3fea7f6d2132e932d956a5c7d3c1` (`feat: rebuild canonical live product shell`)
@@ -48,7 +49,7 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 - Live-only implementation commit: `38109d7659ed2de5734f3e3fd92bd5e68cacac87` (`feat: make SDK 57 MVP live-only`)
 - Option 1 palette implementation commit: `2b2400602c3846370d0f93ce9ff45bdf5178f725` (`style: restore Option 1 brand palette`)
 - Map/filter/shared-supply implementation commit: `99026e5bdd2581471945fda430181b7de7471abf` (`fix: restore live map and shared discovery supply`)
-- Product mode: authenticated live discovery only; no runtime demo entry or Adelaide fallback
+- Guest entry allows local Explore, filters and the current-location map. Every live search and private record requires Supabase authentication.
 - Historical candidate: `codex/sdk57-mvp-candidate` at published evidence SHA `47f83afa013c2b74375dbcb350e76f01283d3ba1`; frozen as recovery evidence
 - Earlier reviewed base: `c5e75bd60c19164dbe8800e8d6c115eb2dd203df` (PR #15 head at candidate creation)
 - Current state: automated checks pass for event-focused open-ended web evidence and the search-first Explore / separate Around Me shell; authenticated physical iPhone/Android and deployment parity remain open
@@ -102,7 +103,15 @@ SponSays is a **global platform physically validated first in Adelaide**. Adelai
 - One immutable decision instant across provider context, eligibility, selection and finalist validation. The chosen live `ActivityCandidate` retains its pre-validation identity; only that finalist crosses the PR #15 validation boundary, with no extra provider call or silent substitution.
 - Completed `planned_experiences` exact provider identities are hard-excluded by central eligibility from `6c0b47e`, included since `MVP-1.4.0`. One deterministic identity may become revisit-eligible on approximately one in ten user/locality/date contexts, but it must still pass every availability, environmental, Result Controls, Decision Policy and finalist gate.
 - Around Me retries physical location without discarding retained pins and commits acceptance locally before optional account persistence.
-- Welcome and every protected route require authenticated live discovery. Missing configuration is shown as a blocking setup state; it never opens a mock product. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+- Without configuration the local shell remains usable. Live services stay unavailable and no mock results are shown. Around Me distinguishes a healthy zero-result area from a provider failure instead of leaving a blank unexplained map.
+
+## MVP-1.8.0 — Guest testing — 2026-12-29 Adelaide
+
+Implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` starts Explore without an email prompt. Me offers optional sign-in. The first live action requests an isolated Supabase anonymous session when needed. Switching to a personal account ends access to guest picks and plans. No user data is merged. The live provider, finalist and RLS boundaries are unchanged.
+
+Node 22.23.2 and npm 10.9.3 passed 595/595 tests and typecheck. Host lint and iOS and Android exports passed. Metro printed the Expo Go QR on LAN port 8082 and served the SDK 58 manifest and iOS guest bundle with HTTP 200. Expo Doctor passed 19/20 checks and flagged 17 outdated packages on the unchanged SDK 58 baseline.
+
+The configured Supabase project reported INACTIVE. Email sign-in, anonymous sessions and live discovery remain unverified and blocked. Physical iPhone and Android acceptance remain **NOT TESTED**. No backend configuration, deployment, migration, merge or release approval occurred.
 
 ## MVP-1.7.0 — Expo SDK 58 / Expo Go compatibility — 2026-10-27 Adelaide
 

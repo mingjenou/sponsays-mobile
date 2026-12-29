@@ -4,6 +4,7 @@ This matrix is separate from automated build evidence. `LOCAL PASS` means only t
 
 | Gate | Current status | Evidence required to close | Release authority |
 | --- | --- | --- | --- |
+| Guest sessions | BLOCKED | Confirm service availability and anonymous sign-ins, test isolation between guests and personal accounts, verify logout and failure recovery, review rate limits, abuse prevention and guest data retention | Backend and privacy reviewers |
 | Physical iPhone | NOT TESTED | Exact clean remote-equal candidate SHA; real device; authenticated founder account; location permission allow/deny/retry; 1 km Around Me viewport; moved-map refresh; source/weather states; one-result/replacement/acceptance journey; written pass with OS/device/build identifiers | Founder acceptance |
 | Physical Android | NOT TESTED | Same journey and exact-SHA record on representative physical Android; background/foreground and permission recovery included | Founder acceptance |
 | Provider and deployment parity | BLOCKED | Deploy separately authorized `discover-web` and `discover-weather`; verify function hashes/config, `verify_jwt=true`, server secrets, paid weather account, Brave/Google/Ticketmaster/Routes configuration, global coarse-locality search behavior, four-tier page classification and authenticated live smoke against the candidate SHA | Engineering + founder |

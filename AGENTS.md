@@ -26,7 +26,7 @@ Never redesign SponSays into a directory, list-first marketplace, travel browser
 
 ## Current milestone
 
-`codex/sdk58-expo-go` is the current scoped MVP candidate branch, created only from exact clean, fetched and remote-equal immutable `sponsays-mvp-v1.6.0` baseline `0895589f33a9340447e377d1a6b1f30adc8e544d`. It upgrades the working authenticated product to Expo SDK 58 / React Native 0.88 while preserving the discovery, verification, decision, persistence, low-friction filters, approximately 1 km Around Me viewport and one-result product contract. Explore remains the search-first landing tab; Around Me retains the live map; Picks remains the chosen-activity list; Saved remains under Me. Configured Supabase authentication and live server-side providers remain required. Runtime demo entry, Adelaide fallback candidates and signed-out product operation remain removed. Historical branches and tags remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
+`codex/guest-testing` is the current scoped MVP candidate from clean remote-equal `sponsays-mvp-v1.7.0` at `bc4884e07d4fc7aeb44dbb77c3053ae7a2c2cae7`. It adds guest entry and optional email sign-in on Expo SDK 58 / React Native 0.88 while preserving the discovery, verification, decision, persistence, low-friction filters, approximately 1 km Around Me viewport and one-result product contract. Explore remains the search-first landing tab; Around Me retains the live map; Picks remains the chosen-activity list; Saved remains under Me. Live discovery requires Supabase authentication through an anonymous session or a personal account. Local guest entry must never supply fabricated results. Historical branches and tags remain read-only recovery evidence; none is a competing product version or may be merged wholesale. Verify the exact publication state and branch SHA in `docs/build-state.md` and current Git; historical chat memory is not authoritative.
 
 ## Stack and architecture
 
@@ -67,7 +67,7 @@ For each meaningful change: build, type-check, run, test, fix, and confirm worki
 Test the founder journey after navigation or recommendation changes:
 
 ```text
-splash → welcome → sign in/create account → Do → idea/filters → SponSays
+splash → Explore → optional Me sign-in → Explore → idea/filters → SponSays
 → one recommendation → Show me another or View Experience → action
 ```
 
@@ -85,7 +85,7 @@ splash → welcome → sign in/create account → Do → idea/filters → SponSa
 - Use the blue location-star plus coral accent treatment in `BrandMark` until an approved production vector is supplied.
 - Around Me basemap styling follows the founder reference: warm neutral land, pale water and parks, quiet white/Mist roads, restrained locality labels and no provider-POI clutter. Basemap presentation is independent from pins. Native pins keep identical geometry when selected, change only from blue to coral, and recenter at the existing zoom so the preview remains visually below the selected pin. Do not change marker identity, coordinates or this selection contract without explicit founder instruction.
 - Around Me must not mount a world-scale native map while current location is unresolved. Keep the calm loading surface visible, then mount the platform map directly at the authoritative device-location viewport; permission and acquisition failures remain recoverable and never substitute a fallback city.
-- Explore is the authenticated landing surface with search, filters and one SponSays action. It hands context to the canonical engine; Around Me pins must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.
+- Explore is the guest and account landing surface with search, filters and one SponSays action. It hands context to the canonical engine; Around Me pins must not bypass eligibility, Decision Policy or finalist validation, and SponSays still reveals exactly one recommendation.
 - Show one recommendation at a time. Never expose a numeric match score.
 - **View Experience** is the primary recommendation-reveal action; **Show me another** is the secondary replacement action.
 - Keep screens warm, clear, confident and uncluttered.
@@ -118,10 +118,10 @@ Supabase Auth owns user identity. User tables reference `auth.users.id`, use UUI
 - Row Level Security is mandatory on every user-data table.
 - The mobile client uses the publishable key only.
 - The service-role key is server-only and must never enter Expo code or client environment files.
-- The live MVP requires configured Supabase Auth and authenticated server-side discovery; missing configuration is a blocking setup state, never a demo fallback.
+- Missing Supabase configuration blocks live service access. Local guest Explore, filters and the device map remain available.
 - Never weaken RLS for debugging.
 - Do not add OpenAI. Google Places is allowed only through the Task 4B authenticated Edge Function; never call it from React Native.
-- Persist profiles, preferences and recommendation activity only for authenticated users; signed-out users cannot enter product tabs.
+- Persist personal activity only for authenticated Supabase users. Keep anonymous and personal records separate and clear previous account screens on identity changes.
 - Deterministic mock fixtures are test-only and must not be presented as live user results.
 - Persistence failures after authentication must not block an already revealed recommendation, acceptance or directions; live discovery itself may truthfully fail when its authenticated provider boundary is unavailable.
 - Keep large Supabase queries in typed feature services rather than screens.
