@@ -80,12 +80,12 @@ const eventDateLabel = (candidate: DiscoveryCandidate): string | undefined => {
 export default function AroundMeScreen() {
   const { user } = useAuth();
 
-  if (!user) return null;
-  return <AroundMeContent key={user.id} user={user} />;
+  return <AroundMeContent key={user?.id ?? 'local'} user={user} />;
 }
 
-function AroundMeContent({ user }: { user: User }) {
-  const authIdentity = user.id;
+function AroundMeContent({ user }: { user: User | null }) {
+  const { ensureGuest } = useAuth();
+  const authIdentity = user?.id ?? null;
   const map = useRef<MapView>(null);
   const markerRefs = useRef(new Map<string, InstanceType<typeof Marker>>());
   const saveInFlight = useRef(false);
@@ -172,6 +172,14 @@ function AroundMeContent({ user }: { user: User }) {
     const requestIsStale = () => authToken !== authGeneration.current ||
       requestId !== loadGeneration.current;
     dispatchMap({ type: 'load-started', phase });
+    if (!user) {
+      const result = await ensureGuest();
+      if (result.error && !requestIsStale()) {
+        dispatchMap({ type: 'load-failed', message: result.error.message });
+      }
+      // An issued guest ID starts a fresh authenticated load through the identity effect.
+      return;
+    }
     const acquisition = await acquireAroundMeViewport({
       viewport,
       physicalLocation: requestedLocation,
@@ -340,7 +348,7 @@ function AroundMeContent({ user }: { user: User }) {
   };
 
   const savePlan = (candidate: DiscoveryCandidate) => {
-    if (saveInFlight.current) return;
+    if (!user || saveInFlight.current) return;
     saveInFlight.current = true;
     setSavingPlan(true);
     setPlanningMessage(undefined);

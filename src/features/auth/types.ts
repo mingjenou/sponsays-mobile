@@ -26,10 +26,12 @@ export interface AuthSignOutResult {
 }
 
 export interface AuthContextValue {
+  screenScope: number;
   session: Session | null;
   user: User | null;
   loading: boolean;
   isConfigured: boolean;
+  ensureGuest: () => Promise<AuthSessionResult>;
   signInWithEmail: (email: string, password: string) => Promise<AuthSessionResult>;
   signUpWithEmail: (email: string, password: string) => Promise<AuthSessionResult>;
   signOut: () => Promise<AuthSignOutResult>;

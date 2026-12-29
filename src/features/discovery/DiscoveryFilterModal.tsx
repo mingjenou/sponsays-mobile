@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/features/auth/useAuth';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ContextChip } from '@/src/components/chips/ContextChip';
@@ -88,6 +89,7 @@ export function DiscoveryFilterModal({
   presentation = 'page',
   visible,
 }: DiscoveryFilterModalProps) {
+  const { user, ensureGuest } = useAuth();
   const [optionAnchor] = useState(() => new Date());
   const [draft, setDraft] = useState(() => {
     const initialDraft = createVisibleDiscoveryFilterDraft(visible, filters)
@@ -131,7 +133,16 @@ export function DiscoveryFilterModal({
     let active = true;
     const timer = setTimeout(() => {
       dispatchDestination({ type: 'SEARCH_STARTED' });
-      void searchDestinations(destinationState.inputText).then((result) => {
+      const search = async () => {
+        if (!user?.id) {
+          const guest = await ensureGuest();
+          if (active && guest.error) {
+            dispatchDestination({ type: 'FAILED', code: 'UNAUTHENTICATED', message: guest.error.message });
+          }
+          // Wait for the authenticated render before sending any destination text.
+          return;
+        }
+        const result = await searchDestinations(destinationState.inputText);
         if (!active) return;
         if (result.ok) {
           if (__DEV__) {
@@ -142,10 +153,11 @@ export function DiscoveryFilterModal({
         } else {
           dispatchDestination({ type: 'FAILED', code: result.code, message: result.message });
         }
-      });
+      };
+      void search();
     }, 300);
     return () => { active = false; clearTimeout(timer); };
-  }, [destinationEditorOpen, destinationState.inputText, visible]);
+  }, [destinationEditorOpen, destinationState.inputText, ensureGuest, user?.id, visible]);
 
   const selectedDateKey = draft.requestedLocalDate;
   const selectedTimeKey = draft.requestedLocalTime;

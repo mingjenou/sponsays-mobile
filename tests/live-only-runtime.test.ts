@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = (path: string) => readFile(resolve(root, path), 'utf8');
 
-test('live-only entry removes demo actions and protects every product route', async () => {
+test('guest entry keeps demo data out and protects personal routes', async () => {
   const [welcome, signIn, tabs, recommendation, planned, plannedDetail, settings] = await Promise.all([
     source('app/(auth)/welcome.tsx'),
     source('app/(auth)/sign-in.tsx'),
@@ -20,7 +20,9 @@ test('live-only entry removes demo actions and protects every product route', as
 
   assert.doesNotMatch(`${welcome}\n${signIn}`, /Try the Adelaide demo|Continue in demo mode|without an account/i);
   assert.match(welcome, /disabled=\{!isConfigured\}/);
-  for (const protectedRoute of [tabs, recommendation, planned, plannedDetail, settings]) {
+  assert.match(welcome, /Continue as guest/);
+  assert.doesNotMatch(tabs, /Redirect/);
+  for (const protectedRoute of [recommendation, planned, plannedDetail, settings]) {
     assert.match(protectedRoute, /Redirect href="\/\(auth\)\/welcome"/);
   }
 });

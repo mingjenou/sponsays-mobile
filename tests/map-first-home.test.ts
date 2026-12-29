@@ -20,7 +20,7 @@ test('authenticated tabs land on search-first Explore with a separate Around Me 
   assert.match(tabs, /name="picks" options=\{\{ title: 'Picks' \}\}/);
   assert.match(tabs, /name="memories" options=\{\{ href: null \}\}/);
   assert.match(signIn, /router\.replace\('\/\(tabs\)\/do'\)/);
-  assert.match(entryRoute, /hasAuthenticatedUser \? '\/\(tabs\)\/do'/);
+  assert.match(entryRoute, /getInitialRoute = \(\) => '\/\(tabs\)\/do'/);
   assert.match(me, /SAVED[\s\S]*router\.push\('\/\(tabs\)\/memories'\)/);
 });
 

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GuestAccount } from '@/src/features/auth/GuestAccount';
 import { TextButton } from '@/src/components/buttons/TextButton';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
@@ -14,7 +15,7 @@ import { colors, controlHeights, radius, spacing, typography } from '@/src/theme
 export default function MeScreen() {
   const { user } = useAuth();
 
-  if (!user) return null;
+  if (!user) return <GuestAccount />;
   return <MeContent key={user.id} />;
 }
 
@@ -96,8 +97,9 @@ function MeContent() {
 
   if (!user) return null;
 
-  const displayName = profile?.display_name?.trim() || user.email?.split('@')[0] || 'Your account';
-  const homeCity = profile?.home_city?.trim() || 'Home city not set';
+  const guest = user.is_anonymous;
+  const displayName = guest ? 'Guest' : profile?.display_name?.trim() || user.email?.split('@')[0] || 'Your account';
+  const homeCity = guest ? 'This device' : profile?.home_city?.trim() || 'Home city not set';
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -108,7 +110,7 @@ function MeContent() {
       setAccountMessage(result.error.message);
       return;
     }
-    router.replace('/(auth)/welcome');
+    router.replace('/(tabs)/do');
   };
 
   return (
@@ -124,11 +126,12 @@ function MeContent() {
           {loading ? (
             <ActivityIndicator color={colors.blueDark} size="small" />
           ) : (
-            <Text style={styles.statusText}>SIGNED IN</Text>
+            <Text style={styles.statusText}>{guest ? 'GUEST' : 'SIGNED IN'}</Text>
           )}
         </View>
       </View>
 
+      {guest ? <TextButton label="Sign in or create an account" onPress={() => router.push('/(auth)/sign-in')} /> : null}
       <PreferenceSection title="YOUR VIBE" items={authenticatedVibe} />
       <PreferenceSection title="PREFERENCES" items={authenticatedPreferences} />
 
@@ -151,12 +154,19 @@ function MeContent() {
           <Ionicons name="person-outline" size={20} color={colors.blueDark} />
         </View>
         <View style={styles.accountCopyWrap}>
-          <Text style={styles.accountTitle}>Signed in securely</Text>
-          <Text style={styles.accountCopy}>Your profile and accepted SponSays stay private to this account.</Text>
+          <Text style={styles.accountTitle}>{guest ? 'Guest session' : 'Signed in securely'}</Text>
+          <Text style={styles.accountCopy}>{guest
+            ? 'Guest picks and plans are saved online for this session. You’ll lose access if you leave or switch accounts.'
+            : 'Your profile and accepted SponSays stay private to this account.'}</Text>
           <TextButton
             disabled={signingOut}
-            label={signingOut ? 'Signing out…' : 'Sign Out'}
-            onPress={() => void handleSignOut()}
+            label={signingOut ? 'Signing out…' : guest ? 'End guest session' : 'Sign Out'}
+            onPress={() => guest
+              ? Alert.alert('End guest session?', 'You’ll lose access to your guest picks and plans.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'End session', style: 'destructive', onPress: () => void handleSignOut() },
+                ])
+              : void handleSignOut()}
           />
         </View>
       </View>

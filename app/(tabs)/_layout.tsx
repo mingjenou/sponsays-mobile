@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/features/auth/useAuth';
@@ -18,7 +18,7 @@ export const unstable_settings = {
 };
 
 export default function TabLayout() {
-  const { loading, user } = useAuth();
+  const { loading, screenScope } = useAuth();
 
   if (loading) {
     return (
@@ -30,10 +30,10 @@ export default function TabLayout() {
       </SafeAreaView>
     );
   }
-  if (!user) return <Redirect href="/(auth)/welcome" />;
 
   return (
     <Tabs
+      key={screenScope}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.blueDark,

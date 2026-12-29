@@ -20,7 +20,7 @@ test('filter modal cancels hidden and unmounted destination work and applies onc
   assert.match(source, /if \(!visible\) \{[\s\S]*setExpandedEditor\(undefined\);[\s\S]*return;/);
   assert.match(source, /useEffect\(\(\) => \(\) => \{[\s\S]*destinationResolutionId\.current \+= 1;/);
   assert.match(source, /if \(!visible \|\| !destinationEditorOpen/);
-  assert.match(source, /\[destinationEditorOpen, destinationState\.inputText, visible\]/);
+  assert.match(source, /\[destinationEditorOpen, destinationState\.inputText, ensureGuest, user\?\.id, visible\]/);
   assert.match(source, /if \(applyInFlight\.current\) return;/);
   assert.match(source, /applyInFlight\.current = true;[\s\S]*onApply\(commitDiscoveryFilterDraft/);
 });
@@ -37,7 +37,7 @@ test('modal render and unrelated local controls cannot invoke destination lookup
 
 test('development provider diagnostics remain isolated from the authenticated product shell', async () => {
   const source = await readFile(resolve(repositoryRoot, 'app/(tabs)/me.tsx'), 'utf8');
-  assert.match(source, /if \(!user\) return null/);
+  assert.match(source, /if \(!user\) return <GuestAccount/);
   assert.doesNotMatch(source, /runLiveWebSearchSmoke|runGlobalSearchValidation|runGlobalAroundMeValidation/);
   assert.doesNotMatch(source, /Live provider diagnostics|Global location validation/);
 });

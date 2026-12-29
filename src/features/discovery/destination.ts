@@ -116,4 +116,4 @@ export const getIdleDiscoveryLocationLabel = (
   signedIn: boolean,
 ): string => selection.mode === 'destination'
   ? selection.label.split(',')[0] ?? selection.label
-  : signedIn ? 'Location used when you SponSay' : 'Sign in for live discovery';
+  : signedIn ? 'Location used when you SponSay' : 'Guest mode';

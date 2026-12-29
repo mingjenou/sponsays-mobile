@@ -7,6 +7,7 @@ import { EmptyState } from '@/src/components/layout/EmptyState';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { SectionHeader } from '@/src/components/layout/SectionHeader';
 import { BrandMark } from '@/src/components/typography/BrandMark';
+import { GuestAccount } from '@/src/features/auth/GuestAccount';
 import { useAuth } from '@/src/features/auth/useAuth';
 import { listCachedPlannedExperiences } from '@/src/features/planned/plannedCache';
 import { getPlannedExperienceAction, getUpcomingPlannedExperiences } from '@/src/features/planned/plannedLifecycle';
@@ -49,7 +50,7 @@ export default function PicksScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reloadKey, user]));
 
-  if (!user) return null;
+  if (!user) return <GuestAccount title="Your picks" />;
 
   return (
     <ScreenContainer>

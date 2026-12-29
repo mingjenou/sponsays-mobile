@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/buttons/PrimaryButton';
+import { TextButton } from '@/src/components/buttons/TextButton';
 import { ScreenContainer } from '@/src/components/layout/ScreenContainer';
 import { BrandMark } from '@/src/components/typography/BrandMark';
 import { useAuth } from '@/src/features/auth/useAuth';
@@ -30,8 +31,8 @@ export default function WelcomeScreen() {
         <Text style={styles.title}>Stop deciding.{`\n`}Start experiencing.</Text>
         <Text style={styles.copy}>
           {isConfigured
-            ? 'Sign in for one live place or event, chosen for this moment.'
-            : 'Live services are not configured on this build. Add the mobile-safe Supabase configuration, then sign in.'}
+            ? 'Explore as a guest or sign in to access your account.'
+            : 'Explore as a guest. Live search and sign-in are unavailable on this build.'}
         </Text>
       </View>
 
@@ -47,7 +48,8 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton disabled={!isConfigured} label="SIGN IN TO SPONSAYS" onPress={startSponsaying} />
+        <PrimaryButton label="Continue as guest" onPress={() => router.replace('/(tabs)/do')} />
+        <TextButton disabled={!isConfigured} label="SIGN IN TO SPONSAYS" onPress={startSponsaying} />
       </View>
     </ScreenContainer>
   );

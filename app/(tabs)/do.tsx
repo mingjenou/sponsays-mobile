@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@supabase/supabase-js';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import {
   BackHandler,
   Pressable,
@@ -160,17 +160,17 @@ import type { DiscoveryCandidate } from '@/src/types/place';
 type DecisionStatus = 'idle' | 'deciding' | 'result' | 'limit' | 'empty' | 'provider-error';
 
 export default function DoScreen() {
-  const { user } = useAuth();
+  const { user, screenScope } = useAuth();
   const { mapDecisionId: rawMapDecisionId } = useLocalSearchParams<{ mapDecisionId?: string | string[] }>();
   const mapDecisionId = Array.isArray(rawMapDecisionId) ? rawMapDecisionId[0] : rawMapDecisionId;
   const initialDecision = useMemo(
-    () => mapDecisionId ? readMapHomeDecision(mapDecisionId) : undefined,
-    [mapDecisionId],
+    () => user?.id && mapDecisionId ? readMapHomeDecision(mapDecisionId) : undefined,
+    [mapDecisionId, user?.id],
   );
 
   return (
     <DoContent
-      key={`${user?.id ?? 'signed-out'}:${mapDecisionId ?? 'manual'}`}
+      key={`${screenScope}:${mapDecisionId ?? 'manual'}`}
       initialDecision={initialDecision}
       user={user}
     />
@@ -185,6 +185,9 @@ function DoContent({
   user: User | null;
 }) {
   const authIdentity = user?.id ?? null;
+  const { ensureGuest } = useAuth();
+  const focused = useIsFocused();
+  const [waitingForGuest, setWaitingForGuest] = useState(false);
   const [query, setQuery] = useState(() => initialDecision?.query ?? '');
   const [filters, setFilters] = useState<DiscoveryFilters>(() => initialDecision?.filters ?? createDefaultDiscoveryFilters());
   const [filtersVisible, setFiltersVisible] = useState(false);
@@ -286,9 +289,14 @@ function DoContent({
     const requestId = decisionLifecycle.current.begin();
     const decisionAuthIdentity = authIdentity;
     if (!decisionAuthIdentity) {
-      setProviderMessage('Sign in to use live discovery.');
-      setStatus('provider-error');
-      router.replace('/(auth)/welcome');
+      setStatus('deciding');
+      setWaitingForGuest(true);
+      const result = await ensureGuest();
+      if (decisionLifecycle.current.isCurrent(requestId) && result.error) {
+        setWaitingForGuest(false);
+        setProviderMessage(result.error.message);
+        setStatus('provider-error');
+      }
       return;
     }
     const decisionGeneration = authGeneration.current;
@@ -973,6 +981,23 @@ function DoContent({
     });
   };
 
+  // The auth event updates the identity and resets the engine before the first search.
+  useEffect(() => {
+    if (!waitingForGuest) return;
+    if (focused && !user?.is_anonymous) return;
+    const resume = setTimeout(() => {
+      setWaitingForGuest(false);
+      if (focused) void decide();
+      else {
+        decisionLifecycle.current.invalidate();
+        setStatus('idle');
+      }
+    }, 0);
+    return () => clearTimeout(resume);
+    // Only the guest handoff starts this request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused, waitingForGuest, user?.id, user?.is_anonymous]);
+
   useEffect(() => {
     if (!initialDecision) return undefined;
     // The staged map draft starts one decision; later decision calls are explicit replacements.
@@ -1090,6 +1115,7 @@ function DoContent({
   };
 
   const resetSession = useCallback(() => {
+    setWaitingForGuest(false);
     decisionLifecycle.current.invalidate();
     setStatus('idle');
     setRecommendation(undefined);
@@ -1173,7 +1199,7 @@ function DoContent({
               {status === 'limit'
                 ? 'Let’s change the vibe.'
                 : status === 'provider-error'
-                  ? 'Live discovery needs another go.'
+                  ? user ? 'Live discovery needs another go.' : 'Live guest search is unavailable.'
                   : filters.timeMode === 'NOW'
                     ? 'Nothing suitable is available right now.'
                     : 'Nothing fits all of that.'}
@@ -1280,7 +1306,9 @@ function DoContent({
             <Ionicons name="navigate" size={18} color={colors.blueDark} />
           </View>
           <View style={styles.discoveryCopy}>
-            <Text style={styles.discoveryTitle}>Real places when live discovery is configured</Text>
+            <Text style={styles.discoveryTitle}>
+              {user && !user.is_anonymous ? 'Real places when live discovery is configured' : 'Guest mode · Sign in anytime from Me'}
+            </Text>
             <Text style={styles.discoveryDetail}>
               {filters.location.mode === 'destination'
                 ? `Planning in ${locationLabel}`

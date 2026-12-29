@@ -7,13 +7,12 @@ import { useAuth } from '@/src/features/auth/useAuth';
 import { colors, spacing, typography } from '@/src/theme';
 
 export default function SplashRoute() {
-  const { isConfigured, loading, user } = useAuth();
+  const { user } = useAuth();
 
   useEffect(() => {
-    if (loading) return;
-    const timer = setTimeout(() => router.replace(getInitialRoute(Boolean(user))), 1400);
+    const timer = setTimeout(() => router.replace(getInitialRoute()), 1400);
     return () => clearTimeout(timer);
-  }, [loading, user]);
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -22,7 +21,7 @@ export default function SplashRoute() {
         <BrandMark centered showTagline />
         <Text style={styles.tagline}>Stop deciding.{`\n`}Start experiencing.</Text>
       </View>
-      <Text style={styles.city}>{isConfigured ? 'LIVE BUILD' : 'LIVE SERVICES REQUIRED'}</Text>
+      <Text style={styles.city}>{user && !user.is_anonymous ? 'WELCOME BACK' : 'EXPLORE AS A GUEST'}</Text>
     </View>
   );
 }

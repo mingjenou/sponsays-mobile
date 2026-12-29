@@ -21,7 +21,7 @@ import { colors, controlHeights, radius, spacing, typography } from '@/src/theme
 type PendingAction = 'sign-in' | 'sign-up' | null;
 
 export default function SignInScreen() {
-  const { isConfigured, loading: authLoading, signInWithEmail, signUpWithEmail } = useAuth();
+  const { user, isConfigured, loading: authLoading, signInWithEmail, signUpWithEmail } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -76,7 +76,7 @@ export default function SignInScreen() {
               accessibilityRole="button"
               accessibilityLabel="Go back"
               hitSlop={10}
-              onPress={() => router.back()}
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/do')}
               style={styles.backButton}
             >
               <Ionicons name="arrow-back" size={22} color={colors.charcoal} />
@@ -88,7 +88,9 @@ export default function SignInScreen() {
           <View style={styles.heading}>
             <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
             <Text style={styles.title}>Pick up where you left off.</Text>
-            <Text style={styles.copy}>Sign in or create an account for live places and events around you.</Text>
+            <Text style={styles.copy}>{user?.is_anonymous
+              ? 'Signing in or creating an account ends guest access. Guest picks and plans won’t transfer.'
+              : 'Sign in or create an account to access your picks across devices.'}</Text>
           </View>
 
           {!isConfigured ? (

@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseAvailable, supabase } from '@/src/services/supabase/client';
+import { createSessionGate, guestRejected } from './guestSession';
 import { mapSignInError, mapSignUpError } from './errorMapping';
 import type { AuthServiceError, AuthSessionResult, AuthSignOutResult } from './types';
 
@@ -52,6 +53,12 @@ export const getCurrentSession = async (): Promise<AuthSessionResult> => {
   }
 };
 
+export const sessionGate = createSessionGate(getCurrentSession, async () => {
+  if (!supabase || !isSupabaseAvailable) return emptySessionResult(unavailableError);
+  const { data, error } = await supabase.auth.signInAnonymously();
+  return error ? guestRejected(error.code) : { session: data.session, user: data.user, error: null };
+});
+
 export const signInWithEmail = async (email: string, password: string): Promise<AuthSessionResult> => {
   const client = supabase;
   if (!client || !isSupabaseAvailable) return emptySessionResult(unavailableError);
@@ -60,7 +67,9 @@ export const signInWithEmail = async (email: string, password: string): Promise<
     const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
       logAuthError('sign-in', error);
-      return emptySessionResult(mapSignInError(error.code));
+      return emptySessionResult(error.status === 0
+        ? { code: 'sign_in_failed', message: 'Sign-in is offline. Please try again later.' }
+        : mapSignInError(error.code));
     }
 
     return { session: data.session, user: data.user, error: null };
