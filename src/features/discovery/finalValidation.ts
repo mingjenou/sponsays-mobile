@@ -422,6 +422,11 @@ export const localFinalRecommendationValidator: FinalRecommendationValidator = {
     if (candidate.legalUsageStatus !== 'APPROVED') return { valid: false, reason: 'BLOCKED' };
     if (candidate.attributes?.blocked === true) return { valid: false, reason: 'BLOCKED' };
     if (candidate.attributes?.unsafe === true) return { valid: false, reason: 'UNSAFE' };
+    if (candidate.attributes?.aiWebPilot === true &&
+      (!candidate.availabilityStatus?.match(/^(?:https?:\/\/schema\.org\/)?InStock$/) ||
+        candidate.fieldConfidence.availability?.value !== candidate.availabilityStatus)) {
+      return { valid: false, reason: 'UNVERIFIED' };
+    }
     if ((candidate.eventStatus && /cancelled|canceled/i.test(candidate.eventStatus)) ||
       (candidate.attributes?.eventStatus && /cancelled|canceled/i.test(String(candidate.attributes.eventStatus)))) {
       return { valid: false, reason: 'CANCELLED' };

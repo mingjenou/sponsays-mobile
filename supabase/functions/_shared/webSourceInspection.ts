@@ -48,6 +48,7 @@ export interface SanitizedStructuredEvent {
   readonly offers?: {
     readonly price?: number;
     readonly priceCurrency?: string;
+    readonly availability?: string;
     readonly url?: string;
   };
 }
@@ -85,6 +86,7 @@ interface InspectionDependencies {
   readonly resolveDns?: InspectionDnsResolver;
   readonly now?: () => Date;
   readonly timeoutMs?: number;
+  readonly allowUrl?: (url: URL) => boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -206,6 +208,8 @@ const sanitizeEventNode = (node: Record<string, unknown>): SanitizedStructuredEv
   const address = sanitizedAddress(location?.address);
   const locationName = boundedText(location?.name, 200);
   const bookingUrl = safeFactUrl(offers?.url);
+  const availability = !Array.isArray(node.offers) || node.offers.length === 1
+    ? boundedText(offers?.availability, 120) : undefined;
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -230,11 +234,12 @@ const sanitizeEventNode = (node: Record<string, unknown>): SanitizedStructuredEv
         } : {}),
       },
     } : {}),
-    ...(offers && (price !== undefined || boundedText(offers.priceCurrency, 12) || bookingUrl) ? {
+    ...(offers && (price !== undefined || boundedText(offers.priceCurrency, 12) || bookingUrl || availability) ? {
       offers: {
         ...(price !== undefined ? { price } : {}),
         ...(boundedText(offers.priceCurrency, 12) ? { priceCurrency: boundedText(offers.priceCurrency, 12) } : {}),
         ...(bookingUrl ? { url: bookingUrl } : {}),
+      ...(availability ? { availability } : {}),
       },
     } : {}),
   };
@@ -353,7 +358,7 @@ export const inspectWebSource = async (
   let redirectCount = 0;
   try {
     while (true) {
-      if (!await targetIsPublic(current, resolveDns)) {
+      if (dependencies.allowUrl?.(current) === false || !await targetIsPublic(current, resolveDns)) {
         return emptyInspection(current, 'UNSAFE_TARGET', retrievedAt, now().getTime() - startedAt, { redirectCount });
       }
       const response = await fetcher(current, {

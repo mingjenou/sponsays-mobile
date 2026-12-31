@@ -1,7 +1,7 @@
 import type { ActivityCandidate } from '@/src/features/discovery/activityCandidate';
 import { classifyDaylightSuitability } from '@/src/features/discovery/daylightSuitability';
 import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
-import type { DiscoveryCandidate } from '@/src/types/place';
+import { isEventCandidate, type DiscoveryCandidate } from '@/src/types/place';
 import { classifyOutdoorNatureEvidence } from '../outdoorNature';
 import { strongestResultControlDisposition } from './policy';
 import type {
@@ -42,11 +42,14 @@ export const evaluateEnvironmentalControl = (
   environment: EnvironmentalContext | undefined,
   activity: ActivityCandidate | undefined,
 ): EnvironmentalControlDecision => {
-  const exposed = classifyOutdoorNatureEvidence(candidate).isOutdoorNature;
+  // Pilot pages establish scheduled admission, but provide no approved shelter evidence.
+  const pilot = activity?.attributes?.aiWebPilot === true;
+  const exposed = pilot || classifyOutdoorNatureEvidence(candidate).isOutdoorNature;
+  const assessmentTime = pilot && isEventCandidate(candidate) ? candidate.startsAt : requestedDateTime;
   const daylight = classifyDaylightSuitability(
     candidate.latitude,
     candidate.longitude,
-    new Date(requestedDateTime),
+    new Date(assessmentTime),
   );
   const lightingException = hasAuthoritativeFacilityEvidence(activity, 'lighting');
   const shelterException = hasAuthoritativeFacilityEvidence(activity, 'shelter');
@@ -71,7 +74,10 @@ export const evaluateEnvironmentalControl = (
     dispositions.push('REQUIRE_VERIFICATION');
   }
 
-  if (!environment || environment.legalUsageStatus !== 'APPROVED') {
+  const matchingWeatherHour = !pilot || (environment &&
+    Number.isFinite(Date.parse(environment.observedAt)) &&
+    Math.abs(Date.parse(environment.observedAt) - Date.parse(assessmentTime)) < 60 * 60_000);
+  if (!environment || environment.legalUsageStatus !== 'APPROVED' || !matchingWeatherHour) {
     reasons.push('WEATHER_EVIDENCE_UNKNOWN');
     dispositions.push('REQUIRE_VERIFICATION');
   } else {
