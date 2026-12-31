@@ -4,6 +4,14 @@ Generated from actual Git history between `origin/main` (`25d82761`) and the pre
 
 Review state `branch-tested` means represented by the current branch and automated repository coverage, not merged-main or live-deployment approval.
 
+## MVP-1.9.0 AI web discovery pilot — 2026-12-31 Adelaide
+
+Branch `codex/ai-web-pilot`; parent checkpoint `sponsays-mvp-v1.8.1` at `d55c73564dd1f9ebe682c16136000e7438ced4b4`; implementation `de994194ec5acd1db9a495017949269f5a06970a`. Resolve the annotated `sponsays-mvp-v1.9.0` tag to obtain the publication SHA.
+
+Automated verification passed 605 tests, TypeScript, ESLint, Deno typecheck and iOS/Android exports. Six pilot tests cover default-off and blank routing, selected-day and future destination time, a Tokyo request from a different host time zone, conflicting hours, availability, weather, source citations, budget rejection and one validated reveal. The Expo Go tunnel produced a QR code. Expo Doctor passed 19/20 checks and reported dependencies behind the current recommended SDK 58 package versions. The dependency manifest and lockfile match v1.8.1.
+
+The matched web fixture produced one additional verified reveal at $0 billed. Live-provider testing and live cost remain unmeasured pending an approved extractor, spending authority and a deployment. Physical iPhone and Android acceptance remain **NOT TESTED**.
+
 ## MVP-1.8.1 — Live guest events — 2026-12-29 Adelaide
 
 Implementation `0be575beb8e77449c436b05c58d01f16942c267e` sends whole-second timestamps only to the event provider. The decision clock retains full precision. When Google city lookup fails, iOS offers an explicit Apple lookup. Selection requires coordinates, city, country and timezone followed by a tap on the displayed city.

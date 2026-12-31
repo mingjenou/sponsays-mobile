@@ -6,8 +6,10 @@ This is the compact repository-readable engineering snapshot. Run `npm run conte
 
 - Repository: `mingjenou/sponsays-mobile`
 - Visibility: **PRIVATE**
-- Current scoped MVP candidate: `codex/guest-testing`
-- Current founder-reviewable version: `MVP-1.8.1` (`sponsays-mvp-v1.8.1`); see `VERSION` and `docs/version-history.md`
+- Current scoped MVP pilot: `codex/ai-web-pilot`
+- Guest testing baseline: `codex/guest-testing`
+- Current founder-reviewable pilot version: `MVP-1.9.0` (`sponsays-mvp-v1.9.0`), based on `sponsays-mvp-v1.8.1` at `d55c73564dd1f9ebe682c16136000e7438ced4b4`
+- AI web pilot implementation: `de994194ec5acd1db9a495017949269f5a06970a`. The live extractor is unavailable pending approval. See `docs/architecture.md` for the evidence and usage contract.
 - Guest testing implementation `a6d593a3b3ffc03dcf84af83eab39fcc1c703ace` from immutable SDK 58 publication `bc4884e07d4fc7aeb44dbb77c3053ae7a2c2cae7`
 - Expo SDK 58 implementation commit: `5b6e032d0bdaba3b75b31ea8f7362f7fb7c5c97e` (`chore: upgrade SponSays to Expo SDK 58`), based on immutable `MVP-1.6.0` publication `0895589f33a9340447e377d1a6b1f30adc8e544d`
 - Exact controlled-rebuild baseline: `codex/live-build-soft-coral` at `d04f9a10f42beb18ece996e7c2c292f8d4f6f2c7`

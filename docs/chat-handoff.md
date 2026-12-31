@@ -16,7 +16,11 @@
 Repository: `mingjenou/sponsays-mobile`
 Visibility: **PRIVATE**
 
-Current founder-reviewable version: `MVP-1.8.1`, published through immutable tag `sponsays-mvp-v1.8.1`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+Current founder-reviewable pilot: `MVP-1.9.0` on `codex/ai-web-pilot`, published through immutable tag `sponsays-mvp-v1.9.0`. Read `VERSION` and `docs/version-history.md` before proposing or publishing another version. Every future founder-reviewable build increments that label; never move an existing tag. A request to return to an earlier label uses its exact tag as controlled starting authority and never authorizes reset, rebase or force-push.
+
+## MVP-1.9.0 AI web discovery pilot — 2026-12-31 Adelaide
+
+The isolated pilot starts from `sponsays-mvp-v1.8.1` at `d55c73564dd1f9ebe682c16136000e7438ced4b4`. Implementation `de994194ec5acd1db9a495017949269f5a06970a` routes flagged blank Explore searches to a bounded activity-and-event evidence path and verifies one finalist through the existing decision engine. Both flags default off, and a live extractor requires a separate approved server-side adapter. See `docs/architecture.md` for the evidence contract and `docs/task-ledger.md` for test results. The pilot has no live-provider or physical-device acceptance.
 
 ## MVP-1.8.1 — Live guest events — 2026-12-29 Adelaide
 
