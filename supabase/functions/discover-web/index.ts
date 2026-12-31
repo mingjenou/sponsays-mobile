@@ -14,6 +14,11 @@ import {
   retainApprovedEditorialDescriptions,
 } from '../_shared/approvedWebSources.ts';
 
+import { AI_WEB_PILOT_MODE, runAiWebPilot, type PilotExtractor } from '../_shared/aiWebPilot.ts';
+
+// A reviewed adapter belongs here once the model and spending are approved.
+const approvedPilotExtractor = (): PilotExtractor | undefined => undefined;
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'Content-Type': 'application/json' },
@@ -54,7 +59,8 @@ Deno.serve(async (request) => {
     return json({ error: { code: 'INVALID_REQUEST', message: 'Valid JSON is required.' }, health: 'DEGRADED' }, 400);
   }
   const inspectionMode = isRecord(body) ? body.inspectionMode : undefined;
-  if (inspectionMode !== undefined && inspectionMode !== WEB_SOURCE_INSPECTION_MODE) {
+  if (inspectionMode !== undefined && inspectionMode !== WEB_SOURCE_INSPECTION_MODE &&
+    inspectionMode !== AI_WEB_PILOT_MODE) {
     return json({ error: { code: 'INVALID_REQUEST', message: 'The inspection mode is invalid.' }, health: 'DEGRADED' }, 400);
   }
   const searchBody = isRecord(body)
@@ -65,10 +71,27 @@ Deno.serve(async (request) => {
     return json({ error: { code: validated.code, message: validated.message }, health: 'DEGRADED' }, 400);
   }
 
+  const pilot = inspectionMode === AI_WEB_PILOT_MODE;
+  const extract = pilot && Deno.env.get('AI_WEB_PILOT_ENABLED') === 'true'
+    ? approvedPilotExtractor() : undefined;
+  if (pilot && !extract) {
+    return json({ error: { code: 'PROVIDER_NOT_CONFIGURED', message: 'The AI web pilot is unavailable.' }, health: 'MISCONFIGURED' }, 503);
+  }
+
   const selectedProvider = Deno.env.get('WEB_SEARCH_PROVIDER')?.trim().toLocaleLowerCase();
   const apiKey = Deno.env.get('BRAVE_SEARCH_API_KEY')?.trim();
   if ((selectedProvider && selectedProvider !== 'brave') || !apiKey) {
     return json({ error: { code: 'PROVIDER_NOT_CONFIGURED', message: 'Web discovery is not configured.' }, health: 'MISCONFIGURED' }, 503);
+  }
+
+  if (extract) {
+    const result = await runAiWebPilot(validated.value, {
+      search: (search) => executeBraveWebSearch(search, apiKey),
+      inspect: inspectBraveWebLeads,
+      extract,
+    });
+    console.info(JSON.stringify({ event: 'ai-web-pilot-usage', ...result.diagnostics }));
+    return json(result);
   }
 
   const startedAt = Date.now();

@@ -139,7 +139,7 @@ const webRequestBody = (
   query: PlannedSearchQuery,
   context: DiscoveryContext,
   locality: DiscoveryCoarseLocality,
-  inspection = false,
+  inspectionMode?: 'STRUCTURED_EVENT_EVIDENCE' | 'AI_WEB_PILOT',
 ): Readonly<Record<string, unknown>> => ({
   query: groundDestinationQueryWithoutCountryCode(
     replaceCurrentLocation(query.query, locality.localityLabel),
@@ -153,7 +153,7 @@ const webRequestBody = (
   ...(locality.countryCode ? { countryCode: locality.countryCode } : {}),
   searchLanguage: 'en',
   maxResults: 8,
-  ...(inspection ? { inspectionMode: 'STRUCTURED_EVENT_EVIDENCE' } : {}),
+  ...(inspectionMode ? { inspectionMode } : {}),
 });
 
 const safeInspectionStatus = (value: unknown): WebSourceInspectionStatus | undefined => {
@@ -300,7 +300,10 @@ export class SupabaseWebSearchGateway implements WebEvidenceInspectionGateway {
     }
   }
 
-  async inspectStructuredEvents(query: PlannedSearchQuery): Promise<WebEvidenceGatewayResult> {
+  async inspectStructuredEvents(
+    query: PlannedSearchQuery,
+    inspectionMode: 'STRUCTURED_EVENT_EVIDENCE' | 'AI_WEB_PILOT' = 'STRUCTURED_EVENT_EVIDENCE',
+  ): Promise<WebEvidenceGatewayResult> {
     const startedAt = this.now();
     const context = this.dependencies.context;
     const locality = context.locationMode === 'CURRENT'
@@ -331,7 +334,7 @@ export class SupabaseWebSearchGateway implements WebEvidenceInspectionGateway {
     }
     try {
       const response = await this.invoke('discover-web', {
-        body: webRequestBody(query, context, locality, true),
+        body: webRequestBody(query, context, locality, inspectionMode),
       });
       const payload = isRecord(response.data) ? response.data : undefined;
       if (response.error || !payload || !Array.isArray(payload.leads) || !Array.isArray(payload.inspections)) {

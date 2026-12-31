@@ -88,7 +88,10 @@ export interface WebEvidenceGatewayResult extends WebSearchGatewayResult {
 }
 
 export interface WebEvidenceInspectionGateway extends WebSearchGateway {
-  inspectStructuredEvents(query: PlannedSearchQuery): Promise<WebEvidenceGatewayResult>;
+  inspectStructuredEvents(
+    query: PlannedSearchQuery,
+    inspectionMode?: 'STRUCTURED_EVENT_EVIDENCE' | 'AI_WEB_PILOT',
+  ): Promise<WebEvidenceGatewayResult>;
 }
 
 export const supportsWebEvidenceInspection = (

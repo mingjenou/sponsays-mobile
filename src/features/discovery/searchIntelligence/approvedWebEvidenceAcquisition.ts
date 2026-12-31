@@ -53,10 +53,16 @@ const emptyResult = (
  * facts that pass authority, corroboration, temporal and freshness policy are
  * projected into recommendation candidates.
  */
+export const isAiWebPilotSearch = (query: string, enabled = process.env.EXPO_PUBLIC_AI_WEB_PILOT === 'true') =>
+  enabled && query.trim() === '';
+
+export const NO_VERIFIED_WEB_PILOT_RESULT = 'SponSays couldn’t verify an activity or event for this location and time.';
+
 export const acquireClassifiedWebEvidence = async (
   context: DiscoveryContext,
   now: Date,
   gateway: WebEvidenceInspectionGateway = new SupabaseWebSearchGateway({ context }),
+  inspectionMode: 'STRUCTURED_EVENT_EVIDENCE' | 'AI_WEB_PILOT' = 'STRUCTURED_EVENT_EVIDENCE',
 ): Promise<ClassifiedWebEvidenceResult> => {
   // Broad Places and Nearby already cover enduring venues. Spend the single
   // bounded web inspection on dated events for blank/open-ended discovery.
@@ -74,7 +80,7 @@ export const acquireClassifiedWebEvidence = async (
     sourceClasses.some((sourceClass) =>
       sourceClass === 'STRUCTURED_EVENTS' || sourceClass === 'TOURISM' || sourceClass === 'WEB_DISCOVERY'));
   if (!planned) return emptyResult('NO_SEARCH_QUERY');
-  const gatewayResult = await gateway.inspectStructuredEvents(planned);
+  const gatewayResult = await gateway.inspectStructuredEvents(planned, inspectionMode);
   if (gatewayResult.status !== 'SUCCESS') return emptyResult(gatewayResult.status, true);
   const verified = verifyExtractedWebEvidence({
     inspections: gatewayResult.inspections,

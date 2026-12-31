@@ -55,3 +55,4 @@ This register maps founder-reviewable product versions to immutable Git evidence
 | `MVP-1.8.1` | `sponsays-mvp-v1.8.1` | `0be575beb8e77449c436b05c58d01f16942c267e` | `0be575beb8e77449c436b05c58d01f16942c267e` | Physical iPhone and Android **NOT TESTED** | Live guest event timing and opt-in iOS city lookup. Google billing and weather remain blocked. |
 
 The immutable tag resolves the complete version record, including this file. The implementation and evidence columns retain the exact product and validation commits that preceded the version-label publication.
+| `MVP-1.9.0` | `sponsays-mvp-v1.9.0` | `de994194ec5acd1db9a495017949269f5a06970a` | Publication commit resolved by the immutable tag | Physical iPhone and Android **NOT TESTED** | Default-off blank Explore AI web pilot for scheduled activities and events, verified in fixtures. Live model and spend approval pending. |

@@ -82,6 +82,8 @@ const parseEvent = (
   const endsAt = validDate(node.endDate);
   const status = text(node.eventStatus);
   const offers = Array.isArray(node.offers) ? object(node.offers[0]) : object(node.offers);
+  const pilotKind = node.pilotKind === 'ACTIVITY' || node.pilotKind === 'EVENT' ? node.pilotKind : undefined;
+  const availability = pilotKind ? text(offers?.availability) : undefined;
   const price = number(offers?.price);
   const currency = text(offers?.priceCurrency);
   const bookingUrl = text(offers?.url, 2_048);
@@ -100,6 +102,7 @@ const parseEvent = (
     ...(startsAt ? ['startTime' as const] : []),
     ...(endsAt ? ['endTime' as const] : []),
     ...(price !== undefined ? ['price' as const] : []),
+    ...(availability ? ['availability' as const] : []),
   ];
   const evidence: ActivitySourceEvidence = {
     sourceId: context.source.id,
@@ -127,7 +130,7 @@ const parseEvent = (
     ...(permittedOfficialDescription && text(node.description, 500)
       ? { description: text(node.description, 500) }
       : {}),
-    category: 'Event',
+    category: pilotKind === 'ACTIVITY' ? 'Scheduled activity' : 'Event',
     subcategories: [],
     tags: ['event'],
     ...(venueName ? { venueName } : {}),
@@ -144,7 +147,9 @@ const parseEvent = (
     ...(bookingUrl && isSafeSourceUrl(bookingUrl) && !new URL(bookingUrl).username && !new URL(bookingUrl).password
       ? { bookingUrl }
       : {}),
-    ...(status ? { eventStatus: status, attributes: { eventStatus: status } } : {}),
+    ...(status ? { eventStatus: status } : {}),
+    ...(status || pilotKind ? { attributes: { ...(status ? { eventStatus: status } : {}), ...(pilotKind ? { aiWebPilot: true } : {}) } } : {}),
+    ...(availability ? { availabilityStatus: availability } : {}),
     provenance: [evidence],
     fieldConfidence: {
       ...(venueName ? { venue: confidence(venueName, context.source.id, context.retrievedAt, sourceConfidence) } : {}),
@@ -153,6 +158,7 @@ const parseEvent = (
         : {}),
       ...(startsAt ? { startTime: confidence(startsAt, context.source.id, context.retrievedAt, sourceConfidence) } : {}),
       ...(endsAt ? { endTime: confidence(endsAt, context.source.id, context.retrievedAt, sourceConfidence) } : {}),
+      ...(availability ? { availability: confidence(availability, context.source.id, context.retrievedAt, sourceConfidence) } : {}),
       ...(price !== undefined ? { price: confidence({ min: price, max: price, currency }, context.source.id, context.retrievedAt, Math.min(sourceConfidence, 0.8)) } : {}),
     },
     sourceConfidence,

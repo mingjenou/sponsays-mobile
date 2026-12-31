@@ -78,7 +78,11 @@ import {
   type SurpriseDiscoveryOptions,
   type SurpriseDiscoveryResult,
 } from '@/src/features/discovery/surpriseDiscovery';
-import { acquireClassifiedWebEvidence } from '@/src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
+import {
+  acquireClassifiedWebEvidence,
+  isAiWebPilotSearch,
+  NO_VERIFIED_WEB_PILOT_RESULT,
+} from '@/src/features/discovery/searchIntelligence/approvedWebEvidenceAcquisition';
 import { supabaseEnvironmentalContextProvider } from '@/src/features/discovery/supabaseEnvironmentalContextProvider';
 import type { EnvironmentalContext } from '@/src/features/discovery/environmentalContext';
 import { createDiscoveryEligibilityDiagnostics } from '@/src/features/discovery/eligibilityDiagnostics';
@@ -288,6 +292,7 @@ function DoContent({
   const decide = async (rejections = rejectedIds, rankPosition = replacementCount + 1) => {
     const requestId = decisionLifecycle.current.begin();
     const decisionAuthIdentity = authIdentity;
+    const useAiWebPilot = isAiWebPilotSearch(query);
     if (!decisionAuthIdentity) {
       setStatus('deciding');
       setWaitingForGuest(true);
@@ -523,7 +528,24 @@ function DoContent({
         let rawCandidates: DiscoveryCandidate[];
         let suppliedCanonicalCandidates: readonly ActivityCandidate[] = [];
         let discoveryMessage: string | undefined;
-        if (getPlaceDiscoveryStrategy(query) === 'broad_nearby') {
+        if (useAiWebPilot) {
+          const webEvidence = await acquireClassifiedWebEvidence(
+            activeDiscoveryContext, discoveryNow, undefined, 'AI_WEB_PILOT',
+          );
+          if (authChanged()) return;
+          suppliedCanonicalCandidates = webEvidence.canonicalCandidates;
+          rawCandidates = [...webEvidence.recommendationCandidates];
+          providerHealth.current = webEvidence.diagnostics.status === 'SUCCESS' ? 'HEALTHY' : 'UNAVAILABLE';
+          placeProviderHealth = providerHealth.current;
+          const environment = rawCandidates.length
+            ? await supabaseEnvironmentalContextProvider.getContext(
+                activeDiscoveryContext.searchCenter, activeDiscoveryContext.requestedDateTime,
+              )
+            : undefined;
+          if (authChanged()) return;
+          environmentalContext.current = environment;
+          discoveryMessage = NO_VERIFIED_WEB_PILOT_RESULT;
+        } else if (getPlaceDiscoveryStrategy(query) === 'broad_nearby') {
           const [surpriseResult, webEvidence, environment] = await Promise.all([
             discoverSurpriseCandidates(activeDiscoveryContext, intelligenceOptions, {
               maps: googleMapsIntelligenceProvider,
@@ -887,12 +909,14 @@ function DoContent({
         }
         if (authChanged()) return;
         setRecommendation(next);
-        if (!next && providerContractRecovery) {
+        if (!next && useAiWebPilot) {
+          setProviderMessage(NO_VERIFIED_WEB_PILOT_RESULT);
+        } else if (!next && providerContractRecovery) {
           setProviderMessage("We couldn't verify opening hours for this search. Try again shortly.");
         }
         setStatus(next
           ? 'result'
-          : providerContractRecovery || ((candidates?.length ?? 0) === 0 && providerHealth.current !== 'HEALTHY')
+          : useAiWebPilot ? 'empty' : providerContractRecovery || ((candidates?.length ?? 0) === 0 && providerHealth.current !== 'HEALTHY')
             ? 'provider-error'
             : 'empty');
         if (!next) return;
@@ -1169,7 +1193,7 @@ function DoContent({
           </Pressable>
         </View>
 
-        {providerMessage && status !== 'provider-error' && status !== 'deciding' ? (
+        {providerMessage && status !== 'provider-error' && status !== 'deciding' && !(status === 'empty' && isAiWebPilotSearch(query)) ? (
           <Text accessibilityLiveRegion="polite" style={styles.providerMessage}>{providerMessage}</Text>
         ) : null}
 
@@ -1209,7 +1233,9 @@ function DoContent({
                 ? 'We’re clearly missing it. Change one thing and I’ll make another call.'
                 : status === 'provider-error'
                   ? providerMessage ?? 'Try again in a moment or adjust the location.'
-                  : 'Try a broader idea or relax one filter and I’ll make another call.'}
+                  : isAiWebPilotSearch(query)
+                    ? NO_VERIFIED_WEB_PILOT_RESULT
+                    : 'Try a broader idea or relax one filter and I’ll make another call.'}
             </Text>
             <PrimaryButton label="ADJUST SEARCH" onPress={closeDecision} />
           </View>

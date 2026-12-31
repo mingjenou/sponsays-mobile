@@ -325,3 +325,23 @@ The founder wants spontaneous one-result discovery to start from a simple prompt
 **Consequences**
 
 Authenticated entry and home-return links target Explore. The existing Do engine remains the only search/filter recommendation path; moving the map does not change `ActivityCandidate`, provider acquisition, Result Controls, Decision Policy, finalist validation, persistence or credentials. Around Me's pin-to-plan path remains governed. The Saved entry preserves the existing completed-experience content; it is not a newly implemented bookmark feature. Physical iOS/Android navigation, map framing and result-flow acceptance remain open gates.
+
+## Blank Explore AI web discovery pilot
+
+The default-off `EXPO_PUBLIC_AI_WEB_PILOT` flag selects a web-only blank Explore arm. Typed searches, guest sign-in, Around Me and the default blank-search arm keep their existing routes. The pilot uses the selected location and a single destination-local decision window. It calls the authenticated `discover-web` function once, then uses the existing Brave Search and approved page inspection code.
+
+The Edge Function requires both `AI_WEB_PILOT_ENABLED=true` and a reviewed server-side extractor before spending anything. No model adapter is configured in this build. Automated tests inject recorded-shape model responses and HTML at the server boundaries. The mobile app receives the same safe evidence envelope as the existing web evidence path.
+
+The budget is two Brave calls with up to four leads each, three distinct approved landing pages total, and one extraction call. Existing page timeouts and redirect caps apply. The extractor receives up to 5,000 bytes of serialized factual evidence and must enforce a 6,000-input-token ceiling and 512-output-token ceiling. SponSays checks the response limits and binds every accepted citation to a supplied page and record. The model may identify a scheduled activity or an event. The title, location, hours, availability and citation all come from the retrieved record.
+
+The first pilot supports explicit scheduled admission, including guided activities such as tours and workshops. It requires offset-bearing opening and ending times for the session, a matching city and country, coordinates, scheduled status and explicit in-stock evidence. Conflicting hours, status, availability or venue facts among inspected matching records withhold that occurrence. Walk-in venues and recurring opening-hours inference are outside this pilot. The existing source registry currently has approved scope in Adelaide and South Australia. Other locations retain their own resolved time zones and return no pilot recommendation when approved evidence is unavailable.
+
+SponSays applies its existing eligibility, distance, suppression and finalist controls. Pilot records are treated as exposed when shelter evidence is absent. Daylight and authoritative weather must support the start time. The existing decision engine picks at most one candidate and runs finalist validation only for that selection. An empty decision tells the user that SponSays could not verify an activity or event.
+
+### Pilot cost measurement
+
+The server emits per-request search, inspection, model-call and token counts without logging the query, location or evidence. Missing model usage after an attempted call is recorded as unknown. Count a successful recommendation only after finalist validation. For a matched live sample, run the same location, filters and decision instant through the default and pilot arms. Subtract total baseline spend from total pilot spend and divide by the extra verified reveals. Include spend on unsuccessful searches. Report the ratio as unavailable when usage is unknown or there is no positive increase in verified reveals.
+
+The paired web fixture yielded one extra verified reveal from two search calls, two inspected pages and one simulated extraction with 420 input and 60 output tokens. The fixture billed $0. Live incremental cost requires a provider-approved, billed comparison.
+
+Supabase documentation for the authenticated request boundary is available in [Securing Edge Functions](https://supabase.com/docs/guides/functions/auth).
